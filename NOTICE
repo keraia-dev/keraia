@@ -1,0 +1,53 @@
+Keraia
+Copyright (C) 2026 Третьяков Дмитрий Максимович
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public
+License, version 3, as published by the Free Software Foundation, with the additional permissions below.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty
+of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
+
+The text of the license is in the file LICENSE. The source is at https://github.com/keraia-dev/keraia
+
+
+WHICH LICENSE APPLIES TO WHICH FILE
+
+A license that a file names itself comes first. For files that name none:
+
+  py/verify/, conformance/, docs/examples/,
+  docs/api/openapi.yaml, docs/api/examples/    Apache License 2.0 (LICENSES/Apache-2.0.txt)
+  schema/                                      Apache License 2.0 or CC BY 4.0, as you prefer
+  docs/bundle-format.md, docs/bundle-format/   CC BY 4.0 (LICENSES/CC-BY-4.0.txt)
+  everything else                              GNU AGPL, version 3 only (LICENSE)
+
+So anybody can check a document of Keraia, or write a program that does, without the terms of the AGPL.
+
+Data by others keep their own terms. They are named next to the data:
+
+  packages/providers/src/catalog/models.json   MIT, see models.LICENSE there
+  packages/sources/test/corpus/                CC0 for our own lists, MIT for HALLMARK, see README.md there
+  eval/data/                                   see README.md there
+  conformance/tables/                          made with data of the Unicode Character Database, Unicode License v3,
+                                               https://www.unicode.org/license.txt
+
+The name and the logo are not covered by any of these licenses, see TRADEMARK.md.
+
+
+ADDITIONAL PERMISSIONS UNDER GNU AGPL VERSION 3 SECTION 7
+
+1. The Claude Agent SDK
+
+If you modify this Program, or any covered work, by linking or combining it with the Claude Agent SDK of Anthropic (or a
+modified version of that library), containing parts covered by the terms that Anthropic sets for it
+(https://code.claude.com/docs/en/legal-and-compliance), the licensors of this Program grant you additional permission to
+convey the resulting work. The Corresponding Source that sections 6 and 13 of the license ask for need not include the
+source code of the Claude Agent SDK.
+
+2. What the Program writes for you
+
+Documents, audit bundles, reports, project files and other output that this Program writes for its user are not covered by
+its license. Where such output contains parts of the Program, such as LaTeX styles, templates, style sheets or fixed
+sentences, the licensors of this Program grant you additional permission to use, change and convey these parts as they
+stand in the output, under terms of your choice.
+
+If you pass on a changed version of the Program, you may remove these permissions from it (section 7 of the license).
