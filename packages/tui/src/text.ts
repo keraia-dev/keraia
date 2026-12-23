@@ -98,7 +98,7 @@ function lines(text: string, columns: number): [number, number][] {
       space = index;
       before = used + 1;
     }
-    used += width(segment);
+    used += segment.length===1 && segment.charCodeAt(0)>=32 && segment.charCodeAt(0)<127 ? 1 : width(segment);
     if (used <= columns || index === start) continue;
     if (space > start) {
       rows.push([start, space]);
@@ -123,6 +123,7 @@ type Span = { text: string; marked: boolean };
 
 /** API ranges count code points before expansion. Style whole graphemes even for partial matches. */
 export function markedLines(value: string, marks: readonly Mark[], columns: number, kind: "display" | "verbatim" = "display"): Span[][] {
+  if(!marks.length) return wrap(clean(value,kind,true),columns).map(text=>[{text,marked:false}]);
   const offsets: number[] = [];
   const text = sanitize(value, kind, true, offsets);
   const flags = new Uint8Array(text.length);

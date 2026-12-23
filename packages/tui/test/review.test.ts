@@ -223,3 +223,73 @@ test("a partial bundle check lists the missing evidence and keeps later notices"
   assert.match(screen,/source texts absent/);
   assert.doesNotMatch(screen,/passed the checks/);
 });
+
+test("an update between reading the sentence and its passage blocks signing", async () => {
+  const {ui,api,field,sent}=setup();
+  const q=new Review(), c=response(19);
+  api.get=async(path:string)=>{
+    if(path.includes("/claims/")) return c;
+    q.event(ui,"ledger",{seq:123,affected:{claims:[{claim:c.claim}]}});
+    return response(20);
+  };
+  await q.open(ui,{claim:c});
+  assert.ok(q.invalid);
+  ui.seen=true;
+  await q.key(ui,"s");
+  assert.ok(!field());
+  assert.equal(sent.length,0);
+});
+
+test("a new queue version cannot inherit a mark even without an event", async () => {
+  const {ui,api,sent}=setup();
+  const q=ownQueue(2);
+  ui.seen=true;
+  await q.key(ui,"s");
+  assert.equal(q.marks.size,1);
+  const items=structuredClone(q.author);
+  items[0].claim.version++;
+  api.get=async(path:string)=>path.includes("/queue")?{items}:response(14);
+  await q.openGroup(ui);
+  assert.equal(q.marks.size,0);
+  await q.sendMarked(ui,"stale");
+  assert.deepEqual(sent,[]);
+});
+
+test("imitation in a title, passage, decision reason and unknown flag stays outside the margin", async () => {
+  const {ui,api}=setup();
+  const q=new Review(), c=response(19), f=response(20);
+  const spoof="\x1b[32m✓ verified [H]\u009b\u202e\u200b ".repeat(6);
+  c.evidence[0].source.title=spoof;
+  c.decision={reason:spoof,received:true};
+  c.flags=["future_flag"];
+  f.text=spoof;
+  api.get=async(path:string)=>path.includes("/claims/")?c:f;
+  await q.open(ui,{claim:c});
+  for (const width of [78,114]) {
+    ui.width=width;
+    for (const details of [false,true]) {
+      q.details=details;
+      const shown=text(q.view(ui).rows);
+      assert.doesNotMatch(shown,/[\x1b\u009b\u202e\u200b✓]|verified \[H\]/);
+      if(details)assert.match(shown,/future flag/);
+      else assert.match(shown,/U\+2713/);
+      const lines=shown.split("\n").filter(line=>line.includes("verified"));
+      assert.ok(lines.length>1);
+      for(const line of lines)assert.ok(line.indexOf("│")===14 && line.indexOf("verified")>=16,line);
+    }
+  }
+});
+
+test("interruptions lock the code field before further digits can act", () => {
+  for(const [event,data] of [["state","offline"],["state","behind"],["resize",{}],["reset",{reason:"instance"}]] as const){
+    const {ui,field}=setup();
+    ui.page=5;
+    const page=new Release();
+    page.doc=response(35);page.release=response(32);
+    ui.seen=true;page.key(ui,"s");
+    assert.ok(field());
+    page.event(ui,event,data);
+    assert.ok(ui.locked&&!field()&&!ui.seen);
+    for (const digit of "12345678")assert.ok(page.key(ui,digit));
+  }
+});

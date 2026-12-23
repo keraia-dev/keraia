@@ -36,6 +36,13 @@ export const short=(s:string,n:number)=>width(s)<=n?s:cut(s,n-1)+"…";
 export const beside=(left:Row[],n:number,right:Row[]):Row[]=>Array.from({length:Math.max(left.length,right.length)},(_,i)=>[...pad(left[i]??[],n),...right[i]??[]]);
 export const enc=encodeURIComponent;
 
+/** Adjacent panes share a three-column gutter, even on wrapped lines. */
+export function tiles(left:Row[],columns:number,right:Row[]):Row[] {
+  return Array.from({length:Math.max(left.length,right.length)},(_,i)=>[
+    ...pad(left[i]??[],columns),dim(" │ "),...(right[i]??[]),
+  ]);
+}
+
 export function pane(title:string,n:number,active=false):Row {
   const label = short(clean(title), n-1);
   return [(active ? accent : bold)(label), " ", dim("─".repeat(Math.max(0,n-1-width(label))))];

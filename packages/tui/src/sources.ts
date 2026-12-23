@@ -106,7 +106,7 @@ export class Sources implements Screen {
       if(this.job)rows.push([bold(jobLine(this.job))]);
       if(this.job?.error)rows.push(...para(this.job.error.message,w,warn));
       if(report){
-        rows.push([report.imported+" "+t.imported]);
+        rows.push([t.imported(report.imported)]);
         for(const item of report.refused)rows.push(...para(exact(item.path)+"   "+lookup(t.refusals,item.reason,t.missing),w,warn));
         const out=report.outbound;
         if(out?.items?.length&&!this.online){
@@ -151,7 +151,7 @@ export class Sources implements Screen {
         else if(this.mode==="searches"){
           rows.push(...para(x.query,w-2,selected?bold:dim).map((r,j)=>[j?"  ":mark,...r]),...para(x.registries.map(registry).join("    "),w-2).map(r=>["  ",...r]),[]);
         }else{
-          const margin=this.mode==="list"?18:2;
+          const margin=this.mode==="list"?24:2;
           const title=wrap(clean(x.title),w-margin);
           const status=x.integrity?t.retraction[x.integrity.state]??t.unknown:"";
           const tag=status===t.noNotice?dim(status):warn(status);
@@ -160,8 +160,8 @@ export class Sources implements Screen {
             rows.push([...head,selected?bold(line):line]);
           }
           const meta=this.mode==="list"?[x.year,x.host,lookup(t.accessTypes,x.access,t.unknown),x.license??t.fallback,x.readVersion,x.citedBy+" "+t.numbers, x.source]:[x.year,x.host,x.source];
-          for(const line of wrap(clean(meta.filter(Boolean).join(" · ")),w-margin))rows.push([" ".repeat(margin),dim(line)]);
-          if(selected&&this.mode==="list")rows.push(...para(t.identity+"  "+result(x.identity.state)+"    "+notice(x.integrity),w-margin,dim).map(r=>[" ".repeat(margin),...r]));
+          for(const line of wrap(clean(meta.filter(Boolean).join(" · ")),w-margin))rows.push([" ".repeat(margin-2),dim(margin===2?"  ":"│ "),dim(line)]);
+          if(selected&&this.mode==="list")rows.push(...para(t.identity+"  "+result(x.identity.state)+"    "+notice(x.integrity),w-margin,dim).map(r=>[" ".repeat(margin-2),dim("│ "),...r]));
           rows.push([]);
         }
       }
@@ -183,7 +183,7 @@ export class Sources implements Screen {
     }else if(this.mode==="list"&&k==="h"&&u.api.has("listSearches")){
       this.searches=await pages(u,"/v1/searches"+(u.doc?"?document="+enc(u.doc):""));this.show(u,"searches");
     }else if(this.mode==="list"&&(k==="i"||k==="z")&&u.api.can("importLibrary")){
-      u.confirm(t.localImport(k==="i"?t.localFolder:"Zotero"),k==="i"?t.import:t.zotero,key=>this.start(u,k==="i"?"folder":"zotero",key));
+      u.confirm(t.localImport(k==="i"?t.localFolder:t.zoteroName),k==="i"?t.import:t.zotero,key=>this.start(u,k==="i"?"folder":"zotero",key));
     }else if(this.mode==="import"&&k==="s"&&u.seen&&!this.online&&u.api.can("importLibrary")){
       const out=this.job.result?.import?.outbound;
       if(out?.items.length&&out.consent)u.confirm(t.sendList(out.items.length),t.send,key=>this.start(u,this.from,key,out.consent));

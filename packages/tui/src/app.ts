@@ -66,8 +66,12 @@ export class App implements UI {
   private focus=-1;
   private lastScroll=0;
   private lastInput="";
+  private lastLines=0;
+  private initiator="";
   private lastAt=0;
   private pendingPaint=true;
+  private discardCode=false;
+  private liveTimer:ReturnType<typeof setTimeout>|undefined;
   private epoch=0;
   private visible=new Set<number>();
   private paintedView:{start:number;end:number;total:number;epoch:number;main:boolean}|undefined;
@@ -81,8 +85,8 @@ export class App implements UI {
     this.paint=paint;
     this.exit=exit;
   }
-  close(){ this.closed=true;clearTimeout(this.refreshTimer);this.api.close(); }
-  draw(){ if(!this.closed)this.paint(); }
+  close(){ this.closed=true;clearTimeout(this.refreshTimer);clearTimeout(this.liveTimer);this.api.close(); }
+  draw(){ clearTimeout(this.liveTimer);this.liveTimer=undefined;if(!this.closed)this.paint(); }
   private barrier(){this.epoch++;this.pendingPaint=true;this.draw();}
   reset(){
     this.cancel();
@@ -114,18 +118,19 @@ export class App implements UI {
   }
   event(event:string,data:any){
     if(this.closed||event==="applied")return;
+    if(event==="state"||event==="reset")this.screen.event?.(this,event,data);
     if(event==="state"){
       if(data==="offline"&&!this.since)this.since=now();
       if(data==="live")this.since="";
       if(!["live","launching","checking","loading"].includes(data)){
-        if(this.prompt?.fresh&&this.page===5)this.locked=true;
-        if(this.prompt&&!this.prompt.local)this.cancel(this.draft?t.held:"");
+        if(this.prompt&&!this.prompt.local)this.cancel(this.draft&&!this.prompt.fresh?t.held:"");
         this.barrier();
       }
     } else if(event==="reset"){
       this.activity=this.document=undefined;this.jobList.clear();
       this.reset();
       if(data.reason!=="instance"){
+        if(this.locked)this.discardCode=true;
         this.views=screens();this.locked=false;this.overlay=undefined;
         if(data.reason==="history"){
           this.initialized=false;this.session=this.doc="";this.page=1;this.target=undefined;
@@ -159,7 +164,15 @@ export class App implements UI {
       if(name)this.note(name+" · "+(data.state==="recorded"?t.recorded:t.refused));
       this.refresh();
     } else if(event==="ledger")this.refresh();
-    this.screen.event?.(this,event,data);
+    if(event!=="state"&&event!=="reset")this.screen.event?.(this,event,data);
+    // While typing, paint incoming text with the next keystroke or after a short pause.
+    if(event==="delta"){
+      if(this.page!==1)return;
+      if(this.prompt?.input!==undefined&&performance.now()-this.lastAt<110){
+        if(!this.liveTimer)this.liveTimer=setTimeout(()=>{this.liveTimer=undefined;this.draw();},110);
+        return;
+      }
+    }
     this.draw();
   }
   refresh(){
@@ -181,7 +194,9 @@ export class App implements UI {
         if(!this.doc)this.doc=list.items[0]?.document??"";
       }
       if(a.has("listJobs")){
+        const before=new Map(this.jobList);
         const {items}=await a.get("/v1/jobs");
+        for(const [id,old] of before)if(this.jobList.get(id)===old&&!items.some((j:any)=>j.job===id))this.jobList.delete(id);
         for(const j of items)this.job(j);
       }
       if(session&&a.has("getSession")){
@@ -211,6 +226,7 @@ export class App implements UI {
     if(reason!==undefined)this.note(reason);
   }
   confirm(line:string,verb:string,send:Prompt["send"],opts:Input={}){
+    this.initiator=this.lastInput;
     this.prompt={line,verb,send,...opts};
     this.draft=opts.input??"";
     this.hint="";this.barrier();
@@ -283,8 +299,14 @@ export class App implements UI {
     const repeated=k===this.lastInput&&time-this.lastAt<130;
     this.lastAt=time;this.lastInput=k;
     if(k==="ctrl+c"){this.exit();return;}
+    if(this.discardCode){
+      if(k==="esc"||k==="enter"){this.discardCode=false;this.barrier();}
+      return;
+    }
     if(this.prompt&&k!=="ctrl+x"){
       if(k==="enter"&&repeat)return;
+      if(this.initiator===k&&(repeat||this.pendingPaint||repeated&&!explicitPress))return;
+      this.initiator="";
       await this.input(k);this.draw();return;
     }
     const direction=["up","down","pgup","pgdown","home","end"].includes(k);
@@ -401,7 +423,8 @@ export class App implements UI {
     const usage:any[]=a?.usage??p.usage??[];
     const tokens=usage.length?usage.reduce((n,x)=>n+x.input+x.output,0).toLocaleString("en-US")+" "+t.tokens:"";
     const cost=usage.length&&usage.every(x=>x.costUsd!=null&&x.unknownCalls===0)?"$"+usage.reduce((sum,x)=>sum+Number(x.costUsd),0).toFixed(4):t.noCost;
-    const activity=[info.join(" · "),[tokens,cost].filter(Boolean).join(" · ")];
+    const separator=w<95?"  ":" · ";
+    const activity=[info.join(separator),[tokens,cost].filter(Boolean).join(separator)];
     const roles=a?.roles??p.roles;
     const names=new Map<string,string[]>();
     for(const [role,label] of [["generator",t.agent],["extractor",t.extractor],["checker",t.checks],["auditor",t.auditor]] as const){
@@ -430,14 +453,17 @@ export class App implements UI {
   }
   frame(cols:number,lines:number):Row[]{
     const margin=cols>=100?3:1,w=Math.max(24,cols-2*margin);
-    if(this.width!==w){this.width=w;this.seen=false;this.visible.clear();this.scroll=0;}
+    if(this.width!==w||this.lastLines!==lines){
+      if(this.lastLines)this.screen.event?.(this,"resize",{cols,lines});
+      this.width=w;this.lastLines=lines;this.seen=false;this.visible.clear();this.scroll=0;
+    }
     const top:Row[]=[],foot:Row[]=[];
     if(this.initialized&&!this.issue){
       const nav:Row=[];
       const pages=w>=104?t.pages:t.compact;
       for(const [i,label] of pages.entries()){
         if(!this.hasPage(i+1))continue;
-        if(nav.length)nav.push(w>=104?"   ":"  ");
+        if(nav.length)nav.push(w>=104?"   ":" ");
         const item=(i+1)+" "+label;
         nav.push(this.page===i+1?{text:item,bold:true,underline:true,color:"cyan"}:dim(item));
       }
@@ -471,23 +497,27 @@ export class App implements UI {
       if(this.canRestart())keys.push(["Ctrl+R",t.restart]);
     }
     for(const item of this.uncertain.values())foot.push(...para(item+" · "+t.sendingUnknown,w,warn));
-    if(this.hint){
+    if(this.hint&&!this.overlay&&!this.issue){
       foot.push(...para(this.hint,w,this.lastError?warn:dim));
       if(this.lastError&&!this.overlay)keys.push(["Ctrl+D",t.details]);
     }
     if(!p&&!this.overlay&&!this.locked&&!this.busy&&!this.issue&&!this.uncertain.size&&this.initialized){
       const more:Hint=["?",t.help];
       const all=hints([...keys,more],w);
-      const keep=lines<29?1:2;
+      const keep=1;
       if(all.length>keep){
-        const important=keys.filter(([k])=>["Enter","Esc","s","r","p","i","n","f","↑↓","←→","Ctrl+R","Ctrl+G"].includes(k));
-        if(important.length&&important.length<keys.length){
+        const important=keys.filter(([k])=>["Enter","Esc","s","r","g","p","i","n","f","↑↓","←→","Ctrl+R","Ctrl+G"].includes(k));
+        if(important.length<keys.length){
           const rest=keys.filter(x=>!important.includes(x));
           keys.splice(0,keys.length,...important);
           for(const k of rest)if(hints([...keys,k,more],w).length<=keep)keys.push(k);
         }
       }
       keys.push(more);
+    }
+    if(this.discardCode){
+      foot.push([warn(t.codeCancelled)]);
+      keys.splice(0,keys.length,[t.esc,t.back]);
     }
     const bottom=hints(keys,w);
     if(lines>=29)top.push([]);
@@ -511,7 +541,8 @@ export class App implements UI {
     const rows=[...top,...view.rows.slice(start,end)];
     this.paintedView={start,end,total,epoch:this.epoch,main:!this.overlay&&!p&&!this.busy};
     while(rows.length<lines-status.length-foot.length-bottom.length-3-air)rows.push([]);
-    rows.push(...status,[dim("─".repeat(w))],...foot,...bottom);
+    if(status.length)rows.push([dim("─".repeat(w))],...status);
+    rows.push([],...foot,...bottom);
     return rows.map(row=>[" ".repeat(margin),...row]);
   }
   painted(){

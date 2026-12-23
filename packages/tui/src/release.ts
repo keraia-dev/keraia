@@ -2,11 +2,11 @@
 import { claimRows, docPath, jobLine, lookup, obligations, words } from "./document.ts";
 import { actor, verdict } from "./review.ts";
 import { clean } from "./text.ts";
-import { accent, bad, bold, dim, enc, pane, para, warn, type Hint, type Row, type Screen, type UI, type View } from "./ui.ts";
+import { pad, accent, bad, bold, dim, enc, pane, para, warn, type Hint, type Row, type Screen, type UI, type View } from "./ui.ts";
 import { reviewCopy as t } from "./copy.ts";
 
 const codeOf=(r:any)=>r?.basis?.match(/^sha256:([a-f0-9]{4})([a-f0-9]{4})[a-f0-9]{56}$/i)?.slice(1).join(" ");
-const sameRelease=(a:any,b:any)=>a?.release===b?.release&&a?.state===b?.state&&a?.basis===b?.basis&&a?.documentHash===b?.documentHash;
+const sameRelease=(a:any,b:any)=>a?.release===b?.release&&a?.state===b?.state&&a?.basis===b?.basis&&a?.documentHash===b?.documentHash&&JSON.stringify(a?.obligations)===JSON.stringify(b?.obligations);
 const claimRef=(c:any)=>c.claim+" v"+c.version;
 const signed=(x:any)=>x.received?t.received+" · "+t.signed:t.signed;
 const complete=(s:any)=>s && Object.keys(t.statement).every(key=>key==="signedPlan"||Array.isArray(s[key]));
@@ -16,22 +16,23 @@ export function statementRows(r:any,w:number):Row[] {
   const rows:Row[]=[];
   if (!complete(s)) return [[bad(t.unavailableStatement)]];
   const own=new Set(s.authorial.map(claimRef));
+  const detail=(s:string)=>para(s,w-16).map(row=>[dim("              │ "),...row]);
   for(const [id,heading] of Object.entries(t.statement)) {
     const items=id==="signedPlan"?(s[id]?[s[id]]:[]):id==="signed"?s[id].filter((x:any)=>!own.has(claimRef(x))):s[id];
     if (!items.length) {
-      rows.push([dim(heading+"   ·   "+t.none)]);
+      rows.push([...pad([dim(heading)],36),dim(t.none)]);
       continue;
     }
     rows.push([],pane(heading,w));
     for(const x of items) {
       if (x.segments) rows.push(...claimRows(x,w));
-      else if (id==="webSources") rows.push(...para(x.title+" ("+x.host+") · "+x.fetchedAt,w),...para(clean(x.url,"verbatim"),w));
+      else if (id==="webSources") rows.push(...detail(x.title+" ("+x.host+") · "+x.fetchedAt),...detail(clean(x.url,"verbatim")));
       else if (id==="acknowledged") rows.push(...para(obligations(x.obligation),w,warn));
       else if (id==="overrides") rows.push(...para(claimRef(x),w));
       else if (id==="signedPlan") rows.push(...para(x.plan,w));
       else if (id==="glossaryTerms") rows.push(...para(x.term+" · "+x.claims.map(claimRef).join(", "),w));
       if (x.auditor) rows.push(...para(t.auditor+" · "+verdict(x.auditor),w,warn));
-      if (x.decision) rows.push(...para(actor(x.decision),w));
+      if (x.decision) rows.push(...detail(actor(x.decision)));
     }
   }
   return rows;
@@ -81,6 +82,7 @@ export class Release implements Screen {
     if(name==="job"&&this.job?.job===data.job&&data.revision>this.job.revision) this.job=data;
     if (name==="ledger"&&data.type==="release.started"&&data.data?.document===u.doc) this.id=data.data.release;
     if(this.entering && !u.prompting) this.entering=false;
+    if(this.entering && (name==="resize" || name==="reset" || name==="state"&&data!=="live"))this.invalidate(u);
     if (this.entering && name==="ledger" && (data.affected||["document.branch_selected","release.gated","release.signed","human.decided","claim.revised","claim.retracted","config.recorded","policy.recorded","glossary.updated"].includes(data.type))) this.invalidate(u);
   }
   invalidate(u:UI) {
@@ -154,7 +156,7 @@ export class Release implements Screen {
         }
         const issue=all[this.index];
         if(issue?.resolve==="decide"&&u.api.has("listQueue"))keys.push(["Enter",t.enterDecision]);
-        if(issue?.resolve==="acknowledge"&&issue.basis&&u.api.can("recordDecisions"))keys.push(["a",t.acknowledge]);
+        if(issue?.resolve==="acknowledge"&&issue.basis&&u.api.can("recordDecisions")&&u.seen)keys.push(["a",t.acknowledge]);
       } else if(r.state==="ready"||r.state==="signed") {
         if(r.state==="signed") {
           rows.push(...para(signed(r)+" · "+(r.signedAt??t.unknown),w,bold));
@@ -167,6 +169,7 @@ export class Release implements Screen {
             const remaining=Math.max(1,rows.length+2-u.scroll-u.height);
             rows.push([],u.seen?[bold(t.code+"    "+codeOf(r))]:[dim(t.readStatement(remaining))]);
             if(u.seen)keys.push(["s",t.sign]);
+            if(this.entering&&u.prompting)v.focus=rows.length-1;
           } else if (!complete(r.statement)||!codeOf(r)||this.doc.documentHash!==r.documentHash)rows.push(...para(t.unavailableStatement,w,warn));
         }
       } else rows.push([warn(t.unknownState)]);

@@ -101,6 +101,14 @@ function entryRows(e: any, width: number, search?: any, plan?: any): Row[] {
 }
 
 export class Session implements Screen {
+  private rendered = new WeakMap<object,{width:number;plan:any;delivered:boolean;rows:Row[]}>();
+  private renderedEntry(entry:any, width:number){
+    const cached=this.rendered.get(entry), plan=this.plans.get(entry.plan);
+    if(cached && cached.width===width && cached.plan===plan && cached.delivered===entry.delivered)return cached.rows;
+    const rows=entryRows(entry,width,undefined,plan);
+    this.rendered.set(entry,{width,plan,delivered:entry.delivered,rows});
+    return rows;
+  }
   private current: any;
   private list: any;
   private index = 0;
@@ -339,7 +347,7 @@ export class Session implements Screen {
         if (next) rows.push(...registryRows(next, w));
         if (e.reason) rows.push(...para(reason(e.reason), w, warn));
       } else {
-        const details = entryRows(e, w - 2, undefined, this.plans.get(e.plan));
+        const details = this.renderedEntry(e,w-2);
         rows.push(...beside([[selected ? accent("›") : " "]], 2, details));
       }
       rows.push([]);

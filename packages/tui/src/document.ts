@@ -84,7 +84,7 @@ export async function pages(u:UI,path:string) {
 export function docPath(u:UI) { return "/v1/documents/"+enc(u.doc); }
 export const jobLine=(j:any)=>lookup(t.jobs,j.kind,t.job)+" · "+lookup(t.states,j.state)+" "+clean(j.progress?.phase??"");
 export function obligations(o:any):string {
-  return [lookup(t.obligation,o.code),o.probes?t.caught(o.probes.caught,o.probes.total):"",o.source,o.session,o.flag?words(o.flag):"",o.check?reason(o.check):"",o.reason?reason(o.reason):"",o.count,o.claim?.claim].filter(x=>x!==undefined&&x!=="").join(" · ");
+  return [lookup(t.obligation,o.code),o.probes?t.caught(o.probes.caught,o.probes.total):"",o.source,o.session,o.flag?words(o.flag):"",o.check?reason(o.check):"",o.reason?reason(o.reason):"",o.count,o.claim?.handle].filter(x=>x!==undefined&&x!=="").join(" · ");
 }
 export function flatten(sections:any[]) {
   const all:{c:any;heading?:boolean;omitted?:boolean}[]=[];
@@ -243,11 +243,15 @@ export class Document implements Screen {
     } else if (k==="a"&&u.api.can("startAudit")) {
       u.confirm(t.auditPrompt(this.doc.title),t.audit,async key=>{ this.job=(await u.command("startAudit",docPath(u)+"/audit",{},key)).job; });
     } else if(k==="b"&&u.api.can("startBuild")&&this.buildAllowed(u)) {
-      const output=this.doc.output;
+      const output=this.doc.output, path=docPath(u), hash=this.doc.documentHash;
       const modified=output.state==="modified";
       const lines=[output.profile==="release"?t.replaceSigned:"",modified?t.replace:"",t.buildPrompt(this.doc.title)];
       u.confirm(lines.filter(Boolean).join(" "),t.build,async key=>{
-        this.job=(await u.command("startBuild",docPath(u)+"/build",{targets:["review","clean"],pdf:true,...(modified?{replaceModified:true}:{})},key)).job;
+        const current=await u.api.get(path);
+        if(current.documentHash!==hash||JSON.stringify(current.output)!==JSON.stringify(output)||!this.buildAllowed(u)){
+          u.note(t.buildChanged);u.refresh();return;
+        }
+        this.job=(await u.command("startBuild",path+"/build",{targets:["review","clean"],pdf:true,...(modified?{replaceModified:true}:{})},key)).job;
       });
     } else return false;
     return true;

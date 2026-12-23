@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { claimRows, docPath, flatten, label, lookup, note, pages, reason, sentence, tag, words } from "./document.ts";
 import { clean, markedLines } from "./text.ts";
-import { accent, bad, beside, bold, dim, enc, pane, para, short, warn, type Hint, type Row, type Screen, type UI, type View } from "./ui.ts";
+import { accent, bad, beside, tiles, bold, dim, enc, pane, para, short, warn, type Hint, type Row, type Screen, type UI, type View } from "./ui.ts";
 import { reviewCopy as t } from "./copy.ts";
 
 const actions:Record<string,string>={s:"sign",u:"accept_unverified",o:"override",r:"request_revision",x:"reject",d:"retract"};
@@ -111,6 +111,12 @@ export class Review implements Screen {
   batch="";
   pending=new Set<string>();
   generation=0;
+  opening?:{id:string;seq:number};
+  markedVersion(item:any) {
+    const old=this.marks.get(item.claim.claim);
+    return old && !old.changed && old.item===item.item && same(old.claim,item.claim) &&
+      JSON.stringify(allowed(old,"sign"))===JSON.stringify(allowed(item,"sign"));
+  }
   target:any;
   enter(u:UI) {
     this.generation++;
@@ -167,6 +173,8 @@ export class Review implements Screen {
   }
   event(u:UI,event:string,data:any) {
     if(event!=="ledger")return;
+    if(this.opening && (data.affected?.more || data.affected?.claims?.some((c:any)=>c.claim===this.opening!.id) ||
+      data.data?.claim===this.opening.id))this.opening.seq=data.seq;
     for(const i of [this.item,...this.author,...this.refusals.values()]){
       if(!i?.claim) continue;
       const id=i.claim.claim;
@@ -187,6 +195,11 @@ export class Review implements Screen {
       const l=rank(a.claim),r=rank(b.claim);
       return l[0]-r[0]||l[1]-r[1]||l[2]-r[2]||l[3]-r[3];
     });
+    // A mark is an approval of the exact item shown, even across a missed event.
+    for(const id of this.marks.keys()){
+      const current=this.author.find(i=>i.claim.claim===id);
+      if(!current||!this.markedVersion(current))this.marks.delete(id);
+    }
     this.pos=Math.max(0,this.author.findIndex(i=>i.claim.claim===selected));
     for(const i of this.author) {
       const shown=this.context.find(c=>c.claim===i.claim.claim);
@@ -197,6 +210,7 @@ export class Review implements Screen {
   async open(u:UI,item:any) {
     if (!item?.claim || !u.api.has("getClaim"))return;
     const token=++this.generation;
+    const opening=this.opening={id:item.claim.claim,seq:-1};
     const c=await u.api.get("/v1/claims/"+enc(item.claim.claim));
     const fragments=new Map<string,any>();
     await Promise.all(c.evidence.map(async (e:any)=>{
@@ -207,6 +221,7 @@ export class Review implements Screen {
       } catch (error) {u.error(error);}
     }));
     if (token!==this.generation||u.page!==3)return;
+    delete this.opening;
     this.current=c;
     this.fragments=fragments;
     this.item={...item,claim:c,allowedActions:c.allowedActions,changed:false};
@@ -215,7 +230,7 @@ export class Review implements Screen {
       a.decision===b.decision&&a.meaning===b.meaning&&a.against===b.against&&a.source===b.source&&a.check===b.check&&a.reasonRequired===b.reasonRequired));
     // The detail request can already include changes since the queue was read.
     // Bind the first display to the fresh detail response. Later changes require a key.
-    if (item.claim.claim!==c.claim) this.invalidate(u,this.item);
+    if (opening.seq>seq(c)||item.claim.claim!==c.claim) this.invalidate(u,this.item);
     const index=this.items.findIndex(i=>i.item===item.item);
     if (index>=0) this.index=index;
     u.reset();
@@ -248,11 +263,11 @@ export class Review implements Screen {
   claimView(u:UI):Row[] {
     const c=this.current;
     const masked=blind(this.item);
-    const side=u.width>=101&&this.items.length?32:0,w=u.width-side;
+    const side=u.width>=101&&this.items.length?32:0,w=u.width-(side||16);
     const gap:Row[]=u.width>=98?[[]]:[];
     const rows:Row[]=[];
-    const title=[tag(c,masked),dim(" │ "),bold(t.sentence+" "+ref(c))];
-    rows.push(title);
+    const title=bold(t.sentence+" "+ref(c));
+    rows.push(side?[tag(c,masked),dim(" │ "),title]:[title]);
     if(this.previous&&!masked) rows.push(...para(t.from+"  "+label(this.previous)+" · "+sentence(this.previous),w,dim));
     if (this.details&&!masked) rows.push(...facts(c,w));
     else {
@@ -261,7 +276,7 @@ export class Review implements Screen {
         rows.push(pane(t.premises,w));
         for (const p of c.premises) rows.push(...claimRows(p,w,{blind:masked}));
       }
-      const split=w>=70 && c.evidence.length>0;
+      const split=w>=60 && c.evidence.length>0;
       const left=split?Math.floor(w*0.41):w, right=split?w-left-3:w;
       const draft=[pane(c.premises.length?t.conclusion:t.context,left,true),...gap,...para(sentence(c,masked),left,bold)];
       const sources:Row[]=[];
@@ -270,7 +285,7 @@ export class Review implements Screen {
         const head=[t.passage,e.section,e.page?t.page+" "+e.page:""].filter(Boolean).join(" · ");
         sources.push(pane(short(clean(head),right-2),right),...gap,...evidenceRows(e,f,right));
       }
-      if (split) rows.push(...gap,...beside(draft,left+3,sources));
+      if (split) rows.push(...gap,...tiles(draft,left,sources));
       else rows.push(...draft,...sources);
       for (const e of c.evidence) {
         const s=e.source;
@@ -283,7 +298,7 @@ export class Review implements Screen {
         if(c.vector?.auditor) {
           const v=c.vector.auditor;
           rows.push(...gap, [v.state==="fail"?bad(t.auditor):bold(t.auditor),dim("  "+clean(v.identity?.model??t.unknown))],
-            ...para(verdict({...v,identity:undefined}),w,v.state==="fail"?warn:dim));
+            ...para(v.state==="fail"&&v.reason?[reason(v.reason),v.issue&&v.issue!=="none"?t.issue+" "+lookup(t.issues,v.issue,t.issues.other)+".":""].filter(Boolean).join(" "):verdict({...v,identity:undefined}),w,v.state==="fail"?warn:dim));
         }
       }
       if(sign) {
@@ -291,9 +306,12 @@ export class Review implements Screen {
         if(!masked&&sign.meaning==="overrules_auditor") rows.push(...para(t.overrule,w,dim));
       }
     }
-    if(!side) return rows;
+    if(!side) {
+      const margin=label(c,masked).split(/ (?=by |unverified$)/).map(s=>["  ",tag(c,masked,s)]);
+      return beside(margin,14,rows.map(row=>[dim("│ "),...row]));
+    }
     const list=[pane(t.items,side-3),[],...queueRows(this.items,this.index,side-3,this.refusals,true).rows];
-    return beside(list,side,rows);
+    return tiles(list,side-3,rows);
   }
 
   view(u:UI):View {
@@ -361,7 +379,7 @@ export class Review implements Screen {
       const c=item.claim;
       const action=allowed(item,"sign");
       if (!u.api.can("recordDecisions")||u.page!==3)break;
-      if (!action||action.meaning!=="vouches_for_sentence"||action.against||action.reasonRequired||item.changed||!this.marks.has(c.claim)) continue;
+      if (!action||action.meaning!=="vouches_for_sentence"||action.against||action.reasonRequired||item.changed||!this.markedVersion(item)) {this.marks.delete(c.claim);continue;}
       this.pending.add(c.claim);
       try {
         await u.command("recordDecisions",requestPath,{decisions:[decision(c,item,action)]},keys[i]!);
@@ -509,10 +527,11 @@ export class Review implements Screen {
       u.reset();return true;
     }
     const [,verb,line]=phrase(a);
-    const prompt=[ref(this.claim),line,a.check?reason(a.check):"",a.source,this.claim.decision?t.replaceDecision:"",t.remembered];
+    const prompt=[ref(this.claim)+" ·",line,a.check?reason(a.check):"",a.source,this.claim.decision?t.replaceDecision:"",t.remembered];
     const needsReason=a.reasonRequired||a.meaning==="overrules_auditor"||a.decision==="override";
     if(needsReason)prompt.push(t.reason);
-    u.confirm(prompt.filter(Boolean).join(" "),verb!,async(key,why)=>this.sendOne(u,a,key,why),needsReason?{input:"",required:true,fresh:true}:{});
+    const audit=a.meaning==="overrules_auditor"?t.auditor+"  "+verdict(this.claim.vector.auditor)+"\n":"";
+    u.confirm(audit+prompt.filter(Boolean).join(" "),verb!,async(key,why)=>this.sendOne(u,a,key,why),needsReason?{input:"",required:true,fresh:true}:{});
     return true;
   }
 }

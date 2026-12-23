@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { clean } from "./text.ts";
-import { accent, beside, bold, dim, pad, pane, para, type Row, type Screen, type UI, type View } from "./ui.ts";
+import { accent, tiles, bold, dim, pad, pane, para, type Row, type Screen, type UI, type View } from "./ui.ts";
 import { settingsCopy as t } from "./copy.ts";
 
 const roles = Object.keys(t.roleNames) as (keyof typeof t.roleNames)[];
@@ -48,7 +48,7 @@ export class Settings implements Screen {
     methods.push(pane(t.current, right), ...para(clean(current(u.project?.roles?.[selected])), right));
     return {
       title: first ? t.first : t.title,
-      rows: beside(list, left + 3, methods), focus,
+      rows: tiles(list, left, methods), focus,
       keys: [["↑↓", t.role], ["←→", t.pick], ["Enter", first ? t.next : t.back], ["Esc", first ? t.skip : t.cancel]],
     };
   }
