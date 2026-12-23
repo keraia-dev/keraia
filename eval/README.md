@@ -4,6 +4,8 @@ How well does check-bib find wrong references, how often does it reject right on
 
 ## Results of 23 December 2026
 
+These numbers belong to the version of check-bib of that day. Its rules have changed since, and it has not been measured again.
+
 232 references with published labels: 102 of Badalova and Mayr 1.3.0, 130 of HALLMARK 1.2.5. All tools ran without keys, one after the other. A reference counts as found only if the tool says that it is wrong; a remark does not count. Labels as published, 95% Wilson intervals. All tables are in [results/2026-12-23/report.md](results/2026-12-23/report.md).
 
 | Tool | Found, Badalova and Mayr, % | Found, HALLMARK, % | False alarms per 100 genuine, B. and M. | False alarms per 100 genuine, HALLMARK | Seconds and requests per reference |
