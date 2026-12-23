@@ -1,0 +1,339 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "keraia/event/policy.recorded@1",
+  "$comment": "SPDX-License-Identifier: CC-BY-4.0. Generated from packages/schema; do not edit.",
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "v",
+    "seq",
+    "id",
+    "ts",
+    "type",
+    "actor",
+    "data",
+    "prev",
+    "hash"
+  ],
+  "properties": {
+    "v": {
+      "const": 1,
+      "type": "number"
+    },
+    "seq": {
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "type": "integer"
+    },
+    "id": {
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "type": "string"
+    },
+    "ts": {
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}Z$",
+      "type": "string"
+    },
+    "type": {
+      "const": "policy.recorded",
+      "type": "string"
+    },
+    "session": {
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "type": "string"
+    },
+    "actor": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "version"
+          ],
+          "properties": {
+            "kind": {
+              "const": "kernel",
+              "type": "string"
+            },
+            "version": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "role",
+            "provider",
+            "model",
+            "family"
+          ],
+          "properties": {
+            "kind": {
+              "const": "model",
+              "type": "string"
+            },
+            "role": {
+              "anyOf": [
+                {
+                  "const": "generator",
+                  "type": "string"
+                },
+                {
+                  "const": "extractor",
+                  "type": "string"
+                },
+                {
+                  "const": "checker",
+                  "type": "string"
+                },
+                {
+                  "const": "auditor",
+                  "type": "string"
+                }
+              ]
+            },
+            "provider": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "model": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "family": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "username"
+          ],
+          "properties": {
+            "kind": {
+              "const": "human",
+              "type": "string"
+            },
+            "username": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "display": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "name",
+            "version"
+          ],
+          "properties": {
+            "kind": {
+              "const": "tool",
+              "type": "string"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "version": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "data": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "policy",
+        "hash"
+      ],
+      "properties": {
+        "policy": {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "schema",
+            "support",
+            "probes",
+            "human",
+            "release",
+            "numbers"
+          ],
+          "properties": {
+            "schema": {
+              "const": "keraia/policy@1",
+              "type": "string"
+            },
+            "support": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "allow_abstract_support",
+                "max_attempts_per_line",
+                "same_family_auditor",
+                "minicheck"
+              ],
+              "properties": {
+                "allow_abstract_support": {
+                  "type": "boolean"
+                },
+                "max_attempts_per_line": {
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                },
+                "same_family_auditor": {
+                  "anyOf": [
+                    {
+                      "const": "forbid",
+                      "type": "string"
+                    },
+                    {
+                      "const": "allow_marked",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "minicheck": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "pass_at",
+                    "fail_at"
+                  ],
+                  "properties": {
+                    "pass_at": {
+                      "pattern": "^(0(\\.\\d+)?|1(\\.0+)?)$",
+                      "type": "string"
+                    },
+                    "fail_at": {
+                      "pattern": "^(0(\\.\\d+)?|1(\\.0+)?)$",
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "probes": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "min",
+                "fraction",
+                "min_catch_rate"
+              ],
+              "properties": {
+                "min": {
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                },
+                "fraction": {
+                  "pattern": "^(0(\\.\\d+)?|1(\\.0+)?)$",
+                  "type": "string"
+                },
+                "min_catch_rate": {
+                  "pattern": "^(0(\\.\\d+)?|1(\\.0+)?)$",
+                  "type": "string"
+                }
+              }
+            },
+            "human": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "sample_size",
+                "sign_plan"
+              ],
+              "properties": {
+                "sample_size": {
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                },
+                "sign_plan": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "release": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "max_quote_chars",
+                "max_quoted_chars_per_source",
+                "full_snapshot_licenses"
+              ],
+              "properties": {
+                "max_quote_chars": {
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                },
+                "max_quoted_chars_per_source": {
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                },
+                "full_snapshot_licenses": {
+                  "uniqueItems": true,
+                  "type": "array",
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "numbers": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "glossary"
+              ],
+              "properties": {
+                "glossary": {
+                  "uniqueItems": true,
+                  "type": "array",
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      }
+    },
+    "prev": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "keraia/event/queue.item_created@1",
+  "$comment": "SPDX-License-Identifier: CC-BY-4.0. Generated from packages/schema; do not edit.",
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "v",
+    "seq",
+    "id",
+    "ts",
+    "type",
+    "actor",
+    "data",
+    "prev",
+    "hash"
+  ],
+  "properties": {
+    "v": {
+      "const": 1,
+      "type": "number"
+    },
+    "seq": {
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "type": "integer"
+    },
+    "id": {
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "type": "string"
+    },
+    "ts": {
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}Z$",
+      "type": "string"
+    },
+    "type": {
+      "const": "queue.item_created",
+      "type": "string"
+    },
+    "session": {
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "type": "string"
+    },
+    "actor": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "version"
+          ],
+          "properties": {
+            "kind": {
+              "const": "kernel",
+              "type": "string"
+            },
+            "version": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "role",
+            "provider",
+            "model",
+            "family"
+          ],
+          "properties": {
+            "kind": {
+              "const": "model",
+              "type": "string"
+            },
+            "role": {
+              "anyOf": [
+                {
+                  "const": "generator",
+                  "type": "string"
+                },
+                {
+                  "const": "extractor",
+                  "type": "string"
+                },
+                {
+                  "const": "checker",
+                  "type": "string"
+                },
+                {
+                  "const": "auditor",
+                  "type": "string"
+                }
+              ]
+            },
+            "provider": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "model": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "family": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "username"
+          ],
+          "properties": {
+            "kind": {
+              "const": "human",
+              "type": "string"
+            },
+            "username": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "display": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "name",
+            "version"
+          ],
+          "properties": {
+            "kind": {
+              "const": "tool",
+              "type": "string"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "version": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "data": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "item",
+        "document",
+        "priority",
+        "kind"
+      ],
+      "properties": {
+        "item": {
+          "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+          "type": "string"
+        },
+        "document": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 80,
+          "type": "string"
+        },
+        "priority": {
+          "minimum": 1,
+          "maximum": 8,
+          "type": "integer"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "const": "inference",
+              "type": "string"
+            },
+            {
+              "const": "authorial_digits",
+              "type": "string"
+            },
+            {
+              "const": "auditor_rejected",
+              "type": "string"
+            },
+            {
+              "const": "inconclusive",
+              "type": "string"
+            },
+            {
+              "const": "verifier_disagreement",
+              "type": "string"
+            },
+            {
+              "const": "parked",
+              "type": "string"
+            },
+            {
+              "const": "retried",
+              "type": "string"
+            },
+            {
+              "const": "post_audit_revision",
+              "type": "string"
+            },
+            {
+              "const": "flag",
+              "type": "string"
+            },
+            {
+              "const": "source_check",
+              "type": "string"
+            },
+            {
+              "const": "sample",
+              "type": "string"
+            }
+          ]
+        },
+        "claim": {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "claim",
+            "version"
+          ],
+          "properties": {
+            "claim": {
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            },
+            "version": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            }
+          }
+        },
+        "source": {
+          "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+          "type": "string"
+        },
+        "check": {
+          "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+          "type": "string"
+        }
+      }
+    },
+    "prev": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    }
+  }
+}

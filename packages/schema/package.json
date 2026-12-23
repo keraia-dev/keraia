@@ -1,0 +1,9 @@
+{
+  "name": "@keraia/schema",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@sinclair/typebox": "0.34.52" }
+}

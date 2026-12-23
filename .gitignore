@@ -2,3 +2,8 @@
 .env
 .env.*
 node_modules/
+dist/
+coverage/
+__pycache__/
+.venv/
+*.tsbuildinfo

@@ -1,0 +1,300 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "keraia/entity/RecordedConfig@1",
+  "$comment": "SPDX-License-Identifier: CC-BY-4.0. Generated from packages/schema; do not edit.",
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "project",
+    "models",
+    "roles",
+    "sources",
+    "tools",
+    "web",
+    "human"
+  ],
+  "properties": {
+    "project": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name",
+        "language"
+      ],
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "language": {
+          "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+          "type": "string"
+        }
+      }
+    },
+    "models": {
+      "additionalProperties": false,
+      "type": "object",
+      "patternProperties": {
+        "^[A-Za-z0-9_-]+$": {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "provider",
+            "model",
+            "endpoint"
+          ],
+          "properties": {
+            "provider": {
+              "anyOf": [
+                {
+                  "const": "anthropic",
+                  "type": "string"
+                },
+                {
+                  "const": "openai-chat",
+                  "type": "string"
+                },
+                {
+                  "const": "claude-cli",
+                  "type": "string"
+                },
+                {
+                  "const": "codex-cli",
+                  "type": "string"
+                },
+                {
+                  "const": "faux",
+                  "type": "string"
+                }
+              ]
+            },
+            "model": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "family": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "capabilities": {
+              "additionalProperties": false,
+              "type": "object",
+              "properties": {
+                "tools": {
+                  "type": "boolean"
+                },
+                "strict_tools": {
+                  "type": "boolean"
+                },
+                "structured_output": {
+                  "anyOf": [
+                    {
+                      "const": "anthropic_output_config",
+                      "type": "string"
+                    },
+                    {
+                      "const": "json_schema",
+                      "type": "string"
+                    },
+                    {
+                      "const": "none",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "forced_tool_choice": {
+                  "type": "boolean"
+                },
+                "sampling_params": {
+                  "type": "boolean"
+                },
+                "logprobs": {
+                  "type": "boolean"
+                },
+                "prompt_cache": {
+                  "type": "boolean"
+                },
+                "context_window": {
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                },
+                "max_output": {
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                }
+              }
+            },
+            "price": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "input",
+                "output"
+              ],
+              "properties": {
+                "input": {
+                  "pattern": "^-?(0|[1-9]\\d*)(\\.\\d+)?$",
+                  "type": "string"
+                },
+                "output": {
+                  "pattern": "^-?(0|[1-9]\\d*)(\\.\\d+)?$",
+                  "type": "string"
+                }
+              }
+            },
+            "endpoint": {
+              "anyOf": [
+                {
+                  "const": "local",
+                  "type": "string"
+                },
+                {
+                  "const": "remote",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "roles": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "generator",
+        "extractor",
+        "checker",
+        "auditor"
+      ],
+      "properties": {
+        "generator": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "extractor": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "checker": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "auditor": {
+          "minLength": 1,
+          "type": "string"
+        }
+      }
+    },
+    "sources": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "registries",
+        "contact",
+        "library",
+        "zotero"
+      ],
+      "properties": {
+        "registries": {
+          "uniqueItems": true,
+          "type": "array",
+          "items": {
+            "pattern": "^(web:)?[a-z0-9][a-z0-9_.-]*$",
+            "type": "string"
+          }
+        },
+        "contact": {
+          "type": "boolean"
+        },
+        "library": {
+          "type": "array",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "zotero": {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "enabled"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "tools": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "shell",
+        "workspace",
+        "web_read",
+        "web_search"
+      ],
+      "properties": {
+        "shell": {
+          "type": "boolean"
+        },
+        "workspace": {
+          "type": "boolean"
+        },
+        "web_read": {
+          "type": "boolean"
+        },
+        "web_search": {
+          "type": "boolean"
+        }
+      }
+    },
+    "web": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "search",
+        "confirm_queries"
+      ],
+      "properties": {
+        "search": {
+          "anyOf": [
+            {
+              "const": "none",
+              "type": "string"
+            },
+            {
+              "const": "searxng",
+              "type": "string"
+            },
+            {
+              "const": "brave",
+              "type": "string"
+            }
+          ]
+        },
+        "confirm_queries": {
+          "type": "boolean"
+        }
+      }
+    },
+    "human": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "display_name"
+      ],
+      "properties": {
+        "display_name": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

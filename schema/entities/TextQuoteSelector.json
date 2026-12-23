@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "keraia/entity/TextQuoteSelector@1",
+  "$comment": "SPDX-License-Identifier: CC-BY-4.0. Generated from packages/schema; do not edit.",
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "exact",
+    "prefix",
+    "suffix"
+  ],
+  "properties": {
+    "exact": {
+      "type": "string"
+    },
+    "prefix": {
+      "type": "string"
+    },
+    "suffix": {
+      "type": "string"
+    }
+  }
+}

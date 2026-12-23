@@ -1,0 +1,23 @@
+{
+  "name": "keraia-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "workspaces": ["packages/*"],
+  "engines": { "bun": ">=1.4.0", "node": ">=24" },
+  "scripts": {
+    "test": "bun test packages",
+    "test:node": "node --test \"packages/schema/test/**/*.test.ts\" \"packages/kernel/test/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.kernel.json && tsc -p tsconfig.json",
+    "lint:arch": "node --test tools/architecture.test.ts",
+    "check": "bun run typecheck && bun run lint:arch && bun run test && bun run test:node",
+    "generate:schema": "node packages/schema/scripts/generate.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
+  },
+  "trustedDependencies": []
+}

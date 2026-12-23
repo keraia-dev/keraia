@@ -1,0 +1,385 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "keraia/event/assistant.visible@1",
+  "$comment": "SPDX-License-Identifier: CC-BY-4.0. Generated from packages/schema; do not edit.",
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "v",
+    "seq",
+    "id",
+    "ts",
+    "type",
+    "actor",
+    "data",
+    "prev",
+    "hash"
+  ],
+  "properties": {
+    "v": {
+      "const": 1,
+      "type": "number"
+    },
+    "seq": {
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "type": "integer"
+    },
+    "id": {
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "type": "string"
+    },
+    "ts": {
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}Z$",
+      "type": "string"
+    },
+    "type": {
+      "const": "assistant.visible",
+      "type": "string"
+    },
+    "session": {
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "type": "string"
+    },
+    "actor": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "version"
+          ],
+          "properties": {
+            "kind": {
+              "const": "kernel",
+              "type": "string"
+            },
+            "version": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "role",
+            "provider",
+            "model",
+            "family"
+          ],
+          "properties": {
+            "kind": {
+              "const": "model",
+              "type": "string"
+            },
+            "role": {
+              "anyOf": [
+                {
+                  "const": "generator",
+                  "type": "string"
+                },
+                {
+                  "const": "extractor",
+                  "type": "string"
+                },
+                {
+                  "const": "checker",
+                  "type": "string"
+                },
+                {
+                  "const": "auditor",
+                  "type": "string"
+                }
+              ]
+            },
+            "provider": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "model": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "family": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "username"
+          ],
+          "properties": {
+            "kind": {
+              "const": "human",
+              "type": "string"
+            },
+            "username": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "display": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "name",
+            "version"
+          ],
+          "properties": {
+            "kind": {
+              "const": "tool",
+              "type": "string"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "version": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "data": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "call",
+        "text",
+        "markup",
+        "unbound"
+      ],
+      "properties": {
+        "call": {
+          "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "sha256",
+                "class"
+              ],
+              "properties": {
+                "sha256": {
+                  "pattern": "^sha256:[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "class": {
+                  "anyOf": [
+                    {
+                      "const": "public",
+                      "type": "string"
+                    },
+                    {
+                      "const": "chat",
+                      "type": "string"
+                    },
+                    {
+                      "const": "work",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "sha256",
+                "class",
+                "sources"
+              ],
+              "properties": {
+                "sha256": {
+                  "pattern": "^sha256:[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "class": {
+                  "const": "source_text",
+                  "type": "string"
+                },
+                "sources": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "sha256",
+                "class",
+                "sources"
+              ],
+              "properties": {
+                "sha256": {
+                  "pattern": "^sha256:[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "class": {
+                  "const": "model_traffic",
+                  "type": "string"
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "markup": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "sha256",
+                "class"
+              ],
+              "properties": {
+                "sha256": {
+                  "pattern": "^sha256:[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "class": {
+                  "anyOf": [
+                    {
+                      "const": "public",
+                      "type": "string"
+                    },
+                    {
+                      "const": "chat",
+                      "type": "string"
+                    },
+                    {
+                      "const": "work",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "sha256",
+                "class",
+                "sources"
+              ],
+              "properties": {
+                "sha256": {
+                  "pattern": "^sha256:[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "class": {
+                  "const": "source_text",
+                  "type": "string"
+                },
+                "sources": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "sha256",
+                "class",
+                "sources"
+              ],
+              "properties": {
+                "sha256": {
+                  "pattern": "^sha256:[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "class": {
+                  "const": "model_traffic",
+                  "type": "string"
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "unbound": {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "numbers",
+            "citations",
+            "quotes"
+          ],
+          "properties": {
+            "numbers": {
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            "citations": {
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            "quotes": {
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "prev": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    }
+  }
+}

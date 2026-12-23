@@ -1,0 +1,212 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "keraia/entity/Source@1",
+  "$comment": "SPDX-License-Identifier: CC-BY-4.0. Generated from packages/schema; do not edit.",
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "id",
+    "aliases",
+    "csl",
+    "cslOrigin",
+    "identity",
+    "integrity"
+  ],
+  "properties": {
+    "id": {
+      "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+      "type": "string"
+    },
+    "aliases": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+        "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+        "type": "string"
+      }
+    },
+    "csl": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "sha256",
+            "class"
+          ],
+          "properties": {
+            "sha256": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "class": {
+              "anyOf": [
+                {
+                  "const": "public",
+                  "type": "string"
+                },
+                {
+                  "const": "chat",
+                  "type": "string"
+                },
+                {
+                  "const": "work",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "sha256",
+            "class",
+            "sources"
+          ],
+          "properties": {
+            "sha256": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "class": {
+              "const": "source_text",
+              "type": "string"
+            },
+            "sources": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "sha256",
+            "class",
+            "sources"
+          ],
+          "properties": {
+            "sha256": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "class": {
+              "const": "model_traffic",
+              "type": "string"
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "cslOrigin": {
+      "anyOf": [
+        {
+          "const": "doi-negotiation",
+          "type": "string"
+        },
+        {
+          "const": "registry",
+          "type": "string"
+        },
+        {
+          "const": "user-provided",
+          "type": "string"
+        },
+        {
+          "const": "web-page",
+          "type": "string"
+        }
+      ]
+    },
+    "versions": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "preprints"
+      ],
+      "properties": {
+        "published": {
+          "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+          "type": "string"
+        },
+        "preprints": {
+          "type": "array",
+          "items": {
+            "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "identity": {
+      "type": "array",
+      "items": {
+        "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+        "type": "string"
+      }
+    },
+    "integrity": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "state",
+        "checks"
+      ],
+      "properties": {
+        "state": {
+          "anyOf": [
+            {
+              "const": "clean",
+              "type": "string"
+            },
+            {
+              "const": "retracted",
+              "type": "string"
+            },
+            {
+              "const": "concern",
+              "type": "string"
+            },
+            {
+              "const": "correction",
+              "type": "string"
+            },
+            {
+              "const": "withdrawn",
+              "type": "string"
+            },
+            {
+              "const": "unknown",
+              "type": "string"
+            }
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "bibkey": {
+      "minLength": 1,
+      "type": "string"
+    }
+  }
+}
