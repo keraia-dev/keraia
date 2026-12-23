@@ -8,11 +8,14 @@
 // many services of the system to list them, so this says what is out of reach.
 
 import { realpathSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 
 /** What on this machine a client may use. */
 export interface Reach {
-  /** Folders it may write to. */
+  /** Folders it may write to. One of them may contain a protected folder, and that stays closed. */
   write: readonly string[];
+  /** Beginnings of paths it may write to. While a program replaces a file, that file has other names beside its own. */
+  begin?: readonly string[];
   /** Ports it may connect to. */
   ports: readonly number[];
 }
@@ -27,11 +30,12 @@ export interface Confinement {
 const SANDBOX_EXEC = "/usr/bin/sandbox-exec";
 
 /** The text never contains a path: a folder named `x")) (allow default` would otherwise write its own rules. */
-export function profileText({ write, protect, ports }: { write: number; protect: number; ports: readonly number[] }): string {
-  const folders = (name: string, count: number) => Array.from({ length: count }, (_, i) => `(subpath (param "${name}${i}"))`).join(" ");
+export function profileText({ write, begin, protect, above, ports }: { write: number; begin: number; protect: number; above: number; ports: readonly number[] }): string {
+  const list = (filter: string, name: string, count: number) => Array.from({ length: count }, (_, i) => `(${filter} (param "${name}${i}"))`).join(" ");
   return `${[
     "(version 1)", "(allow default)",
-    `(deny file-write*) (allow file-write* ${folders("WRITE", write)})`,
+    // Without a filter `allow` would mean every file.
+    `(deny file-write*)${write + begin > 0 ? ` (allow file-write* ${list("subpath", "WRITE", write)} ${list("prefix", "BEGIN", begin)})` : ""}`,
     `(allow file-write-data (literal "/dev/null") (literal "/dev/dtracehelper") (subpath "/dev/fd"))`,
     // Name lookups go through a socket of the system. Ours, that of an SSH agent and that of Docker are of the same kind.
     `(deny network-outbound (remote unix-socket)) (allow network-outbound (literal "/private/var/run/mDNSResponder"))`,
@@ -41,7 +45,11 @@ export function profileText({ write, protect, ports }: { write: number; protect:
     "(deny job-creation) (deny lsopen) (deny appleevent-send)",
     // The arguments and the environment of other programs hold keys.
     "(deny signal) (allow signal (target same-sandbox)) (deny process-info*) (allow process-info* (target same-sandbox))",
-    ...(protect > 0 ? [`(deny file* process-exec* ${folders("PROTECT", protect)})`] : []),
+    // `file-write*` by its name: what was allowed under that name above is not taken back by `file*`.
+    // Every rule goes by the path. So a folder above must keep its name, and nobody may copy it with all it holds in one
+    // step (`clonefile`): under another path the project could be read. All of them up to `/`, writable or not: the system
+    // looks only at the path of the folder that is cloned, and the copy can go to the workspace. Files beside are not concerned.
+    ...(protect > 0 ? [`(deny file* file-write* process-exec* ${list("subpath", "PROTECT", protect)})`, `(deny file-write* file-clone ${list("literal", "ABOVE", above)})`] : []),
   ].join("\n")}\n`;
 }
 
@@ -49,15 +57,20 @@ const real = (path: string): string => {
   try {
     return realpathSync.native(path);
   } catch {
-    return path; // there is nothing yet
+    // There is nothing yet, but the folder it will be in may have been reached through a link.
+    return dirname(path) === path ? path : join(real(dirname(path)), basename(path));
   }
 };
+
+const foldersAbove = (path: string): string[] => (dirname(path) === path ? [] : [dirname(path), ...foldersAbove(dirname(path))]);
 
 /** The command that runs `command` confined. */
 export function confined({ protect = [], open = {} }: Confinement, reach: Reach, command: readonly string[]): [program: string, ...args: string[]] {
   const write = [...reach.write, ...(open.write ?? [])];
   const ports = [...reach.ports, ...(open.ports ?? [])];
-  const named = { WRITE: write.map(real), PROTECT: protect.map(real) };
+  const [begin, closed] = [[...(reach.begin ?? []), ...(open.begin ?? [])].map(real), protect.map(real)];
+  const above = [...new Set(closed.flatMap(foldersAbove))];
+  const named = { WRITE: write.map(real), BEGIN: begin, PROTECT: closed, ABOVE: above };
   const defines = Object.entries(named).flatMap(([name, paths]) => paths.flatMap((path, i) => ["-D", `${name}${i}=${path}`]));
-  return [SANDBOX_EXEC, ...defines, "-p", profileText({ write: write.length, protect: protect.length, ports }), "--", ...command];
+  return [SANDBOX_EXEC, ...defines, "-p", profileText({ write: write.length, begin: begin.length, protect: closed.length, above: above.length, ports }), "--", ...command];
 }

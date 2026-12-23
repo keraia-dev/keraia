@@ -9,13 +9,16 @@
 // that it has works here, too. It gets no prompt and is not told to sign in or to renew anything. Its answer names the
 // address of the person and their organisation: whatever is not one of the words below stays in this file.
 
+import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { join } from "node:path";
 import type { Writable } from "node:stream";
 import { Failure, ProviderConfigError } from "../failure.ts";
 import { parseJson } from "../schema.ts";
 import { type Time, systemTime } from "../time.ts";
 import { PROVIDERS_VERSION } from "../version.ts";
 import type { Confinement } from "./confine.ts";
+import { checkConfinement } from "./probe.ts";
 import { type Env, findProgram, fingerprint, makeWorkspace, runLines } from "./process.ts";
 
 export type Client = "claude-cli" | "codex-cli";
@@ -56,7 +59,8 @@ export async function askClient(client: Client, { env = process.env, confinement
   const limit = new AbortController();
   const cancel = time.after(waitMs, () => limit.abort());
   try {
-    return await inTurn(client, limit.signal, () => QUESTIONS[client]({ program, env, confinement, time, signal: limit.signal }));
+    await checkConfinement(env, confinement, limit.signal);
+    return await inTurn(client, limit.signal, () => QUESTIONS[client]({ client, program, env, confinement, time, signal: limit.signal }));
   } catch {
     // The reason may quote the client, so nobody hears it.
     return unknown(limit.signal.aborted ? "no_answer" : "does_not_run");
@@ -89,22 +93,48 @@ const aborted = (signal: AbortSignal): Promise<void> => new Promise((resolve) =>
   else signal.addEventListener("abort", () => resolve(), { once: true });
 });
 
-interface Question { program: string; env: Env; confinement: Confinement; time: Time; signal: AbortSignal }
+interface Question { client: Client; program: string; env: Env; confinement: Confinement; time: Time; signal: AbortSignal }
 
 /** So long a client may take to end by itself once it has answered. */
 const LEAVING_MS = 2_000;
 
+/**
+ * What a client writes when the person starts it, and nothing else in the home. This question alone is enough to make both
+ * clients renew a sign-in that has expired (tried with invented ones), and one that cannot store the new one has signed the
+ * person out.
+ */
+const OWN: Readonly<Record<Client, (env: Env, home: string) => { write: string[]; begin: string[] }>> = {
+  "claude-cli": ({ CLAUDE_CONFIG_DIR: folder }, home) => ({ write: [folder ?? join(home, ".claude")], begin: [...(folder === undefined ? [join(home, ".claude.json")] : []), ...keychain(home)] }),
+  "codex-cli"({ CODEX_HOME }, home) {
+    const folder = CODEX_HOME ?? join(home, ".codex");
+    return { write: [folder], begin: usesKeychain(folder) ? keychain(home) : [] };
+  },
+};
+/**
+ * The keychain of the login, and the lock that the system puts beside it. Reading an entry needs none of this, but whoever
+ * stores one writes the file itself: without it `security` ends with "Operation not permitted", and with these two names
+ * it works. The other keychains stay closed.
+ */
+const keychain = (home: string): string[] => ["login.keychain", ".fl"].map((name) => join(home, "Library/Keychains", name));
+/** Claude Code keeps its sign-in there unless it cannot. Codex does so if the person has said it (learn.chatgpt.com/docs/auth). */
+function usesKeychain(folder: string): boolean {
+  try {
+    return /^\s*cli_auth_credentials_store\s*=\s*["'](keyring|auto)["']/m.test(readFileSync(join(folder, "config.toml"), "utf8"));
+  } catch {
+    return false;
+  }
+}
+
 /** Hands every line of the client to `hear`, until it ends. Once `hear` has heard enough, the client is asked to end. */
-async function converse({ program, env, confinement, time, signal }: Question, args: readonly string[], begin: (stdin: Writable) => void, hear: (line: string) => boolean): Promise<void> {
+async function converse({ client, program, env, confinement, time, signal }: Question, args: readonly string[], ask: (stdin: Writable) => void, hear: (line: string) => boolean): Promise<void> {
   const space = makeWorkspace();
   const home = env["HOME"] ?? homedir();
   const late = new AbortController();
   let [stdin, cancel, isEnough]: [Writable | undefined, () => void, boolean] = [undefined, () => {}, false];
   try {
     const own = Object.fromEntries(Object.entries({ ...env, HOME: home }).filter((entry): entry is [string, string] => entry[1] !== undefined));
-    // It may write where it does when the person starts it. A client that has renewed a sign-in and cannot store it has lost it.
-    const write = [space.root, home, ...[env["CODEX_HOME"], env["CLAUDE_CONFIG_DIR"]].filter((path) => path !== undefined)];
-    for await (const line of runLines({ program, args, env: own, cwd: space.work, confinement, reach: { write, ports: [] }, read: "stdout", input: (given) => begin(stdin = given) }, AbortSignal.any([signal, late.signal]))) {
+    const { write, begin } = OWN[client](env, home);
+    for await (const line of runLines({ program, args, env: own, cwd: space.work, confinement, reach: { write: [space.root, ...write], begin, ports: [] }, read: "stdout", input: (given) => ask(stdin = given) }, AbortSignal.any([signal, late.signal]))) {
       if (isEnough || !hear(line)) continue;
       isEnough = true;
       stdin!.end();
