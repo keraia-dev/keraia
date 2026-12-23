@@ -536,4 +536,3 @@ export class Review implements Screen {
     return true;
   }
 }
-

@@ -230,4 +230,3 @@ export class Release implements Screen {
     return true;
   }
 }
-

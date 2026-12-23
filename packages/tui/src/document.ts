@@ -262,4 +262,3 @@ export class Document implements Screen {
     return true;
   }
 }
-
