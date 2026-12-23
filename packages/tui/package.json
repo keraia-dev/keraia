@@ -1,0 +1,18 @@
+{
+  "name": "@keraia/tui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "ink": "8.0.0",
+    "react": "19.3.1",
+    "string-width": "9.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4"
+  }
+}
