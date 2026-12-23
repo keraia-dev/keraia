@@ -2,15 +2,15 @@
 
 import { closeSync, existsSync, fstatSync, openSync, readFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
-import { type Actor, type Command, type LedgerEvent, LedgerPosition, type NewEvent, assertEvent, check } from "@keraia/schema";
+import { type Actor, type Command, type EventData, type LedgerEvent, LedgerPosition, type NewEvent, assertEvent, check } from "@keraia/schema";
 import { KERNEL_ACTOR } from "../version.ts";
 import { GENESIS, deepFreeze, readChain, scanChain, sealEvent } from "./chain.ts";
-import { ensureDirectory, writeFileDurably } from "./files.ts";
+import { ensureDirectory, syncFile, writeFileDurably } from "./files.ts";
 import { sha256 } from "./hash.ts";
 import { jcs } from "./jcs.ts";
 import { LedgerError } from "./ledger-error.ts";
 import { LedgerIndex } from "./ledger-index.ts";
-import { type AcquiredLock, FileLock } from "./lock.ts";
+import { FileLock } from "./lock.ts";
 import { type Projection, foldEvents } from "./projection.ts";
 import { type Runtime, systemRuntime, timestamp } from "./runtime.ts";
 import { newUlid } from "./ulid.ts";
@@ -46,6 +46,11 @@ export interface RecoverOptions extends LedgerOptions {
    * head. Never fill this in without asking; the ledger will show the name, the lost range and the old head.
    */
   acceptLostEventsBy?: Extract<Actor, { kind: "human" }>;
+  /**
+   * The person who accepts that the head file is missing or damaged. Every line is still verified; what is
+   * gone is the proof that no events are missing at the end. The ledger will show the name and that fact.
+   */
+  acceptUnprovenEndBy?: Extract<Actor, { kind: "human" }>;
 }
 
 /**
@@ -82,7 +87,7 @@ export class Ledger {
   static create(dir: string, first: readonly [NewEvent, ...NewEvent[]], options: LedgerOptions = {}): Ledger {
     const runtime = options.runtime ?? systemRuntime;
     ensureDirectory(dir, runtime.sync);
-    return withLock(dir, ({ lock }) => {
+    return withLock(dir, runtime, (lock) => {
       if (existsSync(join(dir, EVENTS_FILE))) throw new LedgerError("exists", `there is already a ledger in ${dir}`);
       const index = new LedgerIndex();
       const { events, bytes } = encode(first, { events: [], index }, runtime);
@@ -94,19 +99,12 @@ export class Ledger {
 
   /** Takes the lock and loads the ledger, or refuses: a damaged ledger is never opened in part. */
   static open(dir: string, options: LedgerOptions = {}): Ledger {
-    return withLock(dir, ({ lock, recovered }) => {
-      const ledger = new Ledger(dir, lock, load(dir), options);
-      try {
-        // A writer that was killed may have left events that only the page cache holds; nobody may see them before the disk has them.
-        ledger.#runtime.sync(ledger.#fd);
-        if (recovered !== undefined) {
-          ledger.append([{ type: "ledger.lock_recovered", actor: KERNEL_ACTOR, data: recovered ? { pid: recovered.pid, startedAt: recovered.startedAt } : { pid: 0 } }]);
-        }
-        return ledger;
-      } catch (error) {
-        ledger.close();
-        throw error;
-      }
+    const runtime = options.runtime ?? systemRuntime;
+    return withLock(dir, runtime, (lock) => {
+      const loaded = load(dir);
+      // A writer that was killed may have left events that only the page cache holds; nobody may see them before the disk has them.
+      syncFile(join(dir, EVENTS_FILE), runtime.sync);
+      return new Ledger(dir, lock, loaded, options);
     });
   }
 
@@ -120,11 +118,13 @@ export class Ledger {
    * line, and all events of a command that is not complete. Nobody was told that they had been recorded.
    * The file is replaced as a whole, so a crash leaves either the old state or the new one.
    *
-   * If acknowledged events are missing too, this refuses as `truncated` unless a person accepts the loss.
+   * If acknowledged events are missing too, this refuses as `truncated`, and without a readable head file as
+   * `head_mismatch`, unless a person accepts exactly that. A head that names another event than the ledger has
+   * is no damage but evidence against the ledger, and nobody can accept it here.
    */
   static recover(dir: string, options: RecoverOptions = {}): Ledger {
     const runtime = options.runtime ?? systemRuntime;
-    return withLock(dir, ({ lock }) => {
+    return withLock(dir, runtime, (lock) => {
       const bytes = readFile(dir, EVENTS_FILE);
       const { items, whole } = scanChain(bytes, false);
       if (whole.count === 0) throw new LedgerError("corrupt", "the ledger is empty");
@@ -132,18 +132,17 @@ export class Ledger {
       const index = LedgerIndex.of(events);
       const tail = bytes.subarray(whole.end);
       const head = readHead(dir);
-      const person = head.seq >= events.length ? options.acceptLostEventsBy : undefined;
-      const lost = person && { from: events.length, head };
-      if (!lost) checkHead(head, events);
-      if (tail.length === 0 && !lost) throw new LedgerError("nothing_to_recover", "the ledger is complete");
+      const accepted = acceptance(head, events, options);
+      if (!accepted) checkHead(head, events);
+      if (tail.length === 0 && !accepted) throw new LedgerError("nothing_to_recover", "the ledger is complete");
       const record: NewEvent = {
         type: "ledger.recovered",
-        actor: person ?? KERNEL_ACTOR,
-        data: { removedBytes: tail.length, removedSha256: sha256(tail), ...(lost && { lost }) },
+        actor: accepted?.by ?? KERNEL_ACTOR,
+        data: { removedBytes: tail.length, removedSha256: sha256(tail), ...accepted?.facts },
       };
       const added = encode([record], { events, index }, runtime);
       writeFileDurably(join(dir, EVENTS_FILE), Buffer.concat([bytes.subarray(0, whole.end), added.bytes]), runtime.sync);
-      // Only now: a crash before this line leaves the old head, and the loss has to be accepted once more.
+      // Only now: a crash before this line leaves the old head or none, and a person has to accept it once more.
       writeFileDurably(join(dir, HEAD_FILE), encodeHead(positionOf(added.events[0]!)), runtime.sync);
       return new Ledger(dir, lock, { events: [...events, ...added.events], index }, options);
     });
@@ -219,14 +218,22 @@ export class Ledger {
 
 const positionOf = ({ seq, hash }: LedgerEvent): LedgerPosition => ({ seq, hash });
 
-/** Runs `body` under the lock and gives the lock back if it fails. */
-function withLock(dir: string, body: (acquired: AcquiredLock) => Ledger): Ledger {
+/**
+ * Gets a ledger under the lock and gives the lock back if anything fails. Whoever took over a stale lock
+ * has to record that before the ledger can be used, whichever way the ledger was obtained.
+ */
+function withLock(dir: string, runtime: Runtime, body: (lock: FileLock) => Ledger): Ledger {
   if (!existsSync(dir)) throw new LedgerError("missing", `there is no ledger in ${dir}`);
-  const acquired = FileLock.acquire(join(dir, LOCK_FILE));
+  const lock = FileLock.acquire(join(dir, LOCK_FILE), runtime.sync);
+  let ledger: Ledger | undefined;
   try {
-    return body(acquired);
+    ledger = body(lock);
+    ledger.append(lock.unrecorded.map((data) => ({ type: "ledger.lock_recovered", actor: KERNEL_ACTOR, data })));
+    lock.settle();
+    return ledger;
   } catch (error) {
-    acquired.lock.release();
+    if (ledger) ledger.close();
+    else lock.release();
     throw error;
   }
 }
@@ -273,21 +280,38 @@ function encode(batch: readonly NewEvent[], after: Loaded, runtime: Runtime, com
 /** Fixed size, so that updating it in place never leaves a mixture of lengths. */
 const encodeHead = (position: LedgerPosition): Uint8Array => new TextEncoder().encode(`${jcs(position).padEnd(HEAD_SIZE - 1)}\n`);
 
-function readHead(dir: string): LedgerPosition {
-  let head: unknown;
+/** The recorded end of the ledger, or why there is none. */
+type Head = LedgerPosition | "missing" | "damaged";
+
+function readHead(dir: string): Head {
+  let text: string;
   try {
-    head = JSON.parse(readFileSync(join(dir, HEAD_FILE), "utf8"));
+    text = readFileSync(join(dir, HEAD_FILE), "utf8");
   } catch (cause) {
-    throw new LedgerError("head_mismatch", `cannot read ${HEAD_FILE}, so the end of the ledger cannot be confirmed`, { cause });
+    if ((cause as NodeJS.ErrnoException).code === "ENOENT") return "missing";
+    // A file that is there but cannot be read is not lost: this has to be fixed first, not accepted.
+    throw new LedgerError("head_mismatch", `cannot read ${HEAD_FILE}: ${(cause as Error).message}`, { cause });
   }
-  const checked = check(LedgerPosition, head);
-  if (!checked.ok) throw new LedgerError("head_mismatch", `${HEAD_FILE} is damaged: ${checked.path} ${checked.problem}`);
-  return checked.value;
+  try {
+    const checked = check(LedgerPosition, JSON.parse(text));
+    return checked.ok ? checked.value : "damaged";
+  } catch {
+    return "damaged";
+  }
 }
 
-function checkHead({ seq, hash }: LedgerPosition, events: readonly LedgerEvent[]): void {
+function checkHead(head: Head, events: readonly LedgerEvent[]): void {
+  if (typeof head === "string") throw new LedgerError("head_mismatch", `${HEAD_FILE} is ${head}, so nothing proves that no events are missing at the end`);
+  const { seq, hash } = head;
   if (seq >= events.length) throw new LedgerError("truncated", `the ledger ends at event ${events.length - 1}, but event ${seq} was recorded`);
   if (events[seq]!.hash !== hash) throw new LedgerError("head_mismatch", `event ${seq} is not the one ${HEAD_FILE} names`);
+}
+
+/** What a person has accepted, if it is what happened. Each kind of loss needs a consent of its own. */
+function acceptance(head: Head, events: readonly LedgerEvent[], options: RecoverOptions): { by: Actor; facts: Partial<EventData<"ledger.recovered">> } | undefined {
+  if (typeof head === "string") return options.acceptUnprovenEndBy && { by: options.acceptUnprovenEndBy, facts: { unprovenEnd: { head } } };
+  if (head.seq < events.length) return undefined;
+  return options.acceptLostEventsBy && { by: options.acceptLostEventsBy, facts: { lost: { from: events.length, head } } };
 }
 
 function readFile(dir: string, name: string): Uint8Array {

@@ -294,6 +294,8 @@ export const EVENTS = {
     removedSha256: Sha256,
     /** A person accepted that the events `from` to `head.seq` are gone; `head` is the position the ledger once had. */
     lost: Type.Optional(Strict({ from: Count, head: LedgerPosition })),
+    /** A person accepted that nothing proves any more whether events after the ones before this one had been recorded. */
+    unprovenEnd: Type.Optional(Strict({ head: OneOf("missing", "damaged") })),
   }),
 
   // ---- check-bib: not in the table of 6.5, see EVENTS.md ----

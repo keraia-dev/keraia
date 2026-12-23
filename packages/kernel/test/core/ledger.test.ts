@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { appendFileSync, readFileSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import type { LedgerEvent, NewEvent } from "@keraia/schema";
@@ -342,6 +342,92 @@ describe("a ledger that lost acknowledged events", () => {
     assert.equal(records[0]!.data.lost?.head.hash, records[1]!.data.lost?.head.hash);
     ledger.close();
     Ledger.open(dir).close();
+  });
+});
+
+describe("a ledger whose head file is lost", () => {
+  const person = { kind: "human", username: "reviewer" } as const;
+  const damages: [string, "missing" | "damaged", (path: string) => void][] = [
+    ["missing", "missing", (path) => rmSync(path)],
+    ["empty", "damaged", (path) => writeFileSync(path, "")],
+    ["garbage", "damaged", (path) => writeFileSync(path, "garbage")],
+    ["NUL bytes", "damaged", (path) => writeFileSync(path, Buffer.alloc(128))],
+    ["no position", "damaged", (path) => writeFileSync(path, '{"seq":-1}')],
+  ];
+
+  test("is refused by open, by read and by a recovery without consent to exactly this", () => {
+    for (const [name, , damage] of damages) {
+      const dir = sample(3);
+      damage(join(dir, HEAD));
+      const before = readFileSync(join(dir, EVENTS));
+      refuses("head_mismatch", () => Ledger.open(dir), name);
+      refuses("head_mismatch", () => Ledger.read(dir), name);
+      refuses("head_mismatch", () => Ledger.recover(dir), name);
+      refuses("head_mismatch", () => Ledger.recover(dir, { acceptLostEventsBy: person }), "consent to lost events is not consent to an unproven end");
+      assert.deepEqual(readFileSync(join(dir, EVENTS)), before);
+    }
+  });
+
+  test("is accepted when a person says so, and shows the person and the guarantee that was lost", () => {
+    for (const [name, state, damage] of damages) {
+      for (const tail of ["", "torn"]) {
+        const dir = sample(3);
+        damage(join(dir, HEAD));
+        appendFileSync(join(dir, EVENTS), tail);
+        const ledger = Ledger.recover(dir, { runtime: fakeRuntime(5), acceptUnprovenEndBy: person });
+        const record = ledger.events.at(-1) as LedgerEvent<"ledger.recovered">;
+        assert.equal(record.seq, 4);
+        assert.deepEqual(record.actor, person, name);
+        assert.deepEqual(record.data, { removedBytes: tail.length, removedSha256: sha256(tail), unprovenEnd: { head: state } });
+        ledger.append([glossary("life goes on")]);
+        ledger.close();
+        assert.equal(Ledger.read(dir).length, 6, "the head is back and protects the end again");
+        store(dir, linesOf(dir).slice(0, -1));
+        refuses("truncated", () => Ledger.read(dir));
+      }
+    }
+  });
+
+  test("is still verified in full: the consent covers no damaged line", () => {
+    const dir = sample(3);
+    rmSync(join(dir, HEAD));
+    const lines = linesOf(dir);
+    for (const broken of [lines.with(1, lines[1]!.replace('"seq":1', '"seq":7')), lines.toSpliced(1, 1), []]) {
+      store(dir, broken);
+      refuses("corrupt", () => Ledger.recover(dir, { acceptUnprovenEndBy: person }));
+    }
+  });
+
+  test("the consent changes nothing where the head can be read", () => {
+    const options = { acceptUnprovenEndBy: person };
+    refuses("nothing_to_recover", () => Ledger.recover(sample(2), options));
+    const torn = sample(2);
+    appendFileSync(join(torn, EVENTS), "torn");
+    const ledger = Ledger.recover(torn, options);
+    const record = ledger.events.at(-1) as LedgerEvent<"ledger.recovered">;
+    assert.equal(record.actor.kind, "kernel");
+    assert.ok(!("unprovenEnd" in record.data));
+    ledger.close();
+    const shorter = sample(4);
+    store(shorter, linesOf(shorter).slice(0, 3));
+    refuses("truncated", () => Ledger.recover(shorter, options), "here the head proves that events are missing");
+    const other = sample(4);
+    writeFileSync(join(other, HEAD), JSON.stringify({ seq: 2, hash: GENESIS }));
+    refuses("head_mismatch", () => Ledger.recover(other, options), "a head that contradicts the ledger is evidence, not damage");
+    const unreadable = sample(2);
+    rmSync(join(unreadable, HEAD));
+    mkdirSync(join(unreadable, HEAD));
+    refuses("head_mismatch", () => Ledger.recover(unreadable, options), "what cannot be read may still be intact");
+  });
+
+  test("a crash before the new head is written leads to another refusal", () => {
+    const dir = sample(3);
+    rmSync(join(dir, HEAD));
+    Ledger.recover(dir, { runtime: fakeRuntime(5), acceptUnprovenEndBy: person }).close();
+    rmSync(join(dir, HEAD));
+    refuses("head_mismatch", () => Ledger.open(dir));
+    Ledger.recover(dir, { runtime: fakeRuntime(6), acceptUnprovenEndBy: person }).close();
+    assert.equal(Ledger.read(dir).filter((event) => event.type === "ledger.recovered").length, 2);
   });
 });
 

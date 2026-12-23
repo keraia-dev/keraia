@@ -7,7 +7,7 @@ export type LedgerErrorCode =
   | "corrupt"
   /** Complete events are missing at the end. */
   | "truncated"
-  /** The head file is missing, unreadable or describes another ledger. */
+  /** The head file is missing, damaged or describes another ledger. A person can accept the first two. */
   | "head_mismatch"
   | "nothing_to_recover"
   /** An event contradicts its session or slug about its document, or does not say which one it belongs to. */

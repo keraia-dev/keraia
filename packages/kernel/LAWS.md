@@ -32,7 +32,7 @@ Each law holds on Bun and on Node, and names the test that proves it. A test in 
 | L7. An invalid event is refused together with its batch. | `test/core/ledger.test.ts`: "an invalid event leaves the ledger as it was, and so does its whole batch" |
 | L8. Recovery without a person's consent removes only an interrupted write, and records its hash and length. | `test/core/ledger.test.ts`: "cuts a torn last line, records what was cut, and nothing else" |
 | L9. One writer at a time. | `test/core/lock.test.ts`: "a second open fails while the first is alive, in this process and in another" |
-| L10. The lock of a dead owner is taken over by at most one process, and the ledger records it. | `test/core/lock.test.ts`: "of many processes racing for a stale lock exactly one wins" |
+| L10. The lock of a dead owner is taken over by at most one process. | `test/core/lock.test.ts`: "of many processes racing for a stale lock exactly one wins" |
 | L11. An owner that lost its lock, or whose file was changed by others, stops writing. | `test/core/lock.test.ts`: "an owner whose lock was taken away stops writing" |
 | L12. A recorded event cannot be changed in memory. | `test/core/ledger.test.ts`: "a recorded event is independent of the caller's object and cannot be changed" |
 | L13. Under a given head nothing in a chain can be changed, whichever events are redacted: the hash of a stub is recomputed like that of an event. That includes the type and the document of a hidden event. | `test/core/redaction.test.ts`: "property: no change anywhere survives, wherever the attacker stops recomputing" |
@@ -43,6 +43,9 @@ Each law holds on Bun and on Node, and names the test that proves it. A test in 
 | L18. An event names the document of its session or slug, and a caller cannot forget to name one. | `test/core/documents.test.ts`: "must be said where nothing tells it, and cannot be forgotten" |
 | L19. The counts of `session.ended` are what the session recorded. | `test/core/documents.test.ts`: "cannot be dictated by the caller, and a ledger with other counts does not load" |
 | L20. Whatever the kernel makes durable goes through the sync function of the caller. | `test/core/ledger.test.ts`: "everything the kernel makes durable goes through the sync function of the caller" |
+| L21. Every takeover of a stale lock is recorded, whether by `open`, `recover` or `create`. If a later step fails, the stale lock is put back as it was; if the process dies, its own lock hands the trace on. | `test/core/lock.test.ts`: "every step after the takeover may fail or kill the process, and the evidence survives" |
+| L22. A ledger without a readable head file is refused, by recovery too. | `test/core/ledger.test.ts`: "is refused by open, by read and by a recovery without consent to exactly this" |
+| L23. If a person accepts that, every line is still verified, and the ledger shows the person and that its end is unproven. | `test/core/ledger.test.ts`: "is accepted when a person says so, and shows the person and the guarantee that was lost" |
 
 ## Handles
 
@@ -102,5 +105,6 @@ Each law holds on Bun and on Node, and names the test that proves it. A test in 
   Observed with it: no plain `fsync` is left, and an append takes about 2.5 ms instead of 0.07 ms. Without it a killed process still loses nothing, but a power loss can take acknowledged events. The ledger then refuses to load as `truncated`, and a person can accept the loss with `recover` (L14, L15).
 - **The HTTP cache.** It is derived data and always uses the default sync.
 - **Free space for recovery.** `recover` writes a new copy of the ledger before it replaces the old one, so it needs as much free space as the ledger is large.
+- **An end that was cut together with the head file.** The head file is the only proof that no events are missing at the end. If it is gone as well, a person can accept the ledger as it is (L23), but nobody can tell whether it was longer. A head that names another event than the ledger has is not damage but evidence against the ledger, and `recover` never accepts it.
 - **Other machines.** The lock protects against processes of one machine. A project folder must not be opened on two machines through a shared or synchronized folder. If it happens, a writer notices changes to the file before it appends, and a forked chain does not load.
 - **A recycled PID on macOS.** The start time of another process is not available without running a program. A stale lock whose PID is in use again, without a reboot in between, is reported as held; the file `ledger.lock` has to be removed by hand.

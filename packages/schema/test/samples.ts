@@ -157,7 +157,7 @@ export const SAMPLES: { [K in EventType]: EventData<K>[] } = {
   "escalation.raised": [{ escalation: ulid(4), kind: "decision", message: chat, options: [chat], claim: ref }],
   "escalation.answered": [{ escalation: ulid(4), answer: chat, option: 0 }],
   "ledger.lock_recovered": [{ pid: 4242, startedAt: AT }],
-  "ledger.recovered": [{ removedBytes: 17, removedSha256: hash("a") }, { removedBytes: 0, removedSha256: hash("b"), lost: { from: 40, head: { seq: 57, hash: hash("c") } } }],
+  "ledger.recovered": [{ removedBytes: 17, removedSha256: hash("a") }, { removedBytes: 0, removedSha256: hash("b"), lost: { from: 40, head: { seq: 57, hash: hash("c") } } }, { removedBytes: 0, removedSha256: hash("b"), unprovenEnd: { head: "missing" } }],
   "bibliography.recorded": [{ bibliography: ulid(60), file: hash("a"), format: "bib", parser: "bibtex@1", entries: pub, count: 4 }],
 };
 

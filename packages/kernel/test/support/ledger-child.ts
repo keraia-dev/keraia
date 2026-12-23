@@ -1,11 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// A process that owns a ledger, for tests that kill it. Usage: ledger-child.ts <mode> <dir>
-import { Ledger, LedgerError } from "../../src/core/index.ts";
-import { glossary } from "./events.ts";
+// A process that owns a ledger, for tests that kill it. Usage: ledger-child.ts <mode> <dir> [open|recover|create <n>]
+import { Ledger, LedgerError, systemRuntime } from "../../src/core/index.ts";
+import { KERNEL, glossary } from "./events.ts";
 
-const [mode, dir] = process.argv.slice(2) as [string, string];
+const [mode, dir, way, deadly] = process.argv.slice(2) as [string, string, string?, string?];
 try {
+  if (mode === "die-at-sync") {
+    let calls = 0;
+    const sync = () => { if (calls++ === Number(deadly)) for (;;) process.kill(process.pid, "SIGKILL"); };
+    const options = { runtime: { ...systemRuntime, sync } };
+    if (way === "open") Ledger.open(dir, options).close();
+    else if (way === "recover") Ledger.recover(dir, options).close();
+    else Ledger.create(dir, [{ type: "project.initialized", actor: KERNEL, data: { kind: "project", name: "test", format: "keraia/ledger@1" } }], options).close();
+    process.stdout.write("done\n");
+    process.exit(0);
+  }
   const ledger = Ledger.open(dir);
   if (mode === "append-forever") for (let i = 0; ; i++) process.stdout.write(`${ledger.append([glossary(`t${i}`), glossary(`u${i}`)]).at(-1)!.seq}\n`);
   if (mode === "exit-without-close") process.exit(0);

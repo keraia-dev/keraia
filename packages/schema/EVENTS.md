@@ -212,9 +212,10 @@ Any check may be `inconclusive` with `offline`, `timeout`, `registry_unavailable
 
 ## Service
 
-- `ledger.lock_recovered`: a stale lock was taken over. `pid: 0` means its file was unreadable.
+- `ledger.lock_recovered`: a stale lock was taken over: the process `pid` had died while it held the ledger. `pid: 0` means the lock file was unreadable. Every takeover is recorded at least once. If the next owner dies too before it could record the first takeover, a later one records both. If it dies right after recording, the same `pid` and `startedAt` appear twice and mean one death.
 - `ledger.recovered`: an interrupted write of `removedBytes` was replaced by this event: an incomplete last line, an incomplete last command, or both.
 - `ledger.recovered` with `lost`: **acknowledged events are gone.** The ledger once ended at `lost.head`, and events `lost.from` to `lost.head.seq` are missing; this event and later ones reuse their numbers. The `actor` is the person who accepted that. Whoever kept an old head finds it here. After a crash during the recovery itself there may be two such events with the same `lost.head`. A report shows every `lost`.
+- `ledger.recovered` with `unprovenEnd`: **nothing proves that the ledger was complete at this point.** The head file, which names the last recorded event, was `missing` or `damaged`. All events before this one were verified as always; events after them may have existed. The `actor` is the person who accepted that. From this event on the end is protected again. A report shows every `unprovenEnd`, and `verify` cannot call such a ledger complete up to there.
 
 ## Added type: `bibliography.recorded`
 

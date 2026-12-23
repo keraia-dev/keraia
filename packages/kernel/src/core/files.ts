@@ -7,15 +7,18 @@ import { type Runtime, systemRuntime } from "./runtime.ts";
 
 type Sync = Runtime["sync"];
 
-/** A new name in a directory survives a power loss only after the directory itself is synced. */
-export function syncDirectory(dir: string, sync: Sync = systemRuntime.sync): void {
-  const fd = openSync(dir, "r");
+/** Syncs what others have written to a file, or the names in a directory. */
+export function syncFile(path: string, sync: Sync = systemRuntime.sync): void {
+  const fd = openSync(path, "r");
   try {
     sync(fd);
   } finally {
     closeSync(fd);
   }
 }
+
+/** A new name in a directory survives a power loss only after the directory itself is synced. */
+export const syncDirectory = (dir: string, sync?: Sync): void => syncFile(dir, sync);
 
 export function ensureDirectory(dir: string, sync?: Sync): void {
   const first = mkdirSync(dir, { recursive: true, mode: 0o700 });

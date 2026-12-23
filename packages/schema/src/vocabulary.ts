@@ -62,7 +62,7 @@ export type SupportIssue = Static<typeof SupportIssue>;
 export const Flag = OneOf(
   "digits", "secondary_citation", "intro_or_related", "abstract_only", "metadata_only", "web_source", "hidden_text", "glyph_fallback",
   "numerals_unchecked", "concern", "correction", "newer_version", "published_version", "post_audit_revision",
-  "title_variant", "title_missing", "year_differs", "authors_incomplete", "author_names_differ", "venue_differs",
+  "title_variant", "title_missing", "year_differs", "authors_incomplete", "author_names_differ", "venue_differs", "other_version_retracted",
 );
 export type Flag = Static<typeof Flag>;
 

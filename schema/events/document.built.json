@@ -1026,6 +1026,10 @@
                     {
                       "const": "venue_differs",
                       "type": "string"
+                    },
+                    {
+                      "const": "other_version_retracted",
+                      "type": "string"
                     }
                   ]
                 }

@@ -249,6 +249,27 @@
               }
             }
           }
+        },
+        "unprovenEnd": {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "head"
+          ],
+          "properties": {
+            "head": {
+              "anyOf": [
+                {
+                  "const": "missing",
+                  "type": "string"
+                },
+                {
+                  "const": "damaged",
+                  "type": "string"
+                }
+              ]
+            }
+          }
         }
       }
     }
