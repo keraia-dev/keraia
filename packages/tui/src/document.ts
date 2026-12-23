@@ -171,10 +171,10 @@ export class Document implements Screen {
     if (!doc) { rows.push([dim(u.doc?t.loading:t.emptyDoc)]);return view; }
     const omitted=this.items.filter(x=>x.omitted).length;
     const counts=Object.entries(doc.labels as Record<string,number>).filter(([k,n])=>k!=="rejected" && n>0).map(([k,n])=>n+" "+lookup(t.labels,k));
-    counts.push(t.omittedCount(omitted));
+    counts.push(t.omittedCount(this.total>1?doc.labels.rejected:omitted));
     rows.push(...para(counts.join("   "),w,dim));
     if (this.total>1) {
-      rows.push([bold(this.section+1+" / "+this.total+"  "+clean(doc.sections[this.section].title))]);
+      rows.push(...para(this.section+1+" / "+this.total+"  "+clean(doc.sections[this.section].title)+"   ·   "+t.omittedCount(omitted),w,bold));
       if (this.section>0) keys.push(["[",t.previousSection]);
       if (this.section+1<this.total) keys.push(["]",t.nextSection]);
     }
@@ -238,7 +238,11 @@ export class Document implements Screen {
     }
     if (!this.doc) return false;
     if (delta) this.selected=Math.max(0,Math.min(this.items.length-1,this.selected+delta));
-    else if (k==="enter"&&this.items[this.selected]&&u.api.has("getClaim")) u.go(3,{claim:this.items[this.selected]!.c.claim,from:2});
+    else if (k==="enter"&&this.items[this.selected]?.omitted&&u.api.has("listClaims")) {
+      const id=this.items[this.selected]!.c.claim;
+      await this.key(u,"v");
+      this.index=Math.max(0,this.entries.findIndex(c=>c.claim===id));
+    } else if (k==="enter"&&this.items[this.selected]&&u.api.has("getClaim")) u.go(3,{claim:this.items[this.selected]!.c.claim,from:2});
     else if ((k==="]"&&this.section<this.total-1)||(k==="["&&this.section>0)) {
       this.section+=k==="]"?1:-1;this.items=[];u.reset();await this.refresh(u);
     } else if (k==="a"&&u.api.can("startAudit")) {

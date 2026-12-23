@@ -293,3 +293,22 @@ test("interruptions lock the code field before further digits can act", () => {
     for (const digit of "12345678")assert.ok(page.key(ui,digit));
   }
 });
+
+test("section navigation keeps the document total and opens the selected omission", async () => {
+  const {Document} = await import("../src/document.ts");
+  const {ui, api} = setup();
+  const page = new Document();
+  page.doc = response(35);
+  page.doc.labels.rejected = 7;
+  page.items = flatten(response(14).sections);
+  page.total = 3;
+  page.selected = page.items.findIndex(row => row.omitted);
+  const id = page.items[page.selected]!.c.claim;
+  const shown = text(page.view(ui).rows);
+  assert.match(shown.split("\n")[0]!, /7 left out/);
+  assert.match(shown.split("\n")[1]!, /2 left out/);
+  api.get = async () => ({items:[{claim:"different"}, {claim:id}]});
+  await page.key(ui, "enter");
+  assert.equal(page.list, "removed");
+  assert.equal(page.index, 1);
+});
