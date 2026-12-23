@@ -45,6 +45,15 @@ class SourceTest(unittest.TestCase):
                         self.assertEqual([part.value for part in node.args[1:]], ["rb"], path.name)
 
 
+class OldPythonTest(unittest.TestCase):
+    def test_a_python_that_is_too_old_gives_no_verdict(self):
+        """1 would say that the bundle is broken."""
+        old = f"import runpy, sys; sys.version_info = (3, 9, 6); sys.argv = ['verify', 'x.zip']; runpy.run_path({str(PROGRAM)!r}, run_name='__main__')"
+        done = subprocess.run([sys.executable, "-I", "-c", old], capture_output=True, text=True, cwd="/", timeout=120)
+        self.assertEqual((done.returncode, done.stdout), (3, ""), done.stderr)
+        self.assertIn("needs Python 3.12", done.stderr)
+
+
 class ProgramTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

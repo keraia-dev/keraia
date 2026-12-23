@@ -5,7 +5,7 @@
 //   bun tools/release/build.ts [folder]      default: dist
 //
 // It is one archive for macOS and Linux: our own sources and the two lock files. install.sh fetches what they name, so
-// nothing that belongs to somebody else is passed on, except the file named in THIRD-PARTY.txt. Everything comes out of
+// nothing that belongs to somebody else is passed on, except the files named in THIRD-PARTY.txt. Everything comes out of
 // the commit, not out of the folder, and has the time of the commit, so the same commit gives the same bytes.
 
 import { execFileSync } from "node:child_process";
@@ -16,13 +16,13 @@ import { gzipSync } from "node:zlib";
 
 const ROOT = join(import.meta.dirname, "../..");
 const SHIPPED = [
-  "LICENSE", "README.md", "package.json", "bun.lock", "bunfig.toml", "packages", "schema",
+  "LICENSE", "README.md", "package.json", "bun.lock", "bunfig.toml", "packages", "schema", "conformance/tables",
   "py/pyproject.toml", "py/uv.lock", "py/.python-version", "py/src", "py/verify",
   "docs/check-bib.md", "docs/terminal-demo.md", "docs/terminal-demo.sh", "docs/api/examples",
 ];
 const LEFT_OUT = ["packages/*/test/*", "packages/*/scripts/*", "packages/tui/*.md", "py/verify/tests/*", "*/LAWS.md", "*/ARCHITECTURE.md", "*/EVENTS.md"];
 /** Lie in the top folder of the archive. */
-const ADDED = ["tools/release/install.sh", "tools/release/THIRD-PARTY.txt"];
+const ADDED = ["tools/release/install.sh", "tools/release/THIRD-PARTY.txt", "tools/release/LICENSE-UNICODE.txt"];
 
 const git = (...args: string[]): Buffer => execFileSync("git", args, { cwd: ROOT, maxBuffer: 2 ** 30 });
 const versionOf = (name: string): string => (JSON.parse(git("show", `HEAD:packages/${name}/package.json`).toString()) as { version: string }).version;

@@ -175,7 +175,7 @@ try {
     await expect(0, ["tar", "-xzf", ARCHIVE], place);
     const files = readdirSync(app, { recursive: true, encoding: "utf8" });
     assert.deepEqual(files.filter((path) => /(^|\/)(tests?|eval|formal|node_modules|\.git)(\/|$)/.test(path)), []);
-    for (const file of ["LICENSE", "THIRD-PARTY.txt", "README.md", "VERSION", "install.sh"]) assert.ok(files.includes(file), file);
+    for (const file of ["LICENSE", "THIRD-PARTY.txt", "LICENSE-UNICODE.txt", "README.md", "VERSION", "install.sh"]) assert.ok(files.includes(file), file);
     return `${files.length} files and folders`;
   });
   await check("before the installation the program fails with its own code", async () => { await expect(4, ["keraia-kernel", "verify", "x.zip"]); });
@@ -209,7 +209,7 @@ try {
   await check("both verifiers accept the bundle and refuse a damaged one", async () => {
     assert.match((await expect(0, ["keraia-kernel", "verify", good, "--input", "refs.bib"], project, TRAPPED)).out, /^PASSED/);
     // 2 is the best answer of this verifier: it does not print the report again (py/verify/README.md).
-    const python = ["/usr/bin/env", "python3", "-I", join(app, "py/verify")];
+    const python = [join(app, "py/.venv/bin/python"), "-I", join(app, "py/verify")];
     const { out } = await expect(2, [...python, good]);
     assert.doesNotMatch(out, /broken|failed/i);
     const bytes = readFileSync(join(project, good));
@@ -218,6 +218,10 @@ try {
     writeFileSync(join(project, "damaged.zip"), bytes);
     await expect(1, ["keraia-kernel", "verify", "damaged.zip"]);
     await expect(1, [...python, "damaged.zip"]);
+    // The python3 of the system may be too old. Then it has to say so, and not that the bundle is broken.
+    const { code } = await run(["/usr/bin/python3", "-I", join(app, "py/verify"), good]);
+    assert.ok(code === 2 || code === 3, `${code}`);
+    return `python3 of the system: ${code === 3 ? "too old, and it says so" : "agrees"}`;
   });
   await check("verify reads the text of a PDF with the worker", async () => {
     writeFileSync(join(place, "paper.pdf"), pdf());
