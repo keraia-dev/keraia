@@ -18,6 +18,8 @@ export interface Described {
   /** When the registries said it, by the wall clock. */
   readonly at: number;
   readonly facts: Facts;
+  /** The other names under which the registries were asked about a retraction. */
+  readonly asked: readonly SourceId[];
   readonly checks: readonly CheckDraft[];
 }
 export type Description = { known: Described } | { unknown: CheckReason; /** Not everybody who was asked has answered. */ silent: boolean; checks: readonly CheckDraft[] };
@@ -66,7 +68,7 @@ export async function describe(ports: Pick<HostPorts, "blobs" | "clock">, regist
   if (found.id === undefined || found.csl === undefined) return { unknown: found.identity.reason ?? "not_found", silent: isTechnical(found.identity) || found.open.length > 0, checks };
   const { id, csl, cslOrigin = "registry", responses } = found;
   const aliases = [...new Set([...found.aliases, candidate.id])].filter((alias) => alias !== id);
-  return { known: { at: ports.clock.now(), facts: { source: id, aliases, csl: await storeCsl(ports.blobs, csl, cslOrigin === "doi-negotiation" ? responses : []), cslOrigin, versions: found.versions, via, responses }, checks } };
+  return { known: { at: ports.clock.now(), facts: { source: id, aliases, csl: await storeCsl(ports.blobs, csl, cslOrigin === "doi-negotiation" ? responses : []), cslOrigin, versions: found.versions, via, responses }, asked: found.aliases, checks } };
 }
 
 /** As received, if the agency sent it (EVENTS.md); a record that was put together here is stored as JCS. */
@@ -94,7 +96,7 @@ export interface Registered {
  * Records the source, or finds the one that is there. The verifiers derive every result from the record that is in the
  * ledger before it. So a record that has changed at its registry gets there first, or its results do not get there at all.
  */
-export function register(tx: Transaction, { at, facts, checks }: Described): Registered {
+export function register(tx: Transaction, { at, facts, asked, checks }: Described): Registered {
   const state = tx.of(sourcesState);
   const living = (id: SourceId) => sourceOf(state, id)?.id;
   // The ID it would get may be that of a living source, or another form of the work that this source lists.
@@ -114,7 +116,8 @@ export function register(tx: Transaction, { at, facts, checks }: Described): Reg
   for (const from of former) {
     tx.append(ofProject({ type: "source.merged", actor: KERNEL_ACTOR, data: { from, into: id, reason: facts.versions?.published === id && facts.versions.preprints.includes(from) ? "published_version" : "duplicate", responses: facts.responses } }));
   }
-  const isNew = old === undefined && former.length === 0;
+  // A name that was asked about may be that of another work, and so none of this one.
+  const isNew = old === undefined && jcs(aliases) === jcs(asked);
   // What was derived for another ID says nothing about this one, and for a retraction every name counts that the ledger has.
   if (id === facts.source && (old === undefined || isSame || isRenewed)) recordNews(tx, id, isNew ? checks : checks.filter(({ code }) => code !== "D-RETRACT"), at, isRenewed);
   return { id, merged: former, isNew, facts: now };

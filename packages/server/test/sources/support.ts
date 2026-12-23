@@ -73,7 +73,9 @@ export function registries(world: FakeRegistries, site: Site = () => undefined):
     if (question.ask === "search") return searched(world, question);
     const { response } = world.answer(question);
     if (response.fetch.outcome === "undetermined") return { status: 503, type: "text/html", body: "<html>busy</html>" };
-    return { status: response.fetch.status, type: response.fetch.contentType!, body: bodies.get(response.fetch.sha256)! };
+    // The network turns away what does not come as the type it asked for.
+    const type = response.registry !== "arxiv" ? response.fetch.contentType! : question.ask === "arxiv-history" ? "text/xml" : "application/atom+xml";
+    return { status: response.fetch.status, type, body: bodies.get(response.fetch.sha256)! };
   };
 }
 

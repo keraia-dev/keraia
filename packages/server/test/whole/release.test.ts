@@ -84,7 +84,7 @@ const siteOf = (registry: FakeRegistries, has: "no text" | "a text" | "an open t
   });
   return async (url) => {
     const reply = await site(url);
-    return reply && url.includes("oaipmh") && has === "an open text" ? { ...reply, type: "text/xml", body: new TextDecoder().decode(reply.body as Uint8Array).replace("</authors>", `</authors><license>${LICENSE}</license>`) } : reply;
+    return reply && url.includes("oaipmh") && has === "an open text" ? { ...reply, body: new TextDecoder().decode(reply.body as Uint8Array).replace("</authors>", `</authors><license>${LICENSE}</license>`) } : reply;
   };
 };
 /** Reads the work behind the paywall as well, and the first one again if it is asked to. */

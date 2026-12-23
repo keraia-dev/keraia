@@ -6,8 +6,9 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import { sha256 } from "@keraia/kernel/core";
 import type { Sha256 } from "@keraia/schema";
+import { FakeRegistries } from "../../../kernel/test/support/registry.ts";
 import { newProject } from "../support/project.ts";
-import { SESSION, type SourceServer, fakeExtractor, library, of, paper, startSources } from "./support.ts";
+import { SESSION, type SourceServer, fakeExtractor, library, of, paper, registries, startSources } from "./support.ts";
 
 const { site, papers: [known, other] } = library({ doi: "10.1000/known" }, { doi: "10.1000/other" });
 const file = (root: string, name: string, text: string): void => { mkdirSync(join(root, "library"), { recursive: true }); writeFileSync(join(root, "library", name), `%PDF-1.7\n${text}`); };
@@ -107,6 +108,20 @@ describe("importLibrary", () => {
     const names = await Promise.all(of(server.events, "source.registered").map(async ({ data }) => (JSON.parse(new TextDecoder().decode(await server.core.blobs.read(data.csl))) as { title: string }).title));
     assert.deepEqual(names, ["Dense retrieval for open questions in medicine", "soup.pdf"]);
   });
+
+  for (const [what, title, year] of [["whose entry has a wrong year", known!.title, 2011], ["in which there is something else", "A cookbook of soups and other warm meals for the winter", 2020]] as const) {
+    test(`a file ${what} stays one that nobody knows, and shows that the work of its entry was retracted`, async () => {
+      const [root, world] = [newProject(), new FakeRegistries({ title: known!.title, authors: ["Ada Doe"], year: 2020, venue: "Journal of Tests", doi: "10.1000/known", openalex: { published: true, retracted: true }, notices: ["retraction"] })];
+      file(root, "mine.pdf", paper(title));
+      writeFileSync(join(root, "library/mine.bib"), `@article{x, title={${known!.title}}, author={Doe, Ada}, year={${year}}, doi={10.1000/known}, file={:mine.pdf:PDF}}`);
+      const server = await startSources({ root, site: registries(world) });
+      const { outbound } = await run(server);
+      await run(server, outbound.consent);
+      assert.deepEqual(of(server.events, "source.merged"), []);
+      const last = (code: string) => of(server.events, "check.recorded").findLast(({ data }) => data.code === code)!.data;
+      assert.deepEqual([last("D-ID").verdict, last("D-RETRACT").verdict, last("D-RETRACT").flags], ["inconclusive", "inconclusive", ["other_version_retracted"]]);
+    });
+  }
 
   test("SRC-08 a file that is larger than the limit or cannot be read costs neither memory nor the import", async () => {
     const root = shelf();

@@ -57,6 +57,8 @@ export interface FakeWork {
   type?: string;
   /** Crossref `updated-by` types. */
   notices?: string[];
+  /** DOIs of preprints that the publisher names. */
+  preprints?: string[];
   openalex?: { retracted?: boolean; pulled?: boolean; published?: boolean; unknown?: boolean; type?: string };
   withdrawn?: boolean;
   publishedDoi?: string;
@@ -142,7 +144,7 @@ export class FakeRegistries {
   #list(question: Extract<Question, { ask: "dois" | "title" }>, works: FakeWork[]): Answer {
     switch (question.registry) {
       case "arxiv": return answer(question, atom(works));
-      case "crossref": return answer(question, { status: "ok", "message-type": "work-list", message: { "total-results": works.length, items: works.map((work) => ({ DOI: work.doi, type: work.type ?? "journal-article", title: [work.filed?.crossref ?? work.title], author: work.authors.map(split), editor: (work.editors ?? []).map(split), issued: { "date-parts": [[work.year]] }, "container-title": work.venue ? [work.venue] : [], relation: work.publishedDoi ? { "is-preprint-of": [{ "id-type": "doi", id: work.publishedDoi }] } : {}, "updated-by": (work.notices ?? []).map((type) => ({ type, DOI: "10.1000/notice", updated: { "date-time": "2020-01-01T00:00:00Z" } })) })) } });
+      case "crossref": return answer(question, { status: "ok", "message-type": "work-list", message: { "total-results": works.length, items: works.map((work) => ({ DOI: work.doi, type: work.type ?? "journal-article", title: [work.filed?.crossref ?? work.title], author: work.authors.map(split), editor: (work.editors ?? []).map(split), issued: { "date-parts": [[work.year]] }, "container-title": work.venue ? [work.venue] : [], relation: { ...(work.publishedDoi && { "is-preprint-of": [{ "id-type": "doi", id: work.publishedDoi }] }), ...(work.preprints && { "has-preprint": work.preprints.map((id) => ({ "id-type": "doi", id })) }) }, "updated-by": (work.notices ?? []).map((type) => ({ type, DOI: "10.1000/notice", updated: { "date-time": "2020-01-01T00:00:00Z" } })) })) } });
       case "datacite": return answer(question, { meta: { total: works.length }, data: works.map((work) => ({ attributes: { doi: `10.48550/arxiv.${work.arxiv}`, titles: [{ title: work.title }], creators: work.authors.map((name) => ({ givenName: split(name).given, familyName: split(name).family })), publicationYear: work.year, version: String(work.latest ?? 1), types: { resourceTypeGeneral: "Preprint" }, dates: work.withdrawn ? [{ dateType: "Withdrawn", date: "2026-01-01", dateInformation: "v2" }] : [], relatedIdentifiers: work.publishedDoi ? [{ relationType: "IsVersionOf", relatedIdentifierType: "DOI", relatedIdentifier: work.publishedDoi }] : [] } })) });
       // The free search names works, and only their own records tell more.
       case "openalex": return question.ask === "title" ? answer(question, { meta: { count: works.length }, results: works.slice(0, 10).map((work) => { const { id, doi, display_name } = this.#openalex(work); return { id, external_id: doi, display_name }; }) })

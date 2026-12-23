@@ -5,11 +5,11 @@
 // repeated without doing anything twice (SRC-08).
 
 import { KERNEL_ACTOR, jcs, newUlid } from "@keraia/kernel/core";
-import { type CheckDraft, type CslItem, draftCheck, IDENTITY_ALGORITHM, RETRACTION_ALGORITHM } from "@keraia/kernel/registry";
+import { type Answers, type CheckDraft, type CslItem, IDENTITY_ALGORITHM, RETRACTION_ALGORITHM, claimedWork, deriveRetraction, draftCheck, sourceIdOf } from "@keraia/kernel/registry";
 import type { AlgorithmId, CheckReason, ExtractionFailure, Sha256, SourceId, Verdict } from "@keraia/schema";
-import { type LibraryItem, withText } from "@keraia/sources";
+import { type LibraryItem, settle, withText } from "@keraia/sources";
 import type { HostPorts, State, Transaction } from "../../ports.ts";
-import type { Registries } from "./registries.ts";
+import { type Registries, unlessAborted } from "./registries.ts";
 import { describe, isTechnical, recordChecks, register, renew } from "./register.ts";
 import { checkOf, isReadable, ofProject, sourceOf, sourcesState } from "./state.ts";
 import { type TextLimits, type TextPorts, checkWork, compareText, fileText, openText } from "./texts.ts";
@@ -97,13 +97,23 @@ export async function identifyFile(ports: TextPorts & Pick<HostPorts, "clock">, 
   const id = fileId(item.sha256);
   const description = await describe(ports, registries, { id, csl: item.csl satisfies CslItem }, "library", signal);
   if ("unknown" in description && description.silent) return;
+  // An entry with a wrong year may still name the work in the file. If that was retracted, the person hears of it.
+  const named = "unknown" in description ? await unlessAborted(signal, settle(registries.client(), claimedWork(item.csl).dois.map((doi) => (answers: Answers) => deriveRetraction(sourceIdOf(doi), [], answers)))) : [];
   const { value: work } = await ports.journal.record((tx) => {
     const state = tx.of(sourcesState);
     // Somebody else may have identified it in the meantime.
     if (sourceOf(state, id)?.id !== id) return;
     // What the registries say is about the entry or the guess, and not about the file: that stays what it is, a file nobody knows.
-    const stays = (checks: readonly CheckDraft[], reason: CheckReason) => { recordChecks(tx, id, checks.filter(({ code }) => code !== "D-VERSION").map((check) => ({ ...check, verdict: "inconclusive" as const, reason: check.code === "D-ID" ? reason : "no_identifier" }))); };
-    if ("unknown" in description) { stays(description.checks, description.unknown); return; }
+    const stays = ([identity, retraction]: readonly CheckDraft[], reason: CheckReason) => {
+      const flags = [...new Set([...retraction!.flags, ...(retraction!.verdict === "fail" ? ["other_version_retracted" as const] : [])])];
+      recordChecks(tx, id, [{ ...identity!, verdict: "inconclusive", reason }, { ...retraction!, verdict: "inconclusive", reason: "no_identifier", flags }]);
+    };
+    if ("unknown" in description) {
+      const [identity, retraction] = description.checks;
+      const worst = named.find(({ verdict }) => verdict === "fail") ?? named.find(({ flags }) => flags.length > 0);
+      stays([identity!, worst ? draftCheck("D-RETRACT", RETRACTION_ALGORITHM, worst) : retraction!], description.unknown);
+      return;
+    }
     const texts = state.texts.get(item.sha256);
     const fit = texts && compareText(tx, description.known.facts, texts).verdict;
     // An entry of the person may be wrong and a guess even more so: a file must not become a work whose title it does not have.

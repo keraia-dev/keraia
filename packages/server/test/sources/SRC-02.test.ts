@@ -145,11 +145,27 @@ describe("SRC-02 the same source registered twice at once", () => {
     });
   });
 
+  for (const [what, withdrawn, down] of [["was withdrawn", true, []], ["cannot be asked about", false, ["datacite", "arxiv"]]] as const) {
+    test(`SRC-02 of two articles that name one preprint which ${what} the second is asked about under the names it gets`, async () => {
+      const first = { ...WORK, preprints: ["10.48550/arxiv.1901.00001"] };
+      const second = { ...first, doi: "10.1000/longer", title: `${WORK.title}, extended` };
+      const world = new FakeRegistries(first, second, { title: WORK.title, authors: WORK.authors, year: 2019, arxiv: "1901.00001", withdrawn });
+      const server = await startSources({ site: registries(world) });
+      await server.call("read", { source: await handleFor(server, `doi:${DOI}`) });
+      for (const name of down) world.down.add(name);
+      await server.call("read", { source: await handleFor(server, `doi:${second.doi}`) });
+      const names = of(server.events, "source.registered").map(({ data }) => [data.source, data.aliases.includes("arxiv:1901.00001")]);
+      assert.deepEqual(names, [[`doi:${DOI}`, true], [`doi:${second.doi}`, false]]);
+      assert.deepEqual((await retractions(server)).map(({ source, verdict }) => [source, verdict]), [[`doi:${DOI}`, "pass"], [`doi:${second.doi}`, "pass"]]);
+      assertOneOwner(server);
+    });
+  }
+
   test("SRC-02 a work takes over every name of a source that turns out to be the same one", async () => {
     const server = await startSources({ net: fakeNet(read) });
     await server.call("read", { source: await handleFor(server, `doi:${DOI}`) });
     const { facts } = server.core.journal.read((state) => state.of(sourcesState).sources.get(`doi:${DOI}`)!);
-    const described = (source: `doi:${string}`, aliases: `doi:${string}`[]) => ({ at: server.seams.clock.now(), facts: { ...facts, source, aliases }, checks: [] });
+    const described = (source: `doi:${string}`, aliases: `doi:${string}`[]) => ({ at: server.seams.clock.now(), facts: { ...facts, source, aliases }, asked: aliases, checks: [] });
     await server.core.journal.record((tx) => register(tx, described("doi:10.1000/draft", ["doi:10.48550/arxiv.1901.00001"])));
     const { value } = await server.core.journal.record((tx) => register(tx, described("doi:10.1000/final", ["doi:10.1000/draft"])));
     assert.deepEqual([value.id, value.merged, value.isNew], ["doi:10.1000/final", ["doi:10.1000/draft"], false]);

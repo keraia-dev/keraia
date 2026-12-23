@@ -381,6 +381,7 @@ What it cannot guarantee:
 | SR21. Whether a work was retracted is asked about all its names as soon as it gets a new one, and never about some of them. | `test/sources/SRC-02.test.ts`: "SRC-02 is asked about as soon as it is a name of the work, the ${order[0]} first" |
 | SR22. A record that has changed at its registry is in the ledger before the results that follow from it. | `test/whole/release.test.ts`: "BUNDLE-02 so does one whose source was read again after its registry had ${change}" |
 | SR23. What a person brings along can be read, cited and handed on, whether the registries know it or not. | `test/whole/release.test.ts`: "BUNDLE-02 so does one that rests on a file of the person ${isKnown ? "which the registries know" : "about which nobody was asked"}" |
+| SR24. A file that stays unknown does not hide that the work of its entry was retracted. | `test/sources/import.test.ts`: "a file ${what} stays one that nobody knows, and shows that the work of its entry was retracted" |
 
 What SRC does not promise. A wrong passage may be shown first: the extractor role only orders and hides passages, and every one of them can be read page by page. Whether a PDF is the work it is filed under is judged by the title on its first pages and by nothing else. Orders in a text are marked as data, but whether a model keeps to that is not proven here. What is read is the first open copy that has a text, which may be a preprint; the result names its version.
 
