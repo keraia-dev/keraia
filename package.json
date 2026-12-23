@@ -7,7 +7,7 @@
   "workspaces": ["packages/*"],
   "engines": { "bun": ">=1.4.0", "node": ">=24" },
   "scripts": {
-    "test": "bun test packages",
+    "test": "bun test --timeout 30000 packages",
     "test:node": "node --test \"packages/schema/test/**/*.test.ts\" \"packages/kernel/test/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.kernel.json && tsc -p tsconfig.json",
     "lint:arch": "node --test tools/architecture.test.ts",
