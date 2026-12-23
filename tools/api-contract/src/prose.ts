@@ -14,7 +14,7 @@ const FILES = ["README.md", "events.md", "tui-guide.md", "server.md", "examples/
 const ELSEWHERE = new Set(`
   openapi.yaml events.md server.json keraia.toml policy.toml bun:ffi
   Enter Esc Space Tab Host Origin Deprecation Sunset EventSource fsyncSync idleTimeout maxRequestBodySize fetch
-  atMs mock.ts launcher.jsonl
+  atMs bodyBase64 mock.ts launcher.jsonl
   ledger_incomplete ahead_of_ledger different_history shutting_down commit_unknown
 `.split(/\s+/).filter(Boolean));
 
@@ -27,6 +27,8 @@ const known = new Set<string>();
       collect(value);
     }
 })(api);
+// The recorded files name their exchanges.
+for (const line of readDoc("examples/more.http.jsonl").trim().split("\n")) known.add(JSON.parse(line).name);
 // Section 3 of the README defines the vocabulary of the launcher: codes, details, fields of its line and of server.json.
 for (const word of readDoc("README.md").match(/^## 3\. [\s\S]*?(?=^## 4\. )/m)?.[0].match(/[A-Za-z_][\w-]*/g) ?? []) known.add(word);
 

@@ -68,6 +68,10 @@
                 }
               ]
             },
+            "service": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "type": "string"
+            },
             "model": {
               "minLength": 1,
               "type": "string"
@@ -156,6 +160,22 @@
               "minLength": 1,
               "type": "string",
               "x-keraia-private": true
+            },
+            "timeouts": {
+              "additionalProperties": false,
+              "type": "object",
+              "properties": {
+                "first_byte_s": {
+                  "minimum": 1,
+                  "maximum": 86400,
+                  "type": "integer"
+                },
+                "gap_s": {
+                  "minimum": 1,
+                  "maximum": 86400,
+                  "type": "integer"
+                }
+              }
             }
           }
         }

@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "keraia/entity/VerifyRefusal@1",
+  "$comment": "SPDX-License-Identifier: CC-BY-4.0. Generated from packages/schema; do not edit.",
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "format",
+    "verifier",
+    "exit",
+    "error"
+  ],
+  "properties": {
+    "format": {
+      "const": "keraia/verify@1",
+      "type": "string"
+    },
+    "verifier": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "type": "string"
+        }
+      }
+    },
+    "exit": {
+      "const": 3,
+      "type": "number"
+    },
+    "error": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "code",
+        "detail"
+      ],
+      "properties": {
+        "code": {
+          "anyOf": [
+            {
+              "const": "unsupported_version",
+              "type": "string"
+            },
+            {
+              "const": "unreadable",
+              "type": "string"
+            },
+            {
+              "const": "usage",
+              "type": "string"
+            },
+            {
+              "const": "internal",
+              "type": "string"
+            }
+          ]
+        },
+        "detail": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

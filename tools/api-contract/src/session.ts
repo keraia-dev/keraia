@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Ledger } from "../../../packages/kernel/src/core/index.ts";
 import { PROJECT_EVENTS } from "../../../packages/schema/src/index.ts";
+import { NEVER_SET, SERVICES, STORY, approve, ask, list, preview, revisionOf, settingsOf } from "../../../docs/api/examples/settings.ts";
 import { route, viewFields, viewTypes } from "./contract.ts";
 const jcs = (v: any): string =>
   v === null || typeof v !== "object"
@@ -23,7 +24,7 @@ const jcs = (v: any): string =>
           .map((k) => JSON.stringify(k) + ":" + jcs(v[k]))
           .join(",") +
         "}";
-export const sha = (s: string) => "sha256:" + createHash("sha256").update(s).digest("hex");
+export const sha = (s: string | Uint8Array) => "sha256:" + createHash("sha256").update(s).digest("hex");
 const hj = (v: any) => sha(jcs(v));
 const clean = (o: any) => JSON.parse(JSON.stringify(o));
 const h32 = "0123456789abcdefghjkmnpqrstvwxyz";
@@ -154,7 +155,12 @@ function http(name: string, method: string, path: string, body: any, status: num
       },
       body: body ?? undefined,
     },
-    response: { status, headers: { "Content-Type": o.sse ? "text/event-stream" : "application/json", ...(o.headers ?? {}) }, body: res ?? undefined },
+    response: {
+      status,
+      headers: { "Content-Type": o.sse ? "text/event-stream" : o.bytes ? "application/octet-stream" : "application/json", ...(o.headers ?? {}) },
+      body: res ?? undefined,
+      bodyBase64: o.bytes && Buffer.from(o.bytes).toString("base64"),
+    },
   });
   exchanges.push(x);
   if (cmd || o.sse) lastHttp = n;
@@ -452,17 +458,19 @@ const docFull = () =>
     bundle: bundle ?? undefined,
   });
 const rendered = (c: any) => ({ ...claimState(c), segments: segs(c) });
+const isOmitted = (c: any) => label(c).label === "rejected";
 const render = () =>
   clean({
     document: DOC,
     branch: S.branch,
     documentHash: docHash(),
     cursor: head(),
+    omittedTotal: claims.filter(isOmitted).length,
     sections: claims.slice(0, 1).map((heading) => ({
       section: SEC,
       heading: rendered(heading),
-      omitted: claims.filter((c) => label(c).label === "rejected").map((c) => ({ ...claimState(c), paragraph: 0 })),
-      paragraphs: [{ claims: claims.slice(1).filter((c) => label(c).label !== "rejected").map(rendered) }],
+      omitted: claims.flatMap((c, i) => (isOmitted(c) ? [{ ...claimState(c), paragraph: 0, before: claims.slice(1, i).filter((other) => !isOmitted(other)).length }] : [])),
+      paragraphs: [{ claims: claims.slice(1).filter((c) => !isOmitted(c)).map(rendered) }],
     })),
   });
 const queueItem = (q: any) => {
@@ -544,6 +552,8 @@ const project = () => ({
   name: "example-review",
   language: "en",
   cursor: head(),
+  // One session writes one document here, and a person started it.
+  ...(S && { lastUsed: { document: DOC, session: S.session } }),
   roles,
   tools: TOOLS,
   webSearch: "none",
@@ -1672,6 +1682,7 @@ const relFull = (r: any) => {
   return clean({
     ...relSummary(r),
     document: DOC,
+    title: r.obligations ? TITLE : undefined,
     cursor: head(),
     basis: r.state === "ready" ? r.basis : undefined,
     staleReason: r.staleReason,
@@ -1966,6 +1977,28 @@ http(
   }),
 );
 http("glossary", "POST", "/v1/glossary", { add: ["ResNet-50"] }, 200, cmd({ glossary: ["GPT-4", "ResNet-50"], affected: { claims: [], more: false } }));
+/** The smallest file a reader opens as a PDF: one page with one line. */
+const pdfOf = (line: string): Uint8Array => {
+  const text = `BT /F1 18 Tf 72 720 Td (${line}) Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+    `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let file = "%PDF-1.4\n";
+  const places = objects.map((object, i) => {
+    const place = file.length;
+    file += `${i + 1} 0 obj\n${object}\nendobj\n`;
+    return `${String(place).padStart(10, "0")} 00000 n \n`;
+  });
+  const table = file.length;
+  return Buffer.from(`${file}xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${places.join("")}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${table}\n%%EOF\n`, "latin1");
+};
+const imported = pdfOf("Synthetic study C");
+const outboundItems = [{ path: "library/paper.pdf", service: "openalex", kind: "title", value: "Synthetic study C" }];
+const notTaken = [{ path: "library/draft.pdf", reason: "agent_file" }];
 // Each answer that starts a job is followed by the job when it has ended.
 const more: [name: string, path: string, body: any, whenDone: string, job: any][] = [
   [
@@ -1976,9 +2009,9 @@ const more: [name: string, path: string, body: any, whenDone: string, job: any][
     finished("library_import", {
       import: {
         imported: 1,
-        sources: ["file:sha256:" + sha("lib").slice(7)],
-        refused: [{ path: "library/draft.pdf", reason: "agent_file" }],
-        outbound: { consent: hj(["x"]), items: [{ path: "library/paper.pdf", service: "openalex", kind: "title", value: "Synthetic study C" }] },
+        sources: ["file:" + sha(imported)],
+        refused: notTaken,
+        outbound: { consent: hj(outboundItems), items: outboundItems },
       },
     }),
   ],
@@ -2319,6 +2352,91 @@ http(
       { session: null, actor: HUMAN, extra: { lost: { from: L.length, head: `${was.seq}.${was.hash.slice(7, 23)}` } } },
     );
   }
+}
+// ---- the choice of models: a first run, then changes in the project of the story. Last, so that nothing above gets other IDs.
+{
+  const services = structuredClone(SERVICES);
+  const refusal = ({ refused }: any) => [refused.status, err(refused.code, refused.message, { details: refused.details })] as const;
+  const ofPreview = (setup: any, request: any, sessions?: any) => cmd((preview(services, setup, request, sessions) as any).body, false);
+  http("settingsNeverSet", "GET", "/v1/settings", undefined, 200, settingsOf(services, NEVER_SET, head()));
+  http("services", "GET", "/v1/settings/services", undefined, 200, list(services, NEVER_SET));
+  http("askAgent", "POST", "/v1/settings/services/claude-agent/ask", {}, 200, cmd({ service: ask(services, "claude-agent", now()) }, false));
+  http("askSignedOut", "POST", "/v1/settings/services/codex/ask", {}, 200, cmd({ service: ask(services, "codex", now()) }, false));
+  const roles = {
+    generator: { use: "service", service: "claude-agent", model: "claude-opus-5-6" },
+    extractor: { use: "service", service: "ollama", model: "example-new:30b" },
+    auditor: { use: "service", service: "google", model: "gemini-helium" },
+  };
+  const first = { revision: revisionOf(NEVER_SET), roles };
+  http("previewSettings", "POST", "/v1/settings/preview", first, 200, ofPreview(NEVER_SET, first));
+  const agreed = { ...first, consent: exchanges.at(-1).response.body.consent };
+  const { after } = approve(services, NEVER_SET, agreed) as any;
+  const { destinations } = (preview(services, NEVER_SET, first) as any).body;
+  const models = Object.fromEntries(Object.entries<any>(after.entries).map(([name, { service, provider, model }]) => [name, { service, provider, model, endpoint: service === "ollama" ? "local" : "remote" }]));
+  const config = { ...CONFIG, models, roles: { generator: "none", extractor: "none", checker: "none", auditor: "none", ...after.roles } };
+  const seen = head();
+  emit("config.recorded", { config, hash: hj(config) }, { session: null });
+  emit(
+    "human.decided",
+    {
+      decision: "choose_models",
+      config: hj(config),
+      roles: Object.keys(roles),
+      destinations: destinations.map(({ service, roles, sends }: any) => ({ entry: service, service, roles, sends })),
+    },
+    { session: null, actor: HUMAN },
+  );
+  http("applySettings", "POST", "/v1/settings/apply", agreed, 200, { changed: true, cursor: head(), settings: settingsOf(services, after, head()) }, { seen });
+
+  http("settings", "GET", "/v1/settings", undefined, 200, settingsOf(services, STORY, head()));
+  const { revision } = exchanges.at(-1).response.body;
+  const own = { revision, roles: { extractor: { use: "address", address: "https://models.example.org/v1", provider: "openai-chat", model: "example-extractor-1", keyVariable: "EXAMPLE_API_KEY" } } };
+  http("previewAddress", "POST", "/v1/settings/preview", own, 200, ofPreview(STORY, own, [{ session: S.session, document: DOC }]));
+  const open = { revision, roles: { extractor: { ...own.roles.extractor, address: "http://192.168.1.20:8000/v1" } } };
+  http("previewBlocked", "POST", "/v1/settings/preview", open, 200, ofPreview(STORY, open));
+  const old = { ...own, revision: sha("an older keraia.toml") };
+  http("settingsConflict", "POST", "/v1/settings/preview", old, ...refusal(preview(services, STORY, old)));
+  const unseen = { ...own, consent: sha("another preview") };
+  http("settingsConsentChanged", "POST", "/v1/settings/apply", unseen, ...refusal(approve(services, STORY, unseen)));
+  // Not a real key. The answer names the field and does not repeat the value.
+  const key = { revision, roles: { auditor: { use: "service", service: "google", model: "sk-example-not-a-key" } } };
+  http("settingsKeyRefused", "POST", "/v1/settings/preview", key, ...refusal(preview(services, STORY, key)));
+}
+// ---- the consent to an import, and files as bytes. After everything else, for the same reason.
+{
+  const consent = hj(outboundItems);
+  const changed = err("consent_changed", "The list of what would be sent is not the one that was shown.", { details: { consent } });
+  http("importChanged", "POST", "/v1/library/import", { from: "folder", consent: hj([]) }, 409, changed);
+  const seen = head();
+  let agreed: any;
+  emit("human.decided", { decision: "consent_online", files: 1, services: ["openalex"] }, { session: null, actor: HUMAN, apply: (e) => (agreed = e) });
+  srcs.c = {
+    source: "doi:10.5555/keraia-fixture.c",
+    title: "Synthetic study C",
+    authors: ["D. Placeholder"],
+    year: 2025,
+    license: "CC-BY-4.0",
+    checks: [{ check: ulid(), code: "D-ID", verdict: "pass", flags: [], source: "doi:10.5555/keraia-fixture.c", at: now() }],
+  };
+  srcs.c.stored = { snapshot: sha(imported), readAs: srcs.c.source, origin: "library:folder", access: "full_text", contentType: "application/pdf", bytes: imported.length, fetchedAt: agreed.ts };
+  // The file was taken by the first run. This one only asked what it is.
+  const result = { import: { imported: 0, sources: [srcs.c.source], refused: notTaken, outbound: { consent: hj([]), items: [] } } };
+  const job = { ...finished("library_import", result), job: agreed.id };
+  http("importAgreed", "POST", "/v1/library/import", { from: "folder", consent }, 202, { changed: true, cursor: head(), job: queued(job) }, { seen });
+  http("jobImportAgreed", "GET", `/v1/jobs/${job.job}`, undefined, 200, job);
+  http("sourceImported", "GET", `/v1/sources/${encodeURIComponent(srcs.c.source)}`, undefined, 200, sourceFull("c"));
+
+  const raw = (name: string, blob: string, bytes: Uint8Array, type = "application/octet-stream") =>
+    http(name, "GET", `/v1/blobs/${encodeURIComponent(blob)}`, undefined, 200, undefined, {
+      bytes,
+      headers: { "Keraia-Media-Type": type, ETag: `"${blob}"`, "Content-Disposition": `attachment; filename="${blob}"`, "Accept-Ranges": "bytes" },
+    });
+  raw("originalFile", sha(imported), imported, "application/pdf");
+  raw("fileVersion", sha("salt1"), Buffer.from(note));
+  raw("fileVersionBefore", sha("salt0"), Buffer.from("v0"));
+  raw("runOutput", sha("salt2"), Buffer.from("41\n"));
+  raw("runErrors", sha("salt3"), Buffer.alloc(0));
+  http("originalMissing", "GET", `/v1/blobs/${encodeURIComponent(srcs.a.snapshot)}`, undefined, 404, err("blob_missing", "The ledger names these bytes, but the file is gone."));
 }
 export const oneOfEach = () => {
   const seen = new Map<string, any>();

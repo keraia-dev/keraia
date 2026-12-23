@@ -83,5 +83,9 @@ export function checkSchema(report: Report): void {
   list("AuditSummary.trigger", schemas.AuditSummary.properties.trigger.enum, fieldValues("audit.started", "trigger"));
   list("Bundle.profile", schemas.Bundle.properties.profile.enum, fieldValues("bundle.exported", "profile"));
   list("IntegrityState.state", schemas.IntegrityState.properties.state.enum, values(exported.Source.properties.integrity.properties.state));
+  // An address of one's own can speak every protocol that is neither the client of a vendor nor a test.
+  const models: any = Object.values(exported.RecordedConfig.properties.models.patternProperties)[0];
+  const address = schemas.RoleChoice.oneOf.find((one: any) => one.title === "AddressChoice");
+  list("AddressChoice.provider", address.properties.provider.enum, values(models.properties.provider)?.filter((one: string) => !one.endsWith("-cli") && one !== "faux") ?? null);
   list("SourceLine.readVersion", schemas.SourceLine.properties.readVersion.enum, values(exported.Snapshot.properties.readVersion));
 }

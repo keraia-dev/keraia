@@ -115,6 +115,12 @@ export function checkExchange(report: Report, exchange: any): void {
 
   const answer = deref(op.responses[String(response.status)]);
   if (!answer) return report.test(at, `status ${response.status} is not documented for ${op.operationId}`);
+  if (answer.content?.["application/octet-stream"]) {
+    const sent = response.headers;
+    report.test(`${at} type`, sent["Content-Type"] !== "application/octet-stream" && "wrong content type");
+    for (const name of Object.keys(answer.headers)) report.test(`${at} header ${name}`, !sent[name] && "missing");
+    report.test(`${at} bytes`, (typeof response.bodyBase64 !== "string" || Buffer.from(response.bodyBase64, "base64").toString("base64") !== response.bodyBase64) && "`bodyBase64` is not base64");
+  } else report.test(`${at} bytes`, response.bodyBase64 !== undefined && "raw bytes where JSON is documented");
   const schema = answer.content?.["application/json"]?.schema;
   if (!schema) return report.test(at, response.body !== undefined && "undocumented body");
   report.test(`${at} response`, mismatch(schema, response.body));

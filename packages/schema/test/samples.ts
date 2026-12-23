@@ -175,6 +175,7 @@ export const SAMPLES: { [K in EventType]: EventData<K>[] } = {
     { decision: "sign_plan", plan: ulid(1) },
     { decision: "acknowledge", release: ulid(73), obligation: { code: "weak_auditor", probes: { caught: 7, total: 10 } }, reason: "Reviewed every paraphrase by hand." },
     { decision: "consent_online", files: 12, services: ["openalex", "crossref"] },
+    { decision: "choose_models", config: hash("9"), roles: ["auditor"], destinations: [{ entry: "google", service: "google", roles: ["auditor"], sends: ["sentences"] }, { entry: "own", service: null, roles: ["generator"], sends: ["conversation", "draft"] }] },
   ],
   "escalation.raised": [{ escalation: ulid(4), kind: "decision", message: chat, options: [chat], claim: ref }],
   "escalation.answered": [{ escalation: ulid(4), answer: chat, option: 0 }],

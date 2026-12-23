@@ -9,3 +9,6 @@
 | S2. No object in an event accepts an unknown property. | `test/events.test.ts`: "no object anywhere in a payload accepts an unknown property" |
 | S3. A verdict other than `pass` has a reason from a closed list. | `test/events.test.ts`: "a verdict other than pass always names a reason, and pass never does" |
 | S4. The files in `schema/` are what the generator writes. | `test/generate.test.ts`: "schema/ is exactly what the generator writes" |
+| S8. `head.json` of a draft has no place for a signature, and that of a release does not do without one. | `test/bundle.test.ts`: "head.json of a draft has no place for a release, and that of a release does not do without one" |
+| S9. An answer of `verify` without a verdict cannot be read as one with a verdict. | `test/bundle.test.ts`: "an answer without a verdict cannot be read as one" |
+| S10. The words of a version of the promises never change. | `test/bundle.test.ts`: "the words of guarantees@1 never change" |

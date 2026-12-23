@@ -144,8 +144,8 @@ describe("what a person accepted, and what a later reader has to find", () => {
   const SHOWN = {
     sign: ["signed", "signedAgainstAuditor"], accept_unverified: ["acceptedUnverified"], reject: ["rejected"], retract: ["retracted"], override: ["overrides"],
     acknowledge: ["acknowledged"], sign_plan: ["signedPlan"],
-    // The first takes back an earlier decision and approves nothing. The second lets identifiers out; no label and no obligation depends on it.
-    request_revision: [], consent_online: [],
+    // The first takes back an earlier decision and approves nothing. The others let identifiers or text out; no label and no obligation depends on them.
+    request_revision: [], consent_online: [], choose_models: [],
   } as const satisfies Record<EventData<"human.decided">["decision"], readonly (keyof ReleaseStatement)[]>;
 
   test("a signature under a release shows every decision that changed a label or removed an obligation", () => {

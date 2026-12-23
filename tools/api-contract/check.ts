@@ -11,7 +11,7 @@ import { DOCS, FRAME, Report, api, checkExamples, checkExchange, mismatch, readD
 import { generatedFiles } from "./src/generated.ts";
 import { mutate } from "./src/mutation.ts";
 import { checkProse } from "./src/prose.ts";
-import { replayLauncher, replayStory, replayWithGaps, replayWithTrouble } from "./src/replay.ts";
+import { replayFiles, replayLauncher, replaySettings, replayStory, replayWithGaps, replayWithTrouble } from "./src/replay.ts";
 import { checkStates } from "./src/states.ts";
 import { checkSchema } from "./src/schema.ts";
 import { exchanges, ledgerBytes, oneOfEach, timeline } from "./src/session.ts";
@@ -61,6 +61,8 @@ await step("state behind the mock against answers and `affected`", checkStates);
 await step("shipped mock as launcher", replayLauncher);
 await step("client against the shipped mock: the story", replayStory);
 await step("client against the shipped mock: missing events", replayWithGaps);
+await step("client against the shipped mock: settings", replaySettings);
+await step("client against the shipped mock: consent and files", replayFiles);
 await step("client against the shipped mock: trouble", replayWithTrouble);
 await step("damaged answers and frames are noticed", (report) => {
   const { total, free, missed } = mutate(exchanges, timeline.map(({ frame }) => frame));

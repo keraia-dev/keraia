@@ -10,4 +10,9 @@ export {
   TextQuoteSelector, TextStructure, Version, WorkChange, WorkManifest, WorkspaceWrite,
 } from "./entities.ts";
 export * from "./events.ts";
+export { CheckBibReport } from "./check-bib.ts";
+export * from "./guarantees.ts";
+export * from "./bundle.ts";
 export * from "./validate.ts";
+/** For schemas outside the contract, such as the arguments of a tool: `check` reads only schemas of this library. */
+export { Type } from "@sinclair/typebox";

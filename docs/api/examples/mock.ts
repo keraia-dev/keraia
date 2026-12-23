@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { NEVER_SET, type Refused, SERVICES, STORY, type Setup, approve, ask, describe, list, preview, settingsOf } from "./settings.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const lines = (name: string): any[] => readFileSync(join(HERE, name), "utf8").trim().split("\n").map((line) => JSON.parse(line));
@@ -38,7 +39,7 @@ const byStep = (frame: any): number => frame.by ?? frame.after ?? 0;
 const SETUP = frames.filter((f) => byStep(f) === 0).length;
 const APPROVALS = new Set(["sign", "accept_unverified", "override"]);
 
-interface Answer { status: number; body?: any; headers?: Record<string, string>; lost?: boolean }
+interface Answer { status: number; body?: any; bytes?: Buffer; headers?: Record<string, string>; lost?: boolean }
 const refuse = (status: number, code: string, message: string, extra: any = {}): Answer => ({ status, body: { error: { code, message, applied: "no", requestId: ulid(), ...extra } } });
 const NOT_BY_THIS_ATTEMPT = { applied: "not_by_this_attempt" };
 
@@ -54,6 +55,7 @@ export const FAULTS = {
   restart: "sends `bye` with `restarting` and starts anew as another instance",
   update: "like `restart`, with another projection version",
   restore: "goes back to the beginning, so that present cursors are of another history",
+  edit: "lets somebody edit keraia.toml by hand: a new entry `spare`, and another revision",
   stop: "sends `bye` with `stopping` and ends",
 } as const;
 export type Fault = keyof typeof FAULTS;
@@ -67,6 +69,8 @@ export interface Options {
   smooth?: boolean;
   /** How long the mock says `starting`, in milliseconds. */
   startMs?: number;
+  /** No role has a model yet. Sessions are refused until the generator has one; the story then goes on with its own models. */
+  firstRun?: boolean;
   /** Pause between two heartbeats, in milliseconds. `hello` announces it. */
   heartbeatMs?: number;
   log?: (line: string) => void;
@@ -135,6 +139,12 @@ export class Mock {
   readonly #answers = new Map<string, { request: any; exchange: any }>();
   readonly #closedKeys = new Set<string>();
   readonly #state = new Map<string, any>();
+  readonly #services = structuredClone(SERVICES);
+  /** The models in use, and those in keraia.toml. The file on the disk is never read or written. */
+  #setup: Setup;
+  #file: Setup;
+  /** Whether the recorded import went out with its consent. Then the list of sources has the file. */
+  #imported = false;
   #applied = 0;
   #failed: { key: string; request: any; exchange: any; written: boolean } | undefined;
   #next = { lose: false, fail: false, forget: false, busy: 0, behind: 0 };
@@ -148,6 +158,7 @@ export class Mock {
     this.#options = options;
     this.heartbeatMs = options.heartbeatMs ?? 15_000;
     this.root = realpathSync(options.root);
+    this.#setup = this.#file = options.firstRun ? NEVER_SET : STORY;
     this.#moveTo(SETUP);
   }
 
@@ -208,10 +219,12 @@ export class Mock {
     if (name === "restart" || name === "update") await this.#restart();
     if (name === "restore") {
       this.#answers.clear();
+      this.#imported = false;
       this.step = 0;
       this.#moveTo(SETUP);
       this.#cut();
     }
+    if (name === "edit") this.#file = { ...this.#file, entries: { ...this.#file.entries, spare: { service: "openrouter", provider: "openai-chat", model: "example/beta-large" } } };
     if (name === "stop") await this.close("stopping");
   }
   #cut(): void {
@@ -303,7 +316,7 @@ export class Mock {
     if (answer.lost) return void response.destroy();
     if (method === "GET" && answer.body?.error) answer.body.error.applied = "no";
     response.writeHead(answer.status, { ...(answer.body !== undefined && { "Content-Type": "application/json" }), ...answer.headers });
-    response.end(answer.body === undefined ? undefined : JSON.stringify(answer.body));
+    response.end(answer.bytes ?? (answer.body === undefined ? undefined : JSON.stringify(answer.body)));
   }
   /** What every request has to pass before anything is looked up. */
   #admit(header: (name: string) => string | undefined, path: string): Answer | undefined {
@@ -333,14 +346,28 @@ export class Mock {
     }
     if (path === "/v1/capabilities") return ok(recorded("capabilities"));
     if (path.startsWith("/v1/commands/")) return ok(this.#outcome(path.slice("/v1/commands/".length)));
+    if (path === "/v1/settings") return ok(settingsOf(this.#services, this.#setup, this.cursor, this.#file));
+    if (path === "/v1/settings/services") return ok(list(this.#services, this.#setup));
     const state = this.#state.get(path);
     if (state) {
       const { $cursor, $etag, $changed, ...fields } = state;
-      const tag = `W/"${this.projection}.${$changed}"`;
+      if (path === "/v1/project") fields.roles = this.#bindings();
+      const isLonger = path === "/v1/sources" && this.#imported && !url.searchParams.has("document");
+      if (isLonger) {
+        const file = more.find((x) => x.name === "sourceImported").response.body;
+        fields.items = [...fields.items, Object.fromEntries(Object.entries(file).filter(([key]) => !["cursor", "aliases", "url", "host", "snapshots", "checks"].includes(key)))];
+        fields.total++;
+      }
+      const tag = `W/"${this.projection}.${$changed}${isLonger ? "+1" : ""}"`;
       if ($etag && header("if-none-match") === tag) return { status: 304, headers: { ETag: tag } };
       return ok({ ...this.#filtered(path, fields, url.searchParams), ...(($cursor || fields.entries) && { cursor: this.cursor }) }, $etag ? { ETag: tag } : {});
     }
     if (path === "/v1/claims") return ok(this.#claims(url.searchParams));
+    if (path.startsWith("/v1/blobs/")) {
+      const file = more.find((x) => x.response.bodyBase64 !== undefined && decodeURIComponent(x.request.path) === decodeURIComponent(path));
+      if (!file) return refuse(404, "blob_missing", "The recorded session names these bytes but does not have them.");
+      return { status: 200, headers: file.response.headers, bytes: Buffer.from(file.response.bodyBase64, "base64") };
+    }
     const example = more.find((x) => x.request.method === "GET" && x.request.path === path + url.search && x.response.status === 200);
     return example ? ok(example.response.body) : refuse(404, "not_found", "Not at this point of the recorded session.");
   }
@@ -369,7 +396,7 @@ export class Mock {
   #outcome(key: string): any {
     if (this.#failed?.key === key) return { state: "unknown" };
     const known = this.#answers.get(key);
-    if (known) return { state: "recorded", cursor: known.exchange.response.body.cursor, at: frames.findLast((f) => f.by === known.exchange.n)?.frame.data.ts };
+    if (known) return { state: "recorded", cursor: known.exchange.response.body.cursor, at: known.exchange.at ?? frames.findLast((f) => f.by === known.exchange.n)?.frame.data.ts };
     this.#closedKeys.add(key);
     return { state: "not_recorded" };
   }
@@ -398,6 +425,13 @@ export class Mock {
     const stale = seen === "start" ? refuse(400, "invalid_cursor", "X-Keraia-Seen needs a position.") : this.#checkCursor(seen);
     if (stale) return stale;
 
+    if (path.startsWith("/v1/settings/")) return this.#settings(path, key, request);
+    if (path === "/v1/sessions" && this.#bindings().generator.method === "none") return refuse(422, "not_configured", "No model writes yet.", { details: { setting: "roles.generator" } });
+
+    const agreed = more.find((x) => x.name === "importAgreed");
+    if (path === "/v1/library/import" && body.consent !== undefined && body.consent !== agreed.request.body.consent)
+      return refuse(409, "consent_changed", "The list of what would be sent is not the one that was shown.", { details: { consent: agreed.request.body.consent } });
+
     const step = steps.find((x) => x.n > this.step);
     const expected = step && step.request.method === method && step.request.path === path && this.#isStep(step.request.body, body);
     if (expected) while (frames[this.position] && byStep(frames[this.position]) < step.n) this.#publish();
@@ -419,11 +453,39 @@ export class Mock {
     const example = more.find((x) => x.request.method === method && x.request.path === path && x.response.status < 400 && isDeepStrictEqual(x.request.body, body));
     if (example) {
       this.#answers.set(key, { request, exchange: example });
+      if (example === agreed) this.#imported = true;
       return this.#reply(example);
     }
     const wanted = step ? `${step.request.method} ${step.request.path} ${JSON.stringify(step.request.body)}` : "nothing, it is over";
     this.#warn(`${method} ${path} ${text} is not part of the story. It waits for: ${wanted}`);
     return refuse(501, "not_implemented", `This mock knows one story. It waits for: ${wanted}`);
+  }
+  #bindings(): any {
+    return Object.fromEntries(Object.entries<any>(describe(this.#services, this.#setup).roles).map(([role, { binding }]) => [role, binding ?? { method: "none" }]));
+  }
+  /** A small working model of the choice. It publishes no event, because the ledger of the story is fixed; a server does. */
+  #settings(path: string, key: string, request: any): Answer {
+    const done = (body: any): Answer => ({ status: 200, body: { changed: false, cursor: this.cursor, ...body } });
+    const no = ({ status, code, message, details }: Refused): Answer => refuse(status, code, message, { details });
+    const asked = path.match(/^\/v1\/settings\/services\/([^/]+)\/ask$/)?.[1];
+    if (asked) {
+      const service = ask(this.#services, asked, new Date().toISOString());
+      return service ? done({ service }) : refuse(404, "not_found", "No such service.");
+    }
+    if (path === "/v1/settings/preview") {
+      const live = (this.#state.get("/v1/project")?.sessions ?? []).map(({ session, document }: any) => ({ session, document }));
+      const result = preview(this.#services, this.#setup, request.body, live, this.#file);
+      return "refused" in result ? no(result.refused) : done(result.body);
+    }
+    if (path !== "/v1/settings/apply") return refuse(404, "not_found", "There is no such operation.");
+    const result = approve(this.#services, this.#setup, request.body, this.#file);
+    if ("refused" in result) return no(result.refused);
+    this.#setup = this.#file = result.after;
+    const answer = done({ changed: result.changed, settings: settingsOf(this.#services, this.#setup, this.cursor) });
+    if (result.changed) this.#answers.set(key, { request, exchange: { response: answer, at: new Date().toISOString() } });
+    const lost = this.#next.lose;
+    this.#next.lose = false;
+    return lost ? { status: 0, lost } : answer;
   }
   /** Same intention as in the story. Texts, comments and the edits of the plan are free. */
   #isStep(wanted: any, body: any): boolean {
@@ -517,7 +579,7 @@ async function serve(root: string, args: string[]): Promise<void> {
 }
 async function run(root: string, args: string[]): Promise<void> {
   const value = (name: string) => args.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
-  const mock = new Mock({ root, speed: Number(value("speed") ?? 1), smooth: args.includes("--smooth"), startMs: 800, heartbeatMs: Number(value("heartbeat") ?? 15_000), log: (line) => console.error(line) });
+  const mock = new Mock({ root, speed: Number(value("speed") ?? 1), smooth: args.includes("--smooth"), firstRun: args.includes("--first-run"), startMs: 800, heartbeatMs: Number(value("heartbeat") ?? 15_000), log: (line) => console.error(line) });
   await mock.listen();
   const stop = () => void mock.fault("stop").then(() => process.exit(0));
   process.on("SIGHUP", () => void mock.fault("restart")).on("SIGTERM", stop).on("SIGINT", stop);
@@ -538,5 +600,5 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   else if (command === "stop") {
     const server = await running(projectOf("."));
     if (server) process.kill(server.pid, "SIGTERM");
-  } else console.error("usage: mock.ts run <project folder> [--speed=10] [--smooth] [--heartbeat=1000]\n       mock.ts serve --detach [--restart]\n       mock.ts stop");
+  } else console.error("usage: mock.ts run <project folder> [--speed=10] [--smooth] [--first-run] [--heartbeat=1000]\n       mock.ts serve --detach [--restart]\n       mock.ts stop");
 }

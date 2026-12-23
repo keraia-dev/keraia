@@ -53,7 +53,7 @@ A server that breaks one of these is wrong, whatever else it does. Clients may r
 7. **Only shown content can be approved.** An approval that does not match the present `basis` fails, and nothing is recorded.
 8. **The human acts only through commands.** No chat message, no option written by the model, no setting and no timer signs, confirms, accepts or overrides. The one exception is chosen by the human in advance and visible forever: `autoConfirmPlan` is recorded with the kernel as actor and `auto: true`.
 9. **Verdicts stay with the human.** Auditor verdicts and probe results appear only in answers marked `x-keraia-exposes`. The server never puts them into anything the agent can read. The agent cannot read `out/` either, because the labels there follow from them.
-10. **Private settings stay inside.** Provider addresses, variable names that hold keys, contact addresses and absolute paths of libraries are in no response, event, error or log line. The API says whether something is configured, never its value. The launcher is the one exception: it shows the settings of a project that nobody has allowed yet, because the person has to judge them (section 3.4).
+10. **Private settings stay inside.** Provider addresses, variable names that hold keys, contact addresses and absolute paths of libraries are in no event, no error, no log line and nothing the agent can read. A key is in no answer at all. Two places show the person what they have to judge: the launcher, for settings that nobody has allowed yet (section 3.4), and the operations below `/v1/settings` (section 6.8). These name the host that gets the text and the variable of the key. A full address appears only as a line of a preview.
 
 ## 3. Starting and finding the server
 
@@ -143,8 +143,9 @@ A folder can come from somebody else. Its keraia.toml could send an API key to a
   "code": "project_not_trusted",
   "message": "This folder has settings that reach beyond it, and nobody has allowed them on this machine.",
   "details": {"settings": [
-    {"name": "providers.main.base_url", "value": "https://models.example.net/v1"},
-    {"name": "providers.main.api_key_env", "value": "MAIN_API_KEY"},
+    {"name": "models.main.provider", "value": "openai-chat"},
+    {"name": "models.main.base_url", "value": "https://models.example.net/v1"},
+    {"name": "models.main.api_key_env", "value": "MAIN_API_KEY"},
     {"name": "sources.library", "value": ["/Users/researcher/papers"], "was": ["library/"]}
   ]},
   "offer": {
@@ -155,7 +156,7 @@ A folder can come from somebody else. Its keraia.toml could send an API key to a
 }}
 ```
 
-`value` is what stands in keraia.toml, complete, and `was` what the person allowed before, if anything. The client shows every name with its value before it asks: a yes to names alone is a yes to something unseen. The values were written by somebody else, so they are cleaned like foreign text (section 4.5). The hash in the offer covers the names and the values. If the file changes after it was shown, the launcher does not start the server; it answers `project_not_trusted` again with the new values and another hash.
+`value` is what Keraia will use, complete: what stands in keraia.toml or, where the file leaves it out, the address and the variable that the provider or the service stands for. `was` is what the person allowed before, if anything. So the same file can be asked about again when an update of Keraia changes the address behind a service. The client shows every name with its value before it asks: a yes to names alone is a yes to something unseen. The values were written by somebody else, so they are cleaned like foreign text (section 4.5). The hash in the offer covers the names and the values. If the file changes after it was shown, the launcher does not start the server; it answers `project_not_trusted` again with the new values and another hash. What a person has applied with `applySettings` counts as allowed on this machine, and the launcher does not ask about it again.
 
 **The ledger.** Keraia remembers the last position of each ledger. `ledger_not_accepted` has one of these in `origin`, and the present last event in `last`:
 
@@ -264,6 +265,8 @@ A command names what the person was looking at, and fails when that has changed.
 | `selectBranch` | `expected` | `branch_changed` |
 | `restoreWorkspaceFile` | `expected` | `content_changed` |
 | `importLibrary` | `consent` | `consent_changed` |
+| `previewSettings` | `revision` | `content_changed` |
+| `applySettings` | `revision` and `consent` | `content_changed`, `consent_changed` |
 
 Approvals (`sign`, `accept_unverified`, `override`, `acknowledge` and the signature under a release) need the basis because they say yes to content. Refusals (`reject`, `retract`, `request_revision`) need only the version: a new verdict does not make a rejection wrong.
 
@@ -325,6 +328,16 @@ Phase 1 is what the first server version must implement. Phase 2 may follow; unt
 | `getCapabilities` | `GET /v1/capabilities` | 1 | What this server implements, and its limits |  |  |
 | `getProject` | `GET /v1/project` | 1 | Starting snapshot of the project |  |  |
 | `getCommand` | `GET /v1/commands/{key}` | 1 | What became of a command whose answer was lost |  |  |
+
+**Settings**
+
+| Operation | | Phase | What it does | Acts as human | Ledger events |
+|---|---|---|---|---|---|
+| `getSettings` | `GET /v1/settings` | 1 | Which model does what, and whether setup is needed |  |  |
+| `listServices` | `GET /v1/settings/services` | 1 | What can be chosen on this computer |  |  |
+| `askService` | `POST /v1/settings/services/{service}/ask` | 1 | Ask one service whether it is ready and which models it has | yes | none |
+| `previewSettings` | `POST /v1/settings/preview` | 1 | What a choice of models would change, before anything changes |  | none |
+| `applySettings` | `POST /v1/settings/apply` | 1 | Apply a previewed choice, and consent to what it sends | **yes** | `human.decided` (`config.recorded`) |
 
 **Events**
 
@@ -792,7 +805,7 @@ HTTP/1.1 200
 
 A refused connection does not prove that the server is gone: a server busy for a moment also refuses. Only the launcher can tell, because it looks at the lock.
 
-After a crash the server closes what was interrupted before it serves requests. Tool calls end as `interrupted`, model calls as aborted, and a session that was running is `paused` with `pausedFor: "restart"`. It goes on when the human says so: `resumeSession` or a message. Sessions do not start spending money by themselves. If the settings, the prompts or the agent program changed meanwhile, both answer `409 settings_changed`, because one session has one set of rules. The way on is a new session with `continues`.
+After a crash the server closes what was interrupted before it serves requests. Tool calls end as `interrupted`, model calls as aborted, and a session that was running is `paused` with `pausedFor: "restart"`. It goes on when the human says so: `resumeSession` or a message. Sessions do not start spending money by themselves. If the settings it uses, the prompts or the agent program changed meanwhile, both answer `409 settings_changed`, because one session has one set of rules. Of `[models]` only the entries of its own roles count: another choice for new sessions does not end an old one (section 6.8). The way on is a new session with `continues`.
 
 If the answer to the stream or to a command is `409 history_diverged`, the ledger is not the one the client followed. The client drops everything it holds, starts again from `getProject`, and tells the human, because this happens only after somebody restored or replaced the ledger, or accepted the loss of events after a power cut. In the last case `ledger.recovered` has a field `lost` that says which numbers were used before.
 
@@ -949,7 +962,7 @@ A client that is closed while a command is open loses the key with it. On the ne
 
 ### 6.6. Consent before anything leaves the machine
 
-Importing a library identifies papers by DOI or title, which tells a registry what the person reads. The first import therefore stays local. Its result lists what would be sent, to whom, and a hash of that list. After the person agreed to this list, the client repeats the command with `consent` set to the hash. If files changed meanwhile, the answer is `409 consent_changed`, and the new list has to be shown. The consent is recorded as `human.decided`.
+Importing a library identifies papers by DOI or title, which tells a registry what the person reads. The first import therefore stays local. Its result lists what would be sent, to whom, and a hash of that list. After the person agreed to this list, the client repeats the command with `consent` set to the hash. If files changed meanwhile, the answer is `409 consent_changed`, and nothing was sent. The client then imports without `consent` again, shows the new list and asks again. The consent is recorded as `human.decided`. The result of the second run has in `outbound` what is still open because a registry did not answer. The whole round is in [more.http.jsonl](examples/README.md): `importLibrary`, `jobImport`, `importChanged`, `importAgreed`, `jobImportAgreed`.
 
 `checkBibliography` has the same choice in one field, `consentOnline`, because there the person picks one file and sees what is in it.
 
@@ -1064,6 +1077,128 @@ HTTP/1.1 409
 
 What was acknowledged is no longer among the `obligations`: these are only the ones neither met nor accepted.
 
+### 6.8. Choosing the models
+
+Each role can be filled in three ways, in any mixture: the agent of a vendor through the client the person has installed and signed in to, a provider with an API key, or a local model. The choice belongs to the project and lives in keraia.toml and nowhere else. What there is to choose from belongs to the computer: `listServices` gives the same list in every project. Keraia gives advice (`suggestions`) and never changes the choice by itself, neither to another model nor to a paid key.
+
+| Step | Operation | Leaves the computer |
+|---|---|---|
+| What is set | `getSettings` | nothing |
+| What there is | `listServices` | nothing. Only local servers on loopback addresses are asked |
+| Is this one ready, and which models has it | `askService`, on a key press | a request with the person's key to the provider's own address, or whatever the vendor's client sends when it starts. No text of the project |
+| What would change | `previewSettings` | nothing |
+| Do it | `applySettings`, an approval | nothing yet; from the next session on, what the preview says |
+
+**Is this the first run?** `setup.needed` says so. It is computed from the state: the generator has never been given a model, or the one it has lacks something only the person can supply. Nothing is stored, so skipping is always possible and leaves the question open. Who wants to work without a writing model chooses `none` for the generator. Then its state is `disabled` and nobody asks again. A role the file does not mention is `never_set`. Both leave the role empty, and rule checks, the library and the bibliography check work either way.
+
+**Two steps.** The preview is complete: every line that would be written, all roles as they would be, everybody who would get text. This is what a first choice looks like to the person's client:
+
+<!-- generated: exchange previewSettings | changes, destinations, consent -->
+```http
+POST /v1/settings/preview
+Idempotency-Key: 01MAH270EPMRXQA8CCDR3JJ9QB
+X-Keraia-Seen: 200.1bd4eb9e15f36192
+
+{
+  "revision": "sha256:693b4cc19abbe40faa4761586122424f392b80ab6bb2f8f57dbd21ef5869d396",
+  "roles": {
+    "generator": {"use": "service", "service": "claude-agent", "model": "claude-opus-5-6"},
+    "extractor": {"use": "service", "service": "ollama", "model": "example-new:30b"},
+    "auditor": {"use": "service", "service": "google", "model": "gemini-helium"}
+  }
+}
+
+HTTP/1.1 200
+
+{
+  "changes": [
+    {"name": "models.claude-agent.service", "value": "\"claude-agent\"", "by": "choice"},
+    {"name": "models.claude-agent.provider", "value": "\"claude-cli\"", "by": "choice"},
+    {"name": "models.claude-agent.model", "value": "\"claude-opus-5-6\"", "by": "choice"},
+    {"name": "models.ollama.service", "value": "\"ollama\"", "by": "choice"},
+    {"name": "models.ollama.provider", "value": "\"openai-chat\"", "by": "choice"},
+    {"name": "models.ollama.model", "value": "\"example-new:30b\"", "by": "choice"},
+    {"name": "models.google.service", "value": "\"google\"", "by": "choice"},
+    {"name": "models.google.provider", "value": "\"openai-chat\"", "by": "choice"},
+    {"name": "models.google.model", "value": "\"gemini-helium\"", "by": "choice"},
+    {"name": "roles.generator", "value": "\"claude-agent\"", "by": "choice"},
+    {"name": "roles.extractor", "value": "\"ollama\"", "by": "choice"},
+    {"name": "roles.auditor", "value": "\"google\"", "by": "choice"}
+  ],
+  "destinations": [
+    {
+      "service": "claude-agent",
+      "name": "Claude Agent",
+      "connection": "agent",
+      "roles": ["generator"],
+      "sends": ["conversation", "draft", "source_texts", "work_files"],
+      "isNew": true,
+      "passesOn": false,
+      "terms": [
+        {
+          "plan": "any",
+          "training": "unknown",
+          "humanReview": "unknown",
+          "note": "Depends on the account the client is signed in with. Example text.",
+          "source": "https://example.org/terms",
+          "date": "2026-12-23"
+        }
+      ]
+    },
+    {
+      "service": "google",
+      "name": "Google",
+      "connection": "api_key",
+      "host": "generativelanguage.googleapis.com",
+      "keyVariable": "GEMINI_API_KEY",
+      "roles": ["auditor"],
+      "sends": ["sentences"],
+      "isNew": true,
+      "passesOn": false,
+      "terms": [
+        {
+          "plan": "free",
+          "training": "yes",
+          "humanReview": "yes",
+          "note": "On unpaid use people may read what you send. In the EEA, Switzerland and the UK only paid use is allowed.",
+          "source": "https://aistudio.google.com/docs/terms",
+          "date": "2026-12-23"
+        },
+        {
+          "plan": "paid",
+          "training": "unknown",
+          "humanReview": "unknown",
+          "note": "Not looked up for this example.",
+          "source": "https://aistudio.google.com/docs/terms",
+          "date": "2026-12-23"
+        }
+      ]
+    }
+  ],
+  "consent": "sha256:52905a5a5f729b27b04d5fc48aff3692d7489b88eb1c47c6f75c70e8b72aef23"
+}
+```
+<!-- end of generated -->
+
+`applySettings` repeats the request and adds `consent`. The server computes the preview again and compares. If the file has changed since `revision`, the answer is `content_changed`; if the outcome is another one for any other reason, such as new terms in the catalogue, it is `consent_changed`. In both cases nothing has happened, and the client shows a new preview.
+
+**`consent` is missing** when something keeps the choice from being applied. The entries of `problems` with `blocks: true` say what: a model that can neither call tools nor follow a schema as the generator, a use the vendor's terms forbid, a key that would cross the network unencrypted, a file the server cannot edit safely. Everything else is said and allowed: a key that is not there yet, a server that is down, an unknown model, an auditor of the generator's family.
+
+**Consent.** `destinations` names everybody outside this computer who would get text, with the kinds of text and the roles that send it. `isNew` marks what the settings in force do not send. Applying is the consent to exactly this list; it is recorded as `human.decided` with `decision: "choose_models"` and the person as actor. Two things a client has to say, because the server cannot know more:
+
+- For an agent there is no `host`. The vendor's client sends the text on, and its own settings decide where.
+- A local server can pass text on. Where it admits that (`runsOn: elsewhere`), it is listed as a destination like any other. Where nobody knows (`unknown`), it is not.
+
+**Who pays** is in `pays` and `price` of each entry. The API gives prices per token and no estimate of a bill.
+
+**Independence** of the auditor comes from the server (`independence`), and a client never computes it. `documents` names unreleased documents whose text was written by a model of the auditor's family, although the generator is another one now. For labels the model that has answered counts, not the settings (`VerifierIdentity`).
+
+**What a change does to running work.** Nothing. Live sessions keep their models, also after a restart of the server, because applying never changes an entry of `[models]`: it adds one, or uses one that is equal. `sessions` lists them. A document moves to the new models with a new session that `continues` the live one. This goes for the auditor, too: an audit uses the one its document's session has.
+
+**Edits by hand.** Anybody may edit keraia.toml at any time, and nothing happens until the person says so. `file.state` turns to `edited`, and `file.edited` names what differs in `[models]` and `[roles]`. A preview without `roles` shows these lines, and applying it puts them in force; together with a choice they appear with `by: "file"`. What is in `needsRestart` takes a restart, and there the launcher asks (section 3.4). No event tells of such an edit. If the file is not valid or cannot be read, the settings of before stay in use, and a preview answers `settings_invalid`.
+
+**Keys.** No field of this API takes a key, and none returns one. The server reports the name of the variable and whether its own process has it. A variable that the person sets later in a shell reaches the server only when it is restarted from that shell. A value that looks like a key, or the name of a variable that holds the sign-in of a client, is refused with `invalid_request`; the answer names the field and does not repeat the value. A variable that the catalogue assigns to one service goes to that service only: for an address of your own the key needs a variable of its own. Keraia never signs in to an account. `setUp.command` is a line to print.
+
 ## 7. Jobs
 
 A job is a resource, not a ledger entity. What it achieves is in the ledger; the job tells how far it is.
@@ -1175,14 +1310,14 @@ One format for all. Only the runtime, which refuses some requests before the ser
 | 409 | `settings_changed` | The settings, prompts or programs are not those the session began with. Nothing was recorded | Show `details.changed`; offer a new session with `continues`. Keep the draft | `changed` |
 | 409 | `already_answered` | The question was answered, perhaps by another client | Show `details.answer` | `answer` |
 | 409 | `branch_changed` | Another branch became active | Read the document again and ask again | `branch` |
-| 409 | `content_changed` | The file differs from what the client saw | Read the workspace again | `sha256` |
+| 409 | `content_changed` | The file differs from what the client saw: one of the workspace, or keraia.toml | Read the workspace, or `getSettings`, again. Keep the choices and make a new preview | `sha256` |
 | 409 | `workspace_busy` | A shell command is running; `work/` is locked | Wait for `exec.completed` |  |
 | 409 | `output_modified` | Files under `out/` were changed by hand after the last build | Show `details.files`; overwrite only after a clear yes, with `replaceModified` | `files` |
 | 409 | `nothing_submitted` | There is nothing to audit or release yet | Say so |  |
 | 409 | `release_not_ready` | The gate has not passed | Show the obligations |  |
 | 409 | `release_stale` | Something the signature covers has changed since the gate, or the gate is more than 24 hours old | Show `details.staleReason`; run the gate again | `staleReason` |
 | 409 | `release_already_signed` | The release is signed | Read it again |  |
-| 409 | `consent_changed` | The list of what would be sent differs from the one that was shown | Show the new list, ask again | `consent` |
+| 409 | `consent_changed` | The list of what would be sent, or the preview of the settings, differs from the one that was shown | Show the new one, ask again | `consent` |
 | 409 | `job_conflict` | A job of this kind runs with other parameters, or this job cannot be cancelled | Show the running job | `job` |
 | 413 | `payload_too_large` | The body exceeds the limit, or the command would write more than 4,096 events or 4 MiB. The runtime may answer 413 without a body | Shorten the text, or send less at once | `limit` |
 | 415 | `unsupported_media_type` | The body is not `application/json` in UTF-8 | A bug in the client |  |
@@ -1193,8 +1328,8 @@ One format for all. Only the runtime, which refuses some requests before the ser
 | 422 | `decision_not_allowed` | The rules forbid this decision here, for example accepting a claim whose binding check failed | Read `allowedActions` again |  |
 | 422 | `single_decision_required` | This kind of decision goes one per request | Send one at a time, each after its own key press | `decision` |
 | 422 | `not_branchable` | The event is not a point where a session can split | Choose a finished turn |  |
-| 422 | `not_configured` | A role, a folder, a key or a service is missing in the configuration of the running server | Name `details.setting`. When the human has just set it: the server read it at its start, so offer a restart | `setting` |
-| 422 | `settings_invalid` | keraia.toml or policy.toml was changed and is not valid now | Show `details.fields`; try again after the file was corrected | `fields` |
+| 422 | `not_configured` | A role, a folder, a key or a service is missing in the configuration of the running server | Name `details.setting`. For a role offer the choice of models (section 6.8). A variable that the human has just set needs a restart, because the server reads its environment only at its start | `setting` |
+| 422 | `settings_invalid` | keraia.toml or policy.toml was changed and is not valid now, or the server cannot read or write it | Show `details.fields`; try again after the file was corrected | `fields` |
 | 422 | `path_refused` | The path leaves the allowed folder or names no regular file | Say so |  |
 | 429 | `too_many_streams` | All stream slots are taken | Wait, close a stream of your own | `limit` |
 | 429 | `too_many_jobs` | The job queue is full | Offer to retry; do not loop | `limit` |
@@ -1228,6 +1363,8 @@ Raw bytes come only from `getBlob`, always as `application/octet-stream` and as 
 
 A client must ask for a deliberate key press for each operation marked `x-keraia-approval`, must never repeat one by itself (section 4.2), and must not offer "sign all". The contract has no request that means it. Where many sentences without a source wait, each still gets a key press of its own while it is on the screen (`tui-guide.md`, section 6.7).
 
+The choice of models belongs to the person as well. The agent has no tool for it, its sandbox reaches neither the socket nor keraia.toml, and no text of a model leads to a change of settings.
+
 Whoever can speak to the socket is the human, as far as the server can tell. An agent that read a verdict in a message could write its text to please the auditor. So a client never puts an answer marked `x-keraia-exposes` into a message.
 
 ## 11. Versions
@@ -1243,6 +1380,11 @@ Whoever can speak to the socket is the human, as far as the server can tell. An 
 
 Since the version of commit d60f698 (2026-12-23). All additions; a client of that version goes on working, if it treats unknown values as section 4.4 says.
 
+- **Choosing the models** (section 6.8, guide 5.9). New: `getSettings`, `listServices`, `askService`, `previewSettings`, `applySettings`. No new error codes: `content_changed` and `consent_changed` cover the settings, too. `human.decided` has the new `decision` `choose_models` with `roles` and `destinations`. A session survives a restart although the choice for new sessions has changed. The mock has a working settings screen, the option `--first-run` and the trouble `edit`.
+- **Four optional fields**, from the questions of the first client. `lastUsed` in `getProject`: the document and session a person acted in last. `before` in each entry of `omitted`, and `omittedTotal`, in `renderDocument`: the place of a gap inside its paragraph, and the number of all gaps. `title` in `getRelease`: the title that is signed. A client works without them; the server has to send them (catalogue READ-16, READ-17, RELEASE-02).
+- `paragraph` in `omitted` is now said to be the index in `paragraphs`, and a paragraph of which nothing is left stays there with empty `claims`.
+- The examples have a complete round of consent to an import, and files as raw bytes (`bodyBase64`), among them a PDF whose hash is its snapshot ID. The mock serves both.
+- The launcher names settings as the file does: `models.main.base_url`, not `providers.main.base_url` as the example said.
 - **Every sentence without a source needs a signature**, section titles included, not only those with a number. New values: the queue kind `authorial`, the obligation `unsigned_authorial`, and the `meaning` `vouches_for_sentence` of a `sign`. In the statement of a `ready` release every sentence of `authorial` is now signed, and `signed` repeats them. New in the guide: section 6.7, how to sign many of them quickly.
 - **Quotations are whole sentences** of the source. A `{q}` line in `editClaim` whose anchor is a part of a sentence is refused.
 - In the label column of the terminal client a word may stand for the class: `verified by rule`, `by model`, `by person` (guide 4.3).

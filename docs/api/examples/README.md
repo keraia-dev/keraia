@@ -12,7 +12,7 @@ It is simpler than a real session in two ways. A real claim has about a dozen ru
 | `session.http.jsonl` | One request with its response, in order | 35 |
 | `session.sse.jsonl` | One frame that the server published, in order | 238 |
 | `session.state.jsonl` | A change of the answer to one query | 489 |
-| `more.http.jsonl` | One request with its response, for operations and errors the session does not touch | 55 |
+| `more.http.jsonl` | One request with its response, for operations and errors the session does not touch | 77 |
 | `events.sse.jsonl` | One `ledger` frame for each event type, then one of each other kind | 66 |
 <!-- end of generated -->
 
@@ -73,11 +73,15 @@ mkdir -p /tmp/example-review && touch /tmp/example-review/keraia.toml
 node docs/api/examples/mock.ts run /tmp/example-review
 ```
 
-It writes `.keraia/run/server.json` into that folder, listens on the socket named there, and prints every request with its answer. `--speed=10` plays ten times as fast, `--smooth` leaves out the break and the lag, `--heartbeat=1000` shortens the pause between heartbeats.
+It writes `.keraia/run/server.json` into that folder, listens on the socket named there, and prints every request with its answer. `--speed=10` plays ten times as fast, `--smooth` leaves out the break and the lag, `--heartbeat=1000` shortens the pause between heartbeats. With `--first-run` no role has a model yet, and `createSession` is refused until the generator has one.
 
 **What it does like a server.** It serves the stream from any position, so a client can disconnect, resume and repair a gap wherever it likes. It answers queries as of the present moment: labels, queue, conversation, live text, jobs. It keeps idempotency keys, answers `getCommand`, and compares every approval with the present `version`, `basis` and `against`. `project.root` is your folder. The agent works without waiting for anybody, until the story needs the person.
 
 **What it does not.** It knows one story. The next command has to be the next one of the story: the same operation, and for decisions the same kind of decision about the same claim. Texts, comments and the edits of the plan are free, but the story goes on as recorded, and the mock prints a warning. Other commands are answered from `more.http.jsonl` if the body is the same, and otherwise with `501 not_implemented` and a message that says what the story waits for. Bodies are not checked against the schema. `--tcp` does not exist.
+
+**Import and files.** `POST /v1/library/import` first lists what would be sent. Any other `consent` than the hash of that list is refused with `consent_changed`; with the right one the file becomes a source of the project, and `getBlob` has its bytes: a real PDF of one page. The versions of `notes.md` and the output of the recorded command can be read, too. The originals of the two works in the story do not exist, so they answer `blob_missing`.
+
+**The choice of models** works for any choice, not only for a recorded one: `settings.ts` computes previews, refuses what a server refuses, and applies. Its services, terms and prices are examples and not the catalogue of Keraia; `claude-agent` answers as signed in and `codex` as signed out. It reads and writes no file, asks nobody, and publishes no event after `applySettings`, because the ledger of the story is fixed. A server publishes `human.decided` and `config.recorded`. The story goes on with its own models, whatever was chosen.
 
 **Trouble.** Type one of these words into its terminal, and Enter:
 
@@ -94,6 +98,7 @@ It writes `.keraia/run/server.json` into that folder, listens on the socket name
 | `restart` | `bye` with `restarting`, then another `instance` | Live text, jobs and `status` are void |
 | `update` | The same with another `projection` | All projections are void |
 | `restore` | The mock goes back to the beginning | `history_diverged` |
+| `edit` | Somebody edits keraia.toml by hand | `content_changed` on the next preview or approval; `file.state` is `edited` |
 | `stop` | `bye` with `stopping`, and it ends | No start without a key press |
 
 **In place of the launcher.** Put a file called `keraia` into your `PATH`, with the path of your checkout:
@@ -126,7 +131,7 @@ A line of `*.http.jsonl`:
 {"n": 9, "name": "input", "atMs": 6312, "request": {"method": "POST", "path": "…", "headers": {}, "body": {}}, "response": {"status": 202, "headers": {}, "body": {}}}
 ```
 
-`n` counts through both files. `name` is for people. `atMs` is the time since the first request. Opening a stream has `connection` and no body. An answer without a body has none. In `more.http.jsonl`, an answer that starts a job is followed by that job when it has ended. An answer with `changed: true` has a `cursor` after the end of the story, except for builds, exports, imports and checks, whose start the ledger does not note.
+`n` counts through both files. `name` is for people. `atMs` is the time since the first request. Opening a stream has `connection` and no body. An answer without a body has none; one with raw bytes has `bodyBase64` instead. In `more.http.jsonl`, an answer that starts a job is followed by that job when it has ended. An answer with `changed: true` has a `cursor` after the end of the story, except for builds, exports, imports and checks, whose start the ledger does not note.
 
 A line of `session.sse.jsonl` is a frame as the server published it, whoever was connected:
 

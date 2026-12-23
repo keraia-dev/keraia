@@ -58,6 +58,16 @@ class Client {
     must(status === 200, `GET ${path}: ${status}`);
     return body;
   }
+  /** The bytes behind a name, compared with the contract like every other answer. */
+  async bytes(name: string): Promise<Uint8Array> {
+    const path = `/v1/blobs/${encodeURIComponent(name)}`;
+    const response = await fetch(`http://localhost${path}`, { unix: this.#socket, headers: HEADERS });
+    must(response.status === 200, `GET ${path}: ${response.status}`);
+    const bytes = await response.bytes();
+    const headers = Object.fromEntries(["Content-Type", "Keraia-Media-Type", "ETag", "Content-Disposition", "Accept-Ranges"].map((key) => [key, response.headers.get(key)]));
+    checkExchange(this.report, { name: `GET ${path}`, request: { method: "GET", path, headers: HEADERS }, response: { status: 200, headers, bodyBase64: Buffer.from(bytes).toString("base64") } });
+    return bytes;
+  }
   async command(path: string, body: unknown, key?: string): Promise<any> {
     const result = await this.call("POST", path, body, key);
     must(result.status < 300, `POST ${path}: ${result.status} ${JSON.stringify(result.body)}`);
@@ -275,7 +285,8 @@ async function withMock(options: Partial<Options>, play: (client: Client, mock: 
     must(client.applied.every((seq, i) => seq === client.applied[0]! + i), "events are missing or doubled");
     must(mock.warnings.length === 0, mock.warnings.join("; "));
     must(client.report.problems.length === 0, client.report.problems.join("; "));
-    return `${note}; events ${client.applied[0]} to ${client.applied.at(-1)} applied once each, ${client.connections} connections, ${client.report.count} answers and frames fit the contract`;
+    const events = client.applied.length > 0 ? `events ${client.applied[0]} to ${client.applied.at(-1)} applied once each` : "no events";
+    return `${note}; ${events}, ${client.connections} connections, ${client.report.count} answers and frames fit the contract`;
   } finally {
     client.stop();
     await mock.close();
@@ -298,6 +309,106 @@ export const replayWithGaps = (): Promise<string> =>
     await person(client, () => mock.fault("drop"));
     must(client.gaps === 2, `${client.gaps} gaps noticed`);
     return "two missing events noticed and repaired, story finished";
+  });
+
+/** The screen of tui-guide.md 5.9, from the first run on: what is shown, what is refused, and that only what was shown is applied. */
+const more = (name: string): any => readFileSync(join(DOCS, "examples/more.http.jsonl"), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).find((x) => x.name === name);
+const hashOf = (bytes: Uint8Array): string => `sha256:${new Bun.CryptoHasher("sha256").update(bytes).digest("hex")}`;
+
+/** An import from the first look at the list to the saved file, then every other file a screen can open. */
+export const replayFiles = (): Promise<string> =>
+  withMock({ smooth: true }, async (client) => {
+    const run = async (body: any) => {
+      const { job } = await client.command("/v1/library/import", body);
+      const { state, result } = await client.get(`/v1/jobs/${job.job}`);
+      must(state === "succeeded", "the import has not ended");
+      return result.import;
+    };
+    const { outbound } = await run({ from: "folder" });
+    must(outbound.items.length > 0 && (await client.get("/v1/sources")).total === 0, "the first import asked somebody, or asks for nothing");
+    const { status, body } = await client.call("POST", "/v1/library/import", { from: "folder", consent: `sha256:${"0".repeat(64)}` });
+    must(status === 409 && body.error.code === "consent_changed" && body.error.details.consent === outbound.consent, "a list nobody saw was agreed to");
+    const { sources, outbound: open } = await run({ from: "folder", consent: outbound.consent });
+    must(open.items.length === 0 && sources.length === 1, "something is still open after the consent");
+    must((await client.get("/v1/sources")).items.some(({ source }: any) => source === sources[0]), "the list of sources does not have the file");
+
+    const [copy] = (await client.get(`/v1/sources/${encodeURIComponent(sources[0])}`)).snapshots;
+    const original = await client.bytes(copy.snapshot);
+    must(hashOf(original) === copy.snapshot && original.length === copy.bytes && Buffer.from(original).toString("latin1", 0, 5) === "%PDF-", "these are not the bytes of the original");
+
+    const { files } = await client.get("/v1/workspace");
+    const { versions } = await client.get("/v1/workspace/history?path=notes.md");
+    const [last, before] = await Promise.all(versions.map(({ blob }: any) => client.bytes(blob)));
+    must(hashOf(last!) === files.find(({ path }: any) => path === "notes.md").sha256 && before!.length > 0, "the newest version is not the file");
+    const { session } = more("runs").request.path.match(/session=(?<session>\w+)/).groups;
+    const [{ stdout, stderr }] = (await client.get(`/v1/workspace/runs?session=${session}`)).items;
+    must(Buffer.from(await client.bytes(stdout.blob)).toString() === stdout.preview && (await client.bytes(stderr.blob)).length === 0, "the output is not that of the preview");
+    const gone = await client.call("GET", more("originalMissing").request.path);
+    must(gone.status === 404 && gone.body.error.code === "blob_missing", "bytes nobody has were served");
+    return "list shown, a changed list refused, agreed, the original and four other files read";
+  });
+
+export const replaySettings = (): Promise<string> =>
+  withMock({ smooth: true, firstRun: true }, async (client, mock) => {
+    const settings = () => client.get("/v1/settings");
+    const preview = (revision: string, roles: any) => client.call("POST", "/v1/settings/preview", { revision, roles });
+    const refused = ({ status, body }: Result, code: string) => must(status >= 400 && body.error.code === code && body.error.applied === "no", `${code} expected, got ${status} ${JSON.stringify(body).slice(0, 200)}`);
+    const project = async () => (await client.get("/v1/project")).roles;
+
+    const first = await settings();
+    must(first.setup.needed && first.setup.roles.generator.state === "never_set", "a new project does not ask for a setup");
+    refused(await client.call("POST", "/v1/sessions", { document: DOCUMENT }), "not_configured");
+    const { services, suggestions } = await client.get("/v1/settings/services");
+    must(services.every((one: any) => one.connection !== "agent" || one.state === "not_checked"), "listing has asked an agent");
+    must(suggestions.some((one: any) => one.role === "auditor" && one.model === "gemini-helium") && (await settings()).setup.roles.auditor.state === "never_set", "the advice is missing, or it applied itself");
+    const { service } = await client.command("/v1/settings/services/claude-agent/ask", {});
+    must(service.state === "ready" && service.pays === "plan", "the agent did not say who pays");
+
+    const roles = { generator: { use: "service", service: service.service, model: service.models[0].model }, auditor: { use: "service", service: "google", model: "gemini-helium" } };
+    const { body: shown } = await preview(first.revision, roles);
+    must(shown.consent && shown.destinations.every((one: any) => one.isNew) && shown.setup.independence.relation === "different", "the proposal is incomplete");
+    must((await settings()).revision === first.revision && (await project()).generator.method === "none", "a preview has changed something");
+    refused(await client.call("POST", "/v1/settings/apply", { revision: first.revision, roles, consent: `sha256:${"0".repeat(64)}` }), "consent_changed");
+    // Another model than the one that was shown, with the consent for the first.
+    refused(await client.call("POST", "/v1/settings/apply", { revision: first.revision, roles: { ...roles, auditor: { use: "none" } }, consent: shown.consent }), "consent_changed");
+
+    // Somebody edits the file between the preview and the key.
+    await mock.fault("edit");
+    const conflict = await client.call("POST", "/v1/settings/apply", { revision: first.revision, roles, consent: shown.consent });
+    refused(conflict, "content_changed");
+    const edited = await settings();
+    must(edited.revision === conflict.body.error.details.sha256 && edited.file.state === "edited" && edited.setup.entries.length === 0, "the edit is hidden, or it took effect by itself");
+    const { body: again } = await preview(edited.revision, roles);
+    must(again.changes.some((one: any) => one.by === "file" && one.name === "models.spare.model") && again.consent !== shown.consent, "the edit is not part of the proposal");
+
+    const key = crypto.randomUUID();
+    const wanted = { revision: edited.revision, roles, consent: again.consent };
+    const { changed, settings: now } = await client.command("/v1/settings/apply", wanted, key);
+    must(changed && !now.setup.needed && now.file.state === "in_force" && (await project()).generator.provider === "claude-cli", "the choice is not in force");
+    must((await client.call("POST", "/v1/settings/apply", wanted, key)).replayed && (await client.get(`/v1/commands/${key}`)).state === "recorded", "the key was forgotten");
+
+    const { body: same } = await preview(now.revision, roles);
+    must(same.changes.length === 0 && same.destinations.every((one: any) => !one.isNew), "an equal choice changes something");
+    must((await client.command("/v1/settings/apply", { revision: now.revision, roles, consent: same.consent })).changed === false, "an equal choice was recorded");
+    const { body: disabled } = await preview(now.revision, { auditor: { use: "none" } });
+    must(disabled.setup.roles.auditor.state === "disabled" && !disabled.setup.independence, "disabled looks like never set");
+    const { body: blocked } = await preview(now.revision, { generator: { use: "service", service: "ollama", model: "example-small:8b" } });
+    must(!blocked.consent && blocked.setup.problems.some((one: any) => one.blocks && one.code === "no_tools"), "a model that cannot write may write");
+    const { body: unknown } = await preview(now.revision, { generator: { use: "service", service: "ollama", model: "example-new:30b" } });
+    must(unknown.consent && unknown.setup.independence.relation === "unknown" && unknown.setup.problems.some((one: any) => one.code === "unknown_model"), "an unknown model is refused, or not marked");
+    must(!unknown.changes.some((one: any) => one.name.endsWith(".capabilities")), "something is declared beside a service");
+    const { body: own } = await preview(now.revision, { generator: { use: "address", address: "https://models.example.org/v1", provider: "openai-chat", model: "example-own-1" } });
+    must(own.consent && own.changes.some((one: any) => one.name === "models.own.capabilities" && one.value === "{ tools = true }"), "an assumption is hidden");
+    const { body: cloud } = await preview(now.revision, { extractor: { use: "service", service: "ollama", model: "example-large:120b-cloud" } });
+    must(cloud.destinations.some((one: any) => one.service === "ollama" && one.isNew), "text leaves through a local server without a word");
+    // They have the form the contract asks for, and are a key, a key and the sign-in of a client.
+    for (const [field, value] of [["model", "sk-example-not-a-key-1234"], ["keyVariable", "AKIAEXAMPLENOTAKEY00"], ["keyVariable", "CLAUDE_CODE_OAUTH_TOKEN"]] as const) {
+      const answer = await preview(now.revision, { auditor: { ...roles.auditor, [field]: value } });
+      refused(answer, "invalid_request");
+      must(!JSON.stringify(answer.body).includes(value), "a key is repeated");
+    }
+    refused(await preview(now.revision, { extractor: { use: "address", address: "https://models.example.org/v1", provider: "openai-chat", model: "example-1", keyVariable: "GEMINI_API_KEY" } }), "invalid_request");
+    return "first run, keys refused, an edit by hand in between, applied once";
   });
 
 /** Answers get lost, the server is busy, writing fails, the server is started again and updated. */

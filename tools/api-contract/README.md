@@ -11,7 +11,7 @@ bun run examples    # writes the generated parts again
 
 **After a change** of `openapi.yaml`, `packages/schema` or the simulation: `bun run examples`, look at the diff, `bun run check`.
 
-**What is generated.** Everything else in `docs/api`, `examples/mock.ts` included, is never touched.
+**What is generated.** Everything else in `docs/api`, `examples/mock.ts` and `examples/settings.ts` included, is never touched.
 
 - `examples/*.jsonl`, except `launcher.jsonl`
 - `fields.md`, a short form of `openapi.yaml`
@@ -29,10 +29,10 @@ bun run examples    # writes the generated parts again
 | Prose | Names that do not exist, operations, codes and events nobody explains, broken section references and links. Tables that settle something, against the contract in both directions: errors, what became of a command, the statement, the meanings of `sign`, the lines of the launcher |
 | Generated parts | Files edited by hand where they are generated |
 | State behind the mock | `session.state.jsonl` against the recorded answers, and `affected` against the labels and bases that really change |
-| Shipped mock | `examples/mock.ts` as launcher, under Node if there is one that runs TypeScript files, otherwise under Bun. Then a small client that knows only the documents plays the whole session against it: as recorded, with missing frames, and with lost answers, failed writes and restarts. Every answer and frame is compared with the contract |
+| Shipped mock | `examples/mock.ts` as launcher, under Node if there is one that runs TypeScript files, otherwise under Bun. Then a small client that knows only the documents plays the whole session against it: as recorded, with missing frames, and with lost answers, failed writes and restarts. Two more runs walk through the choice of models, from the first run on, and through an import with its consent and the files behind it. Every answer and frame is compared with the contract |
 | Damage | Recorded answers are damaged in thousands of places. What is not noticed is a loose schema |
 | Private data | Names, paths, email addresses, control characters, missing SPDX headers |
 
-`src/session.ts` simulates the session. Its labels and projections are imitations and not a reference for the server.
+`src/session.ts` simulates the session. The answers about models it takes from `docs/api/examples/settings.ts`, which the mock uses, too. Its labels and projections are imitations and not a reference for the server.
 
 The packages used here are pinned in `package.json` and `bun.lock` of this folder. The root type check covers these files without them, through `src/packages.d.ts`.

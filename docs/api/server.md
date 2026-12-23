@@ -40,13 +40,14 @@ Whoever can speak to the socket is the human, as far as the server can tell.
 
 | It can | It cannot |
 |---|---|
-| Read everything in the project, including passages of papers | Read keys, provider addresses or other private settings |
+| Read everything in the project, including passages of papers. See which hosts get text, and the names of variables with keys | Read keys |
 | Sign, accept, override, release | Do so without a trace: each act is an event with time and content hash |
+| Choose a model server of its own, which then gets the texts, and the key of a variable it names unless the catalogue assigns that one to a service | Do so without a `choose_models` in the ledger, or for a session that is running |
 | Spend money by starting sessions and audits | Make a failed deterministic check pass, or accept a claim with a failed binding check |
 | Tell the agent anything, including what the auditor said | Change or remove an event that is recorded |
 | Write old versions back into `work/`, build into `out/` | Run commands, write elsewhere, or choose what is executed |
 
-The last risk of the third row is why clients never put an answer marked `x-keraia-exposes` into a message.
+That it can tell the agent anything is why clients never put an answer marked `x-keraia-exposes` into a message.
 
 ## 2. Speed
 
@@ -103,6 +104,8 @@ The limits a client meets are in `README.md`, section 8. These are not visible f
 | Server for the rest of a request body | 20 s | the connection is closed |
 | Server for a connection that takes no bytes | 60 s | the connection is closed |
 | `keraia stop` for running work | 10 s, and 1 s after killing it | open work is recorded as interrupted at the next start |
+| `listServices` for a local model server | 1 s to connect, 2 s in all, all servers at once | `not_running` or `no_answer`; the others are listed |
+| `askService` for a provider or a client | 15 s | `unreachable` or `no_answer`; a client that was started is killed |
 
 ## 3. The ledger: growth, sync, memory
 
@@ -157,6 +160,15 @@ After a restart all clients return at once. The random wait of `README.md`, sect
 - It gets a queue item, `authorial_digits` if it has the flag `digits` and otherwise `authorial`, with priority 1 like conclusions. A new version gets a new item.
 - While the signature is missing, the gate reports `unsigned_digits` or `unsigned_authorial`, one obligation for each claim. It can only be met by a decision on the claim, never by `acknowledge`. This belongs to the floor of the kernel: no setting of the policy switches it off.
 - The label does not change. It stays `authorial`, signed or not, and the signature is in `decision` and in the basis.
+
+**Choosing the models** (`README.md`, section 6.8). The cases SETTINGS-01 to SETTINGS-26 in `docs/server/edge-cases.md` have the details. The rules behind them:
+
+- The server holds the settings in force in memory, read once at the start. `createSession` binds to these and never to the file. Only a start and `applySettings` replace them.
+- Applying is one synchronous step: compute the preview again, compare `consent`, replace the file by a rename, append in one batch `config.recorded`, if the public part differs from the last one, and `human.decided`, which names it, store what is allowed on this machine, replace the settings in memory. In this order a crash can leave lines in the file without a consent, never a consent or a sending without a record. The next start then asks, like for every edit by hand.
+- The file is changed as text. Parse the result before the rename and compare it with what was wanted: all other settings equal, and all other lines byte for byte. If the editor cannot do that, for example for an inline table, the preview says `file_not_editable`, and its `changes` are the lines for the person.
+- An entry of `[models]` is never changed. A new choice adds one or uses an equal one. So a session finds its entry again after a restart, and the comparison of RUN-28 looks at the entries of the session's own roles only.
+- `revision`, `consent` and the address go into no event, no log line and no hash that is recorded: a short file with a private address could be guessed from its hash.
+- An unknown model at a service of the catalogue gets no `capabilities`: what the service documents in general holds, and a declaration would win over that. At an address of the person's own nothing is known, and a generator without tools or a schema could not take a single turn. There `capabilities = { tools = true }` is written, and the preview shows it as an assumption nobody has checked. If it is wrong, the first turn fails and says so.
 
 **The sample.** `sample.errors` counts the claims a person answered with `reject`, `retract` or `request_revision` while they were in the sample. A correction later does not lower it, because the number stands for how often the auditor had passed something wrong.
 
@@ -218,6 +230,11 @@ What does not scale by adding machines is one project: it has one writer, on pur
 | `not_recorded` closes the key | Otherwise the lost request could arrive a moment later, and the statement would have been false | Saying "not recorded so far": nobody can act on that |
 | Three values in `applied` | "This attempt did nothing" and "nothing is recorded" are different statements, and people were told the wrong one | Two values and a rule in prose |
 | `against` names the verdict that is overruled | A signature must not lift a verdict that arrived after the person had read | `basis` alone: it proves what was shown, not that the person knew they contradict the auditor |
+| The choice of models lives in keraia.toml only | One place, which people can read, edit and keep under version control | A store of its own beside the file: two truths |
+| `applySettings` repeats the request and adds the hash of the preview | It works after a restart, and the server has nothing to remember | A preview with an ID on the server: state that expires, and an approval that says only "number 7" |
+| The consent is a `human.decided`, not a new event | It is an act of the person, like the others there, with the same actor and the same place in the bundle | `config.recorded` with the person as actor: it has no place for what may be sent, and it stays the same when only a private field changes |
+| Listing starts no client of a vendor | Such a program can contact its vendor when it starts, and Keraia cannot prevent that. The person asks for it | Showing the sign-in at once: convenient, and "nothing is sent while listing" would be false |
+| Only models and roles can be changed | A screen needs them. Everything else in keraia.toml is changed rarely and by hand | A general editor for settings |
 | The person types digits of `basis` | They cover the statement and the files. The hash of the document stays the same when a list in the statement changes | Digits of `documentHash` |
 
 ## 9. How this relates to the rest of the repository
@@ -237,7 +254,7 @@ The design specification (section 10) lists routes and leaves details open. This
 | No authentication | None on the socket, a token on TCP | Section 1.3 |
 | Batch export flags in snake_case | camelCase, like every other field | One style |
 | Every changing method records an event with the human as actor | `cancelJob`, `verifyBundle` and `checkBibliography` record nothing themselves; the events of jobs have the kernel or a model as actor | They change nothing in the project, or the human only started the work |
-| No route | `getCapabilities`, `getCommand`, `getProject`, `listSessions`, `listSessionItems`, `resumeSession`, `decideQuery`, `listDocuments`, `listClaims`, `listSearches`, `getSearch`, `getBlob`, `getRelease`, `verifyBundle`, `checkBibliography`, jobs, `listShellRuns`, `listLedgerEvents` | The screens of its section 10.4 or a flow need them |
+| No route | `getCapabilities`, `getCommand`, `getProject`, `listSessions`, `listSessionItems`, `resumeSession`, `decideQuery`, `listDocuments`, `listClaims`, `listSearches`, `getSearch`, `getBlob`, `getRelease`, `verifyBundle`, `checkBibliography`, the five operations for settings, jobs, `listShellRuns`, `listLedgerEvents` | The screens of its section 10.4 or a flow need them |
 
 ### 9.2. How it uses `packages/schema`
 

@@ -251,7 +251,7 @@ Spec 9.5 has `authorial`, `acceptedUnverified`, `overrides`, `rejected` and `web
 | `glossaryTerms` | The terms of the glossary that exempted a number in a claim of the document, each with these claims. See below. |
 | `signedPlan` | The `sign_plan` of the confirmed plan. Absent if the policy does not ask for it. |
 
-Two kinds of decisions are in no list. `request_revision` takes back an earlier decision and approves nothing; `consent_online` changes no label and no obligation. The policy is covered by `build`. A new value of `decision` needs a place here, or a reason to have none.
+Three kinds of decisions are in no list. `request_revision` takes back an earlier decision and approves nothing; `consent_online` and `choose_models` change no label and no obligation. Which models worked is in the sessions and in every check. The policy is covered by `build`. A new value of `decision` needs a place here, or a reason to have none.
 
 **When a term exempted a number.** The glossary lifts a failure of D-NUM and the flag of D-NUM-AUTHORIAL, and promise 2 of the spec names it as the exception. The glossary in force at the signature counts, whether a term comes from the policy or from `glossary.updated`. A term is listed with a claim if it covers, in the typed text of the claim, a number that the check of that claim would not have accepted with an empty glossary:
 
@@ -264,6 +264,19 @@ Two kinds of decisions are in no list. `request_revision` takes back an earlier 
 `human.decided` is a union by `decision`. The first six values are the decisions about claims of spec 6.8. `sign_plan`, `acknowledge` (an obligation of the release gate, such as a weak auditor) and `consent_online` (sending identifiers from the library to registries) were added because the spec asks for these records and names no event for them.
 
 `acknowledge.obligation` is the obligation exactly as `release.gated` listed it. **It holds only while the gate finds an equal one**: a catch rate of 7 out of 10 that was accepted does not cover 4 out of 10, and a flag on one claim does not cover another flag or claim. `override` works the same way with `observed`.
+
+`choose_models` is the person's choice of models, and the consent to send text to them. `config` names the `config.recorded` in force from then on. If the choice leads to a new one, it stands right before the decision, in the same batch. `roles` are those that have another model, or none, from here on. `destinations` lists everybody outside this computer who may get text, complete, not only what is new:
+
+| `sends` | What it covers |
+|---|---|
+| `conversation` | Messages of the person, INSTRUCTIONS.md, the plan, and what the model itself said |
+| `draft` | The text that is being written |
+| `source_texts` | Passages of sources, up to whole papers, also from the library |
+| `work_files` | Files in `work/` and the output of commands |
+| `plan_question` | The question of the plan |
+| `sentences` | Single sentences of the document, each with the passages it cites and their bibliographic data |
+
+No address and no name of a key variable is recorded, and no hash of either: `service` is an ID of the public catalogue, or null for an address that a person has typed. A choice made by editing keraia.toml and restarting has no such event. There the launcher asks, and `config.recorded` has the kernel as actor.
 
 `replaces` is the `hash` of the earlier `human.decided` that this decision takes the place of. The ledger order decides anyway; `replaces` shows that the person knew of the earlier one.
 

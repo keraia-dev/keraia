@@ -330,7 +330,7 @@ One example of every type is in [examples/events.sse.jsonl](examples/events.sse.
 | `release.signed` | The human signed. The files of `build` are published as they are. | `release`, `document`, `build`, `documentHash` | ir, statement; *documentHash* |
 | `bundle.exported` | A bundle was written to `bundles/`. | `file`, `sha256`, `bytes`, `format`, `profile` (draft, release, check-bib), `document?`, `release?` | head, included |
 | `queue.item_created` | Something needs the human. | `item`, `document`, `priority`, `kind`, `claim?`, `source?`, `check?` |  |
-| `human.decided` | The human decided. Fields depend on `decision`. | `decision`, `claim?`, `version?`, `item?`, `check?`, `source?`, `release?`, `obligation?`, `plan?`, `files?`, `services?` | on, against, comment, observed, reason, replaces |
+| `human.decided` | The human decided. Fields depend on `decision`. | `decision`, `claim?`, `version?`, `item?`, `check?`, `source?`, `release?`, `obligation?`, `plan?`, `files?`, `services?`, `roles?`, `destinations?` | config, on, against, comment, observed, reason, replaces |
 
 ### Service
 
@@ -354,7 +354,7 @@ Two things hold after every event, besides what the table says:
 | After | Read or do |
 |---|---|
 | `project.initialized`, `handle.issued`, `bibkey.assigned`, `probe.recorded` | nothing |
-| `config.recorded`, `policy.recorded`, `glossary.updated` ® | `getProject` |
+| `config.recorded`, `policy.recorded`, `glossary.updated` ® | `getProject`, and `getSettings` when open |
 | `document.created` | `listDocuments` |
 | `document.branch_selected` ® | `getDocument`, `renderDocument` |
 | `plan.recorded` | `getPlan` when it is on the screen |
@@ -384,6 +384,6 @@ Two things hold after every event, besides what the table says:
 | `release.signed` | `getRelease`, `getDocument` |
 | `bundle.exported` | `getDocument`, `getRelease` when open |
 | `queue.item_created` | `listQueue`. The items of an audit may come before it ends, and right after `audit.completed` |
-| `human.decided` ® | `listQueue`, `getClaim` when open |
+| `human.decided` ® | `listQueue`, `getClaim` when open; for `choose_models` `getSettings` and `getProject` |
 | `ledger.lock_recovered` | tell the human once |
 | `ledger.recovered` | tell the human once; with `lost` or `unprovenEnd`, say what it means |

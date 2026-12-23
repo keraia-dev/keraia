@@ -23,6 +23,10 @@ export const RoleBinding = Type.Union([
 ]);
 export type RoleBinding = Static<typeof RoleBinding>;
 
+/** Kinds of text a role sends to its model. EVENTS.md says what each one covers. */
+export const SentText = OneOf("conversation", "draft", "source_texts", "work_files", "plan_question", "sentences");
+export type SentText = Static<typeof SentText>;
+
 /** `input` counts what was neither read from nor written to a cache; `output` includes reasoning. */
 export const Usage = Strict({ input: Count, output: Count, cacheRead: Count, cacheWrite: Count });
 export type Usage = Static<typeof Usage>;
@@ -103,6 +107,13 @@ const HumanDecided = Type.Union([
   Strict({ decision: Type.Literal("sign_plan"), ...replacing, plan: Ulid }),
   Strict({ decision: Type.Literal("acknowledge"), ...replacing, release: Ulid, obligation: Obligation, reason: Text }),
   Strict({ decision: Type.Literal("consent_online"), ...replacing, files: Count, services: Type.Array(RegistryName, { minItems: 1 }) }),
+  /** The choice of models, and the consent to send exactly this. `config` is the `config.recorded` in force from here on. An address is private, so one that a person typed is `service: null`. */
+  Strict({
+    decision: Type.Literal("choose_models"), ...replacing, config: Sha256, roles: Type.Array(Role, { uniqueItems: true }),
+    destinations: Type.Array(Strict({
+      entry: Text, service: Type.Union([Text, Type.Null()]), roles: Type.Array(Role, { minItems: 1, uniqueItems: true }), sends: Type.Array(SentText, { minItems: 1, uniqueItems: true }),
+    })),
+  }),
 ]);
 
 /** What a session recorded before it ended. The ledger fills this in and checks it on load. */

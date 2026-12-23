@@ -113,7 +113,7 @@ export const fragmentFacts = {
   start: Count,
   end: Count,
   exactHash: Sha256,
-  /** Number tokens after canonicalisation, each with the canonical unit next to it. */
+  /** Number tokens after canonicalisation, each with the canonical unit next to it; then, without a unit, rows of numbers that a reader takes for one: "1 900". */
   numbers: Type.Array(Type.Tuple([Text, Type.Union([Text, Type.Null()])])),
   page: Type.Optional(Version),
   section: Type.Optional(Strict({ label: Type.String(), kind: SectionKind })),

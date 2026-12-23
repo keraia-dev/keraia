@@ -1,0 +1,224 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "keraia/entity/DamageCorpus@1",
+  "$comment": "SPDX-License-Identifier: CC-BY-4.0. Generated from packages/schema; do not edit.",
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "format",
+    "cases"
+  ],
+  "properties": {
+    "format": {
+      "const": "keraia/damage@1",
+      "type": "string"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "profiles",
+          "change",
+          "sealed",
+          "expect"
+        ],
+        "properties": {
+          "id": {
+            "pattern": "^[A-Z]+-\\d{2}$",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "profiles": {
+            "minItems": 1,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "const": "draft",
+                  "type": "string"
+                },
+                {
+                  "const": "release",
+                  "type": "string"
+                },
+                {
+                  "const": "check-bib",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "change": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sealed": {
+            "anyOf": [
+              {
+                "const": "nothing",
+                "type": "string"
+              },
+              {
+                "const": "manifests",
+                "type": "string"
+              },
+              {
+                "const": "files",
+                "type": "string"
+              },
+              {
+                "const": "chain",
+                "type": "string"
+              },
+              {
+                "const": "history",
+                "type": "string"
+              }
+            ]
+          },
+          "expect": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "exit"
+            ],
+            "properties": {
+              "exit": {
+                "anyOf": [
+                  {
+                    "const": 0,
+                    "type": "number"
+                  },
+                  {
+                    "const": 1,
+                    "type": "number"
+                  },
+                  {
+                    "const": 2,
+                    "type": "number"
+                  },
+                  {
+                    "const": 3,
+                    "type": "number"
+                  }
+                ]
+              },
+              "step": {
+                "anyOf": [
+                  {
+                    "const": "container",
+                    "type": "string"
+                  },
+                  {
+                    "const": "manifest",
+                    "type": "string"
+                  },
+                  {
+                    "const": "chain",
+                    "type": "string"
+                  },
+                  {
+                    "const": "redaction",
+                    "type": "string"
+                  },
+                  {
+                    "const": "completeness",
+                    "type": "string"
+                  },
+                  {
+                    "const": "blobs",
+                    "type": "string"
+                  },
+                  {
+                    "const": "derived",
+                    "type": "string"
+                  },
+                  {
+                    "const": "registries",
+                    "type": "string"
+                  },
+                  {
+                    "const": "claims",
+                    "type": "string"
+                  },
+                  {
+                    "const": "labels",
+                    "type": "string"
+                  },
+                  {
+                    "const": "document",
+                    "type": "string"
+                  },
+                  {
+                    "const": "release",
+                    "type": "string"
+                  },
+                  {
+                    "const": "statistics",
+                    "type": "string"
+                  },
+                  {
+                    "const": "report",
+                    "type": "string"
+                  },
+                  {
+                    "const": "input",
+                    "type": "string"
+                  },
+                  {
+                    "const": "online",
+                    "type": "string"
+                  }
+                ]
+              },
+              "code": {
+                "minLength": 1,
+                "type": "string"
+              }
+            }
+          },
+          "noticedBy": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "const": "earlier_digest",
+                  "type": "string"
+                },
+                {
+                  "const": "input",
+                  "type": "string"
+                },
+                {
+                  "const": "online",
+                  "type": "string"
+                },
+                {
+                  "const": "sources",
+                  "type": "string"
+                },
+                {
+                  "const": "a_person",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "why": {
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

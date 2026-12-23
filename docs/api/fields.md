@@ -31,6 +31,33 @@ getCommand  GET /v1/commands/{key}
   errors: overloaded
 ```
 
+### Settings
+
+```text
+getSettings  GET /v1/settings
+  200: Settings
+  errors: overloaded
+
+listServices  GET /v1/settings/services
+  200: ServiceList
+  errors: overloaded
+
+askService  POST /v1/settings/services/{service}/ask
+  body: EmptyRequest
+  200: ServiceAsked
+  errors: not_found, blob_missing, too_many_jobs, blob_corrupt, overloaded, read_only
+
+previewSettings  POST /v1/settings/preview
+  body: SettingsRequest
+  200: SettingsPreview
+  errors: content_changed, too_many_jobs, blob_corrupt, overloaded, read_only
+
+applySettings  POST /v1/settings/apply  (approval)
+  body: SettingsApproval
+  200: SettingsApplied
+  errors: content_changed, consent_changed, too_many_jobs, blob_corrupt, overloaded, read_only
+```
+
 ### Events
 
 ```text
@@ -443,6 +470,8 @@ Capabilities
   limits: {requestBodyBytes: Count, inputTextBytes: Count, bibliographyBytes: Count, pageSize: Count, pageSizeMax: Count, decisionsPerRequest: Count, streams: Count, jobsRunning: Count, jobsQueued: Count, sessionsRunning: Count, pendingInputs: Count, frameBytes: Count, heartbeatMs: Count}
   text: {replaced: string[], statusGlyphs: string[], statusWords: string[]}
 
+CatalogueLink = string
+
 CaughtUpFrame = {event: "caught_up", data: {head: Cursor}}
 
 CheckCode = "D-HANDLE" | "D-READ-ORDER" | "D-ANCHOR" | "D-QUOTE-LEN" | "D-EVIDENCE-SECTION" | "D-NUM" | "D-LINT-CITE" | "D-LINT-QUOTE" | "D-GLYPH" | "D-KIND" | "D-MOVE" | "D-ID" | "D-SNAPSHOT-ID" | "D-RETRACT" | "D-WEB-ID" | "D-ORIGIN" | "D-SANDBOX" | "D-BUILD" | "D-PREMISES" | "D-ACCESS" | "D-VERSION" | "D-SECONDARY" | "D-SECTION" | "D-NUM-AUTHORIAL" | "D-NUM-RUN" | "M-SUPPORT-CHECK" | "M-SUPPORT-AUDIT" | "H-SIGN-RELEASE"
@@ -557,6 +586,8 @@ Count = integer
 
 Cursor = string
 
+Day = string
+
 DecimalString = string
 
 DecisionRequest = {decisions: (Approval | Refusal | Override | Acknowledgement)[]}
@@ -582,6 +613,18 @@ DecisionView
 DeltaFrame
   event: "delta"
   data: {session: Ulid, call: Ulid, attempt: Version, offset: Count, text: DisplayText, channel: "work", verified: false}
+
+Destination
+  service?: string
+  name: string
+  connection: ModelConnection
+  host?: string
+  keyVariable?: string
+  roles: Role[]
+  sends: SentText[]
+  isNew: boolean
+  passesOn: boolean
+  terms: ServiceTerms[]
 
 DisplayText = string
 
@@ -726,6 +769,14 @@ ImportReport
 
 ImportRequest = {from: "folder" | "zotero", path?: ProjectPath, consent?: Sha256}
 
+Independence
+  generator: string
+  auditor: string
+  relation: "different" | "same" | "unknown"
+  policy: "allow_marked" | "forbid"
+  documents?: Slug[]
+  message: string
+
 InputAccepted = CommandResult & {input: Ulid, blockedBy: "escalation" | "query" | null}
 
 IntegrityState
@@ -763,6 +814,8 @@ JobResult
   verification?: Verification
   bibliography?: BibliographyReport
   import?: ImportReport
+
+KeyVariable = string
 
 LabelBy = "D" | "M" | "H"
 
@@ -964,6 +1017,41 @@ LedgerPage
 
 LiveText = {call: Ulid, attempt: Version, length: Count, content: WorkText}
 
+ModelAddress = string
+
+ModelConnection = "agent" | "api_key" | "local"
+
+ModelEntry
+  entry: string
+  service?: string
+  name?: string
+  connection: ModelConnection
+  provider: string
+  model: string
+  family: string
+  endpoint: "local" | "remote"
+  host?: string
+  keyVariable?: string
+  state: ServiceState
+  pays: Payment
+  price: ModelPrice
+  usedBy: Role[]
+
+ModelFit
+  fit: "yes" | "weak" | "no"
+  reason?: "no_tools" | "no_structured_output" | "small_context" | "terms_forbid" | "unknown_model"
+
+ModelName = string
+
+ModelPrice = null | {input: DecimalString, output: DecimalString, currency: "USD", source: CatalogueLink, date: Day}
+
+ModelSetup
+  needed: boolean
+  roles: {generator: RoleSetting, extractor: RoleSetting, checker: RoleSetting, auditor: RoleSetting}
+  entries: ModelEntry[]
+  independence?: Independence
+  problems: SettingsProblem[]
+
 NewInput = {text: string, mode: "queue" | "steer"}
 
 NewSession
@@ -1011,6 +1099,8 @@ PageToken = string
 PauseItem = {kind: "pause", seq: Count, at: Timestamp, reason: PauseReason}
 
 PauseReason = "refusal" | "escalation" | "plan_confirmation" | "query_confirmation" | "step_limit" | "provider_error" | "restart" | "user" | "context_too_small" | "output_truncated"
+
+Payment = "per_token" | "plan" | "nothing" | "unknown"
 
 PendingInput = {input: Ulid, mode: "queue" | "steer", receivedAt: Timestamp, text: DisplayText, received?: Received}
 
@@ -1060,6 +1150,7 @@ Project
   name: string
   language: string
   cursor: Cursor
+  lastUsed?: {document: Slug, session: Ulid}
   roles: Roles
   tools: string[]
   webSearch: "none" | "searxng" | "brave"
@@ -1118,6 +1209,7 @@ Release =
   ReleaseSummary
   &
     document: Slug
+    title?: DisplayText
     cursor: Cursor
     basis?: Sha256
     staleReason?: "document_changed" | "branch_changed" | "decision_changed" | "check_changed" | "auditor_changed" | "policy_changed" | "glossary_changed" | "program_changed" | "too_old"
@@ -1172,7 +1264,8 @@ Render
   branch: Ulid
   documentHash: Sha256
   cursor: Cursor
-  sections: {section: Slug, heading: RenderedClaim, omitted: (ClaimState & {paragraph: Count})[], paragraphs: {claims: RenderedClaim[]}[]}[]
+  omittedTotal?: Count
+  sections: {section: Slug, heading: RenderedClaim, omitted: (ClaimState & {paragraph: Count, before?: Count})[], paragraphs: {claims: RenderedClaim[]}[]}[]
 
 RenderSegment
   style: "model_text" | "query" | "quote" | "value" | "cite" | "absence" | "kernel_mark" | "status"
@@ -1199,6 +1292,31 @@ RoleBinding =
     weights: Sha256
   | NoBinding
     method: "none"
+
+RoleChoice =
+  NoModel
+    use: "none"
+  | MinicheckChoice
+    use: "minicheck"
+  | EntryChoice
+    use: "entry"
+    entry: string
+  | ServiceChoice
+    use: "service"
+    service: string
+    model: ModelName
+    address?: ModelAddress
+    keyVariable?: KeyVariable
+  | AddressChoice
+    use: "address"
+    address: ModelAddress
+    provider: "anthropic" | "openai-chat"
+    model: ModelName
+    keyVariable?: KeyVariable
+
+RoleChoices = {generator?: RoleChoice, extractor?: RoleChoice, checker?: RoleChoice, auditor?: RoleChoice}
+
+RoleSetting = {state: "set" | "disabled" | "never_set", entry?: string, binding?: RoleBinding}
 
 RoleUsage
   role: Role
@@ -1238,12 +1356,34 @@ SearchSummary
   web: boolean
   opened: Count
 
+SentText = "conversation" | "draft" | "source_texts" | "work_files" | "plan_question" | "sentences"
+
 ServerStatus
   state: "starting" | "ready" | "read_only" | "stopping"
   reason?: "write_failed" | "storage_full" | "ledger_corrupt" | "ledger_replaced" | "lock_lost" | "project_moved" | "project_gone"
   progress?: {done: Count, total: Count}
   warnings: {code: "sandbox_unavailable" | "durability_os" | "folder_not_private" | "synced_folder" | "restart_needed" | "disk_low" | "server_busy" | "index_rebuilding" | "worker_unavailable" | "provider_unreachable", message: string}[]
   upstreams: {name: string, kind: "provider" | "registry" | "web_search", state: "throttled" | "unreachable" | "offline", until?: Timestamp}[]
+
+Service
+  service: string
+  name: string
+  connection: ModelConnection
+  host?: string
+  state: ServiceState
+  askedAt?: Timestamp
+  setUp: SetUp
+  pays: Payment
+  passesOn: boolean
+  address: "fixed" | "optional" | "required"
+  checked: {how: "live" | "recorded" | "documentation", date: Day, sources: CatalogueLink[]}
+  terms: ServiceTerms[]
+  modelsFrom: "catalogue" | "service"
+  models: ServiceModel[]
+
+ServiceAsked = CommandResult & {service: Service}
+
+ServiceList = {services: Service[], suggestions: {role: Role, service: string, model: string, message: string}[]}
 
 ServiceMessage
   kind: "service_message"
@@ -1252,6 +1392,29 @@ ServiceMessage
   input: Ulid
   origin: "gate" | "checker_result" | "plan_confirmed" | "escalation_answer" | "revision_request" | "web_candidates" | "workspace_changed"
   text: DisplayText
+
+ServiceModel
+  model: string
+  name: string
+  family: string
+  known: boolean
+  runsOn?: "this_computer" | "elsewhere" | "unknown"
+  contextWindow?: Count
+  maxOutput?: Count
+  tools: boolean
+  structuredOutput: "schema" | "tool" | "prompt" | "none"
+  price: ModelPrice
+  fits: {generator: ModelFit, extractor: ModelFit, checker: ModelFit, auditor: ModelFit}
+
+ServiceState = "ready" | "not_checked" | "key_missing" | "key_refused" | "no_credit" | "address_missing" | "not_installed" | "does_not_run" | "unsupported_version" | "signed_out" | "not_running" | "no_answer" | "unreachable"
+
+ServiceTerms
+  plan: "free" | "paid" | "any"
+  training: "yes" | "no" | "opt_out" | "opt_in" | "unknown"
+  humanReview: "yes" | "no" | "unknown"
+  note: string
+  source: CatalogueLink
+  date: Day
 
 Session =
   SessionSummary
@@ -1301,6 +1464,40 @@ SessionSummary
   startedAt: Timestamp
   endedAt?: Timestamp
   continues?: Ulid
+
+SetUp = {keyVariable?: string, page?: CatalogueLink, command?: string}
+
+Settings = {cursor: Cursor, revision?: Sha256, file: SettingsFile, setup: ModelSetup}
+
+SettingsApplied = CommandResult & {settings: Settings}
+
+SettingsApproval = {revision: Sha256, roles?: RoleChoices, consent: Sha256}
+
+SettingsFile
+  state: "in_force" | "edited" | "invalid" | "unreadable"
+  edited: string[]
+  needsRestart: string[]
+  fields?: {path: string, problem: string}[]
+
+SettingsPreview =
+  CommandResult
+  &
+    revision: Sha256
+    consent?: Sha256
+    changes: {name: string, value?: DisplayText, was?: DisplayText, by: "choice" | "file"}[]
+    setup: ModelSetup
+    destinations: Destination[]
+    sessions: {session: Ulid, document: Slug, roles: Role[]}[]
+
+SettingsProblem
+  role?: Role
+  entry?: string
+  code: "key_missing" | "key_refused" | "no_credit" | "address_missing" | "not_installed" | "does_not_run" | "unsupported_version" | "signed_out" | "not_running" | "no_answer" | "unreachable" | "unknown_model" | "no_tools" | "no_structured_output" | "small_context" | "terms_forbid" | "unencrypted" | "minicheck_missing" | "file_not_editable"
+  blocks: boolean
+  message: string
+  setUp?: SetUp
+
+SettingsRequest = {revision: Sha256, roles?: RoleChoices}
 
 SettledBy
   event: Ulid

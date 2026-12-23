@@ -38,7 +38,7 @@ The reader of your screens is one researcher at one keyboard. The product makes 
 6. `getCapabilities`. Hide every feature whose operation is not in `operations`.
 7. `getProject`. Draw the frame of the screen. Show `policy.filledIn` once (the kernel uses its own values for these keys), and `policy.refused` until it is gone.
 8. `streamEvents` with the cursor of the project.
-9. Open the document and session that were used last, or the empty session screen.
+9. `getSettings`. If `setup.needed`, open the screen of section 5.9. Otherwise open the document and session of `lastUsed` in `getProject`. If it is absent, nobody has done anything here yet: open the empty session screen. An empty project alone does not mean that setup is needed.
 
 Send `X-Keraia-Client: <name>/<version>` with every request, and `Idempotency-Key` and `X-Keraia-Seen` with every command. `X-Keraia-Seen` is the cursor of the last event you have applied, or of your newest snapshot before the first event.
 
@@ -53,8 +53,8 @@ Send `X-Keraia-Client: <name>/<version>` with every request, and `Idempotency-Ke
 ```text
 This folder came from somewhere else. It wants to:
 
-  providers.main.base_url      https://models.example.net/v1    gets your texts and the key below
-  providers.main.api_key_env   MAIN_API_KEY                     the variable the key is read from
+  models.main.base_url         https://models.example.net/v1    gets your texts and the key below
+  models.main.api_key_env      MAIN_API_KEY                     the variable the key is read from
   sources.library              /Users/researcher/papers         folder that is read; allowed so far: library/
 
 Allows exactly these settings for this folder, on this machine.
@@ -99,7 +99,7 @@ Go from `offline` to `relaunching` when connecting fails with "refused" or "no s
 
 **`bye`** makes a difference. After `restarting` reconnect as usual, without the launcher: somebody else is starting the server. If none has answered after 30 seconds, say "the server said it would restart, but it does not answer" and offer the launcher with a key. After `stopping` a person has stopped the server: say so, and start it again only after a key press. Only an end without `bye` lets you run the launcher by yourself.
 
-**Restart.** Offer `keraia serve --detach --restart` in `read-only`, for the warning `restart_needed`, and for `not_configured` when the person has just changed the setting. Say that running work is interrupted.
+**Restart.** Offer `keraia serve --detach --restart` in `read-only`, for the warning `restart_needed`, for `file.needsRestart` of `getSettings`, and when the person has just set a variable that the server does not have. A choice of models needs none (section 5.9). Say that running work is interrupted.
 
 After every return to `live`: if `hello.instance` changed, drop live text, jobs and `status`, and repeat steps 6 and 7 of section 2. If `hello.projection` changed, drop every projection you hold as well. If `hello.project` changed, it is another ledger: do what README 6.2 says for `history_diverged`.
 
@@ -115,7 +115,7 @@ After every return to `live`: if `hello.instance` changed, drop live text, jobs 
 | `paused` | `query_confirmation`, `awaiting.kind: "query"` | "Send this query to <provider>?" |
 | `paused` | `user`, `restart`, `provider_error`, `step_limit` | Reason, "continue" (`resumeSession`) or a new message |
 | `paused` | `refusal` | The provider refused. A new message |
-| `paused` | `context_too_small` | "This conversation no longer fits into the model." A new session with `continues`. For another model: change keraia.toml, restart the server, then the new session |
+| `paused` | `context_too_small` | "This conversation no longer fits into the model." A new session with `continues`. For another model: choose it first (section 5.9), then the new session |
 | `paused` | `output_truncated` | "The answers of the model were cut off several times." A new message that asks for less at once |
 | `ended` | | Read only. "Continue in a new session" (`createSession` with `continues`) |
 
@@ -145,13 +145,13 @@ README 4.2 has the table for every code. Three things matter on the screen:
 **Every command needs two keys**: one that names it, and `Enter`. In between, one line says in words what will happen, to what, and what it costs or changes for good. `Esc` takes it back. The ledger forgets nothing, and a slip of the finger in it stays for ever.
 
 ```text
-r  send back to the agent: c:4xnrr v1, with your comment. The agent starts working now (paid).   Enter  Esc
+r  send back to the agent: c:4xnrr v1. The agent starts working now (paid). It does not see your comment.   Enter  Esc
 ```
 
 - Mark as paid what starts calls to a model: `confirmPlan`, `resumeSession`, `startAudit`, `startRelease`, `request_revision`, and `editClaim`, whose new text is checked again.
-- Mark as permanent: every decision, `signRelease`, `selectBranch`, and `importLibrary` with consent, because what was sent to a registry cannot be called back.
+- Mark as permanent: every decision, `signRelease`, `selectBranch`, and `importLibrary` with consent, because what was sent to a registry cannot be called back. Text that went to a model cannot be called back either: `applySettings` says who gets it from now on.
 - Where the person types a text and ends it with `Enter`, such as a message, an answer or a reason, that `Enter` is the second key.
-- **Without a second key:** stopping (`abortTurn`, `cancelJob`). To stop must be easy.
+- **Without a second key:** stopping (`abortTurn`, `cancelJob`), because to stop must be easy, and `previewSettings`, because it has no effect.
 - One `Enter` for several objects exists in two places only: for refusals that were marked together (section 6.5), and for sentences without a source (section 6.7).
 - The second key counts only when it was pressed after the line was drawn. A key that is held down repeats itself, and it must not confirm anything: ignore repetitions of the first key, and throw away what was typed before the line appeared.
 
@@ -296,7 +296,7 @@ The numbers are those of the design specification, section 10.4. Keys are sugges
 - Draw `quote` as the words of the source. Draw `anchor` as text of the model: it is what the model claimed to find.
 - If the passage cannot be loaded (`blob_missing`, `blob_corrupt`), show the error in its place and do not offer an approval.
 - An unknown or missing part of the vector is written out: "not checked". The vector shows the result that counts. When `others` is there, add "2 more verdicts" and show them on demand from `versions` in `getClaim`, with the one marked that `counts`.
-- **What is not in the text.** Rejected claims are left out, and nobody notices a sentence that is not there. `omitted` of each section has them with their place. Draw a line there: `── 1 claim is not in the text: rejected [M] ── v to read it`. Above the document stands the sum: "2 claims are not in the text". Opening the line leads to the tab "removed claims".
+- **What is not in the text.** Rejected claims are left out, and nobody notices a sentence that is not there. `omitted` of each section has them with their place: `paragraph` is the index of the paragraph, `before` the number of its sentences in front of the gap. Without `before` the line goes to the end of the paragraph. A paragraph can be empty because nothing of it is left. Draw a line there: `── 1 claim is not in the text: rejected [M] ── v to read it`. Above the document stands the sum, `omittedTotal`: "2 claims are not in the text". It is the number of all these lines, also when only one section is loaded. `labels.rejected` is another number: it does not count what the person took out. Opening the line leads to the tab "removed claims".
 - `output.state: "stale"` says that the files in `out/` no longer match the document; `outdated` names the claims whose label has changed. Offer `startBuild`.
 - `output.profile: "release"` says that `out/` has the signed files. `startBuild` would put a draft in their place. Do not offer it while `output.state` is `current` or a `release_finish` job runs; if the person asks for it, say first what it replaces. The signed files are also in the bundle.
 - `output.state: "modified"` needs a warning: somebody changed files in `out/`, and their text is bound to nothing. `startBuild` then answers `output_modified`; replace them only after a clear yes. The edited files are moved aside, not deleted.
@@ -324,7 +324,8 @@ Section 6 describes it. Operations: `listQueue`, `getClaim`, `getFragment`, `rec
 - `integrity.state: "clean"` is "no notice found, checked on <date> in <registries>". `unknown` is "not checked". Never print "not retracted".
 - In a search, a registry without `count` did not answer. Write "no answer", never "0".
 - **Identity of an imported file.** When D-ID is not `pass` and the person knows what the file is, offer `override` for the claims that cite it, with a reason (section 6.3). For a source nobody cites yet there is nothing to decide.
-- **Import.** The first run sends nothing. Show `outbound.items` completely, with service and value, and ask. Only then repeat with `consent`.
+- **Import.** The first run sends nothing. Show `outbound.items` completely, with service and value, and ask. Only then repeat with `consent`. After `consent_changed` import once more without `consent`, show the new list and ask again. A run with consent can end with items, too: a registry did not answer. Show them as still open.
+- **After the import** open the sources from `sources` in its result with `getSource`. The list of one document has only what the document cites.
 - **Files that were not taken.** `importLibrary` lists them with a reason. `agent_file` is final. `origin_unknown` means that the file appeared while a command of the agent ran: ask the person to copy it again while the agent stands still, and import again.
 - **No text.** `failure` at a snapshot says why nothing could be extracted. Offer the import of a better copy.
 - Files are never opened by a viewer automatically.
@@ -340,7 +341,7 @@ Section 6 describes it. Operations: `listQueue`, `getClaim`, `getFragment`, `rec
 
 **Obligations.** Number first, then one line each. `resolve` says what to offer: `decide` opens the claim in the queue, `acknowledge` asks for a reason (`recordDecisions` with `acknowledge`), `rerun` offers the gate, `configure` explains that this document cannot be released in the present setup. `unsigned_authorial` can be there forty times: draw one line with the number, and lead to the screen of section 6.7. With `session` it names the session that is the cause.
 
-**Statement.** All eleven parts of README 6.7, completely, before the field for the signature. The order is that of the risk: what was signed against the auditor, accepted unverified, overridden and acknowledged comes first, each with its reason; then what was left out or taken out, web sources, glossary terms, authorial claims, what else was signed, and the signed plan. Draw the sentences of `authorial` once, although `signed` has them again. The title of the document stands above everything. An empty list is shown as "none". For `signedAgainstAuditor` show the claim, the verdict in `auditor` and the reason together: "The auditor says: only partially supported (scope). You signed: …". For `acknowledged` show the facts of the obligation, such as "the auditor caught 7 of 10 planted errors".
+**Statement.** All eleven parts of README 6.7, completely, before the field for the signature. The order is that of the risk: what was signed against the auditor, accepted unverified, overridden and acknowledged comes first, each with its reason; then what was left out or taken out, web sources, glossary terms, authorial claims, what else was signed, and the signed plan. Draw the sentences of `authorial` once, although `signed` has them again. The `title` of the release stands above everything: that is the one the files print and the signature covers. An empty list is shown as "none". For `signedAgainstAuditor` show the claim, the verdict in `auditor` and the reason together: "The auditor says: only partially supported (scope). You signed: …". For `acknowledged` show the facts of the obligation, such as "the auditor caught 7 of 10 planted errors".
 
 **Report.** Probes caught of total, with the interval and the words "sensitivity to synthetic distortions, not an error rate". The gap between checker and auditor. The bound from the sample, or "nothing reviewed yet". The families of both models.
 
@@ -378,6 +379,76 @@ Not a screen of the specification, but the shortest way to something useful: `ch
 ### 5.8. Ledger inspector
 
 Optional, for debugging: `listLedgerEvents` shows events as recorded.
+
+### 5.9. Models
+
+First run and Settings are one screen (README 6.8). Open it by itself after the start if `getSettings` has `setup.needed`; the person can leave it at any time, and everything that needs no model works. Do not remember that it was skipped: ask again at the next start, and offer "work without a writing model" (`{"use": "none"}` for the generator), which ends the question for good.
+
+```text
+ Models                                                              keraia.toml is in use
+
+   writes      Claude Agent     claude-opus-5-6       plan          not checked yet
+   reads       not set                                              sources are read without cards
+   checks      off                                                  switched off by you
+ ▸ audits      Google           gemini-helium         1.50 / 7.50   GEMINI_API_KEY is set
+               other family than the writer: independent
+
+ Enter  change      a  ask Google for its models      p  review and apply      Esc  back
+```
+
+**What is set.** One line per role from `setup.roles` and the `entry` it names. `never_set` is "not set", `disabled` is "off": two words, because the first is a question and the second an answer. `connection` tells the three ways apart: agent, API key, local. Show `setup.independence.message` under the auditor, for `same` and `unknown` as a permanent warning, and name its `documents`. Show every entry of `setup.problems` at its role, with `setUp`: the name of the variable, the page, the command. Print the command; do not run it.
+
+**What there is.** `listServices` when the screen opens and when the person asks for it again; it can take 2 seconds, so draw the present choice first. Group by `connection`. With several hundred models a list needs a filter field. For the role that is being chosen show `fits`: `no` is grey and says why, `weak` can be chosen and says why. Behind each service stand `state` in words, `pays`, `price` and `checked.how`: "tried live", "tested against recorded answers", "from the documentation only". `suggestions` appear as advice next to the role, never as a choice already made.
+
+| `state` | Words |
+|---|---|
+| `ready` | "ready"; with a key: "<variable> is set", because only a request shows that it is accepted |
+| `not_checked` | "installed, not asked yet" and the key that asks |
+| `key_missing` | "<variable> is not set for the server. Set it in your shell, then restart the server from there" |
+| `key_refused`, `no_credit` | "the provider refuses this key", "no credit left with the provider" |
+| `address_missing` | "needs your address" |
+| `not_installed`, `does_not_run`, `unsupported_version` | "not installed", "installed, but does not start", "this version is not supported", with `setUp.page` |
+| `signed_out` | "nobody is signed in. Run: <`setUp.command`>" |
+| `not_running` | "not running on this computer" |
+| `no_answer`, `unreachable` | "does not answer", "cannot be reached" |
+
+**Asking one service** (`askService`) needs the two keys of section 3.4, because it uses what belongs to the person: "asks Google for its models, with the key in GEMINI_API_KEY". For an agent: "starts Claude Agent on this computer to see whether you are signed in". Never send it because a line was selected.
+
+**Choosing changes nothing.** Keep the choices in memory: `Enter` keeps them, `Esc` drops those of this visit. Send only the roles the person has touched. Fields for a model, an address and the *name* of a variable are free text; say at the field for the name that a key does not belong there. If the server refuses a value with `invalid_request`, empty the field: it may be a key, and it must not stay on the screen or in the history of the input line.
+
+**Review.** `previewSettings` has no effect and needs one key. Show its answer in full, in this order:
+
+```text
+ Text will leave this computer
+
+   NEW  Claude Agent    from the writer: conversation, draft, texts of sources, files in work/
+                        Goes through Claude Agent on this computer. Its own settings decide where.
+   NEW  Google          from the auditor: single sentences with the passages they cite
+                        generativelanguage.googleapis.com, with the key in GEMINI_API_KEY
+                        free plan: used for training, people may read it      (read 2026-12-23)
+                        paid plan: no statement found
+
+ The auditor (google/gemini) is of another family than the generator (anthropic/claude).
+ 1 session goes on with its present models: retrieval-grounding
+
+ keraia.toml
+   + models.google.service = "google"
+   + models.google.provider = "openai-chat"
+   …
+   ~ roles.auditor = "google"                                          was "none"
+
+ y  apply, and allow this to be sent        Esc  back to the choice
+```
+
+- Destinations first, those with `isNew` before the others, each with `terms`, source and date. `unknown` is "no statement found", never "no". `passesOn` is "passes your text on to other providers".
+- Lines with `by: "file"` are marked "edited by hand, comes into force as well".
+- The key that applies is not `Enter`, and it works only when the end of the list has been on the screen. Then comes the second key of section 3.4: "sends text to Google and Anthropic's client from the next session on". It is an approval: after a lost answer ask `getCommand`, never send it again by yourself.
+- Without `consent` there is no such key. Show the problems with `blocks`.
+- `content_changed`: "keraia.toml was changed meanwhile". Read `getSettings`, keep the choices, make a new preview, mark what is different. `consent_changed`: the same without reading the file.
+
+**After applying** draw the `settings` of the answer. If `sessions` had an entry, offer "go on in a new session" (`createSession` with `continues`): the live one keeps its models, and audits of its document keep their auditor. No restart is needed, except for a variable that was missing.
+
+**Edited by hand.** For `file.state` `edited` say "keraia.toml has changes that are not in use" and offer the review without any choice. Name `needsRestart` with the offer to restart. `invalid` and `unreadable`: show `file.fields`; the models of before stay in use. No event tells of an edit, so read `getSettings` when the screen opens and before every review. After `human.decided` with `choose_models` or `config.recorded` another client has changed the choice: read it again.
 
 ## 6. Reviewing with the keyboard
 
@@ -564,6 +635,11 @@ The client is finished when all of these can be shown, with the mock or a real s
 - [ ] No action exists that decides about claims without showing them.
 - [ ] The word "yes" typed with an open plan sends a message and confirms nothing.
 - [ ] The import shows the whole outbound list before it asks for consent.
+- [ ] Models cannot be applied before every destination and every line has been on the screen. With `edit` typed into the mock between review and key nothing is applied, and the new review marks the line somebody has added.
+- [ ] Opening the models screen, choosing and going back send no `askService`, no `previewSettings` and no `applySettings`.
+- [ ] A key pasted into the field for a model or a variable is gone from the screen after the refusal, and in no log of the client.
+- [ ] "Not set" and "off" are two different words, and an auditor of the same or an unknown family has a warning that stays.
+- [ ] `--first-run` of the mock: skipping works, the next start asks again, and "work without a writing model" ends it.
 - [ ] For a sample, neither the list nor the open item shows what the auditor said.
 - [ ] No screen offers to copy auditor or probe data into a message.
 

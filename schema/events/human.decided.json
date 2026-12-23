@@ -1750,6 +1750,142 @@
               }
             }
           }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "decision",
+            "config",
+            "roles",
+            "destinations"
+          ],
+          "properties": {
+            "decision": {
+              "const": "choose_models",
+              "type": "string"
+            },
+            "replaces": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "config": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "roles": {
+              "uniqueItems": true,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "const": "generator",
+                    "type": "string"
+                  },
+                  {
+                    "const": "extractor",
+                    "type": "string"
+                  },
+                  {
+                    "const": "checker",
+                    "type": "string"
+                  },
+                  {
+                    "const": "auditor",
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "destinations": {
+              "type": "array",
+              "items": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "entry",
+                  "service",
+                  "roles",
+                  "sends"
+                ],
+                "properties": {
+                  "entry": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "service": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "roles": {
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "const": "generator",
+                          "type": "string"
+                        },
+                        {
+                          "const": "extractor",
+                          "type": "string"
+                        },
+                        {
+                          "const": "checker",
+                          "type": "string"
+                        },
+                        {
+                          "const": "auditor",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "sends": {
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "const": "conversation",
+                          "type": "string"
+                        },
+                        {
+                          "const": "draft",
+                          "type": "string"
+                        },
+                        {
+                          "const": "source_texts",
+                          "type": "string"
+                        },
+                        {
+                          "const": "work_files",
+                          "type": "string"
+                        },
+                        {
+                          "const": "plan_question",
+                          "type": "string"
+                        },
+                        {
+                          "const": "sentences",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       ]
     }
