@@ -55,16 +55,10 @@ jobs:
           path: dist
       - name: As the system comes, without a sandbox
         run: bun tools/release/smoke.ts dist/*.tar.gz --offline
-      - name: Install bubblewrap and allow it user namespaces, as the README says
+      - name: Install bubblewrap and allow it user namespaces, as install.sh says
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends bubblewrap
-          sudo tee /etc/apparmor.d/bwrap <<'PROFILE'
-          abi <abi/4.0>,
-          include <tunables/global>
-          profile bwrap /usr/bin/bwrap flags=(unconfined) {
-            userns,
-          }
-          PROFILE
+          printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' 'profile bwrap /usr/bin/bwrap flags=(unconfined) {' '  userns,' '}' | sudo tee /etc/apparmor.d/bwrap
           sudo apparmor_parser -r /etc/apparmor.d/bwrap
       - name: With the sandbox
         run: bun tools/release/smoke.ts dist/*.tar.gz --sandbox

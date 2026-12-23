@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, request } from "node:http";
 import type { AddressInfo } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
@@ -28,7 +28,8 @@ const place = realpathSync(mkdtempSync("/tmp/krs-"));
 const [home, tools, project] = [join(place, "home"), join(place, "tools"), join(place, "review")];
 for (const folder of [home, tools, project]) mkdirSync(folder);
 for (const tool of ["bun", "uv"]) symlinkSync(realpathSync(Bun.which(tool)!), join(tools, tool));
-const app = join(place, `keraia-${VERSION}`);
+/** Where it is unpacked, and where the person moves it afterwards. */
+const [unpacked, app] = [join(place, `keraia-${VERSION}`), join(place, "keraia")];
 const BIN = join(app, "packages/cli/bin");
 const [KERAIA, KERNEL] = [join(BIN, "keraia"), join(BIN, "keraia-kernel")];
 const env = { HOME: home, PATH: `${BIN}:${tools}:/usr/bin:/bin:/usr/sbin:/sbin`, LANG: "C.UTF-8", TERM: "xterm-256color" };
@@ -185,18 +186,21 @@ try {
   });
   await check("the archive unpacks into one folder, without tests", async () => {
     await expect(0, ["tar", "-xzf", ARCHIVE], place);
-    const files = readdirSync(app, { recursive: true, encoding: "utf8" });
+    const files = readdirSync(unpacked, { recursive: true, encoding: "utf8" });
     assert.deepEqual(files.filter((path) => /(^|\/)(tests?|eval|formal|node_modules|\.git)(\/|$)/.test(path)), []);
     for (const file of ["LICENSE", "THIRD-PARTY.txt", "LICENSE-UNICODE.txt", "README.md", "VERSION", "install.sh"]) assert.ok(files.includes(file), file);
     return `${files.length} files and folders`;
   });
-  await check("before the installation the program fails with its own code", async () => { await expect(4, ["keraia-kernel", "verify", "x.zip"]); });
+  await check("before the installation the program fails with its own code", async () => { await expect(4, [join(unpacked, "packages/cli/bin/keraia-kernel"), "verify", "x.zip"]); });
   await check("install.sh", async () => {
-    const { out, err } = await expect(0, ["./install.sh"], app);
+    const { out, err } = await expect(0, ["./install.sh"], unpacked);
     assert.match(out, new RegExp(`keraia ${VERSION}\n`));
-    return err.includes("bubblewrap is missing") ? "it says that bubblewrap is missing" : undefined;
+    return err.includes("bubblewrap is missing") ? "it says how to get bubblewrap" : undefined;
   });
-  await check("a second time changes nothing", async () => { await expect(0, ["sh", join(app, "install.sh")], "/"); });
+  await check("install.sh again, after the folder was moved", async () => {
+    renameSync(unpacked, app);
+    await expect(0, ["sh", join(app, "install.sh")], "/");
+  });
 
   trap(project);
   await check("version and help", async () => {
@@ -288,7 +292,7 @@ try {
     if (!active) {
       assert.ok(!flags.includes("--sandbox"), `there is no sandbox: ${reason}`);
       assert.ok(!offered.includes("shell"), "a shell without a sandbox");
-      return `no sandbox (${reason}), so no shell`;
+      return `no sandbox${reason ? ` (${reason})` : ""}, so no shell`;
     }
     assert.match(asked[1]!, /answer 42/);
     assert.equal(existsSync(join(project, "escaped")), false, "the command has written outside of work/");

@@ -14,7 +14,7 @@ case $(bun --version) in
   0.* | 1.[0-3].*) fail "Bun 1.4 or later is needed, this one is $(bun --version). To update it: bun upgrade" ;;
 esac
 
-# The Claude Agent SDK would bring a Claude Code of its own, 200 MB. Keraia uses the one that you have installed.
+# The Claude Agent SDK would bring a Claude Code of its own, more than 300 MB. Keraia uses the one that you have installed.
 bun install --frozen-lockfile --production --ignore-scripts --omit=optional
 # It would put the environment where Keraia does not look for it.
 unset UV_PROJECT_ENVIRONMENT
@@ -24,9 +24,15 @@ packages/cli/bin/keraia --version
 if [ "$(uname)" = Linux ] && ! bwrap --unshare-user --unshare-net --ro-bind / / true 2>/dev/null; then
   cat >&2 <<'TEXT'
 
-install: bubblewrap is missing or may not start. Without it Keraia does not run the programs of the agent.
-  Install it with the package manager of your system, for example: sudo apt install bubblewrap
-  Ubuntu 24.04 also needs a rule for AppArmor, see "bwrap" in the README.
+install: bubblewrap is missing or may not start. Keraia works without it, but the agent gets no shell, and the text of
+PDFs and web pages is read without a sandbox. On Debian and Ubuntu:
+
+  sudo apt install bubblewrap
+
+Ubuntu 24.04 also keeps it from starting until it has a profile:
+
+  printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' 'profile bwrap /usr/bin/bwrap flags=(unconfined) {' '  userns,' '}' | sudo tee /etc/apparmor.d/bwrap
+  sudo apparmor_parser -r /etc/apparmor.d/bwrap
 TEXT
 fi
 cat <<TEXT
