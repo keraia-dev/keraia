@@ -11,9 +11,6 @@
 //   3. Ask `releaseObligations` again and record the answer as `release.gated`. An empty list is `ready`. The gate itself
 //      adds `build_not_deterministic`.
 // What a person has accepted is not in the list, so no round asks for it again. `isAcceptable` says what they may accept.
-//
-// The set ACKNOWLEDGEABLE in packages/server/src/ports/obligations.ts lacks `retraction_unchecked`: with it, a release would be
-// stuck as long as a registry is silent, although that is for a person to decide. Use `isAcceptable` in its place.
 
 import type { Actor, ClaimRef, EventData, Flag, LedgerEvent, Obligation, Policy, Probability, ReleaseStatement, Sha256, SourceCheckCode, SourceId, Ulid } from "@keraia/schema";
 import { type Projection, hashJson, jcs } from "../core/index.ts";
