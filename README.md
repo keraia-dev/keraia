@@ -82,8 +82,8 @@ Exit code `2` means some checks were skipped and none failed.
 
 ## Beta limitations
 
-We have not tested Intel Macs or Linux on ARM. We have run only a few tests with live models. File formats may change.
+We have not tested Intel Macs or Linux on ARM. We have not yet run the full workflow with a live model. File formats may change.
 
 ## License
 
-The verifier, LaTeX styles and schemas are licensed under Apache 2.0, the [bundle format specification](docs/bundle-format.md) is under [CC BY 4.0](LICENSES/CC-BY-4.0.txt), and none of these licenses grants rights to the [Keraia name or logo](TRADEMARK.md).
+Keraia is licensed under [AGPL-3.0](LICENSE). The verifier, LaTeX styles and schemas are licensed under Apache 2.0, the [bundle format specification](docs/bundle-format.md) is under [CC BY 4.0](LICENSES/CC-BY-4.0.txt), and none of these licenses grants rights to the [Keraia name or logo](TRADEMARK.md).
