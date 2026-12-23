@@ -7,13 +7,13 @@ import { type Static, type TSchema, Type } from "@sinclair/typebox";
 import { Algorithms, Policy, RecordedConfig } from "./config.ts";
 import {
   CheckRecord, ClaimRef, ExtractionFailure, ExtractionResult, Extractor, FragmentRecord, LabelledClaim, ObservedResult, Version, WorkChange, WorkspaceWrite,
-  claimContent, claimPlace, execEndFacts, execStartFacts, planContent, searchFacts, snapshotFacts, sourceFacts,
+  changesOmitted, claimContent, claimPlace, execEndFacts, execStartFacts, planContent, searchFacts, snapshotFacts, sourceFacts,
 } from "./entities.ts";
 import { FetchRecord, RegistryResponse } from "./fetch.ts";
 import {
   Actor, AlgorithmId, BlobRef, Count, DocumentId, Handle, LedgerPosition, OneOf, Probability, RegistryName, Role, Sha256, Slug, SourceId, Strict, Text, Timestamp, Ulid,
 } from "./primitives.ts";
-import { ObligationCode, Profile, SourceCheckCode, SupportIssue } from "./vocabulary.ts";
+import { CheckCode, CheckReason, Flag, ObligationCode, Profile, SourceCheckCode, SupportIssue } from "./vocabulary.ts";
 
 /** How a role is filled in a session. `none` leaves every paraphrase unverified (spec 9.3). */
 export const RoleBinding = Type.Union([
@@ -47,13 +47,30 @@ export type HandleTarget = Static<typeof HandleTarget>;
 export const ReleaseStatement = Strict({
   authorial: Type.Array(ClaimRef),
   acceptedUnverified: Type.Array(ClaimRef),
-  overrides: Type.Array(Ulid),
+  /** Hashes of the `human.decided` events. */
+  overrides: Type.Array(Sha256),
   rejected: Type.Array(LabelledClaim),
   webSources: Type.Array(Strict({ source: SourceId, url: Text, fetchedAt: Timestamp })),
 });
 export type ReleaseStatement = Static<typeof ReleaseStatement>;
 
-export const Obligation = Strict({ code: ObligationCode, claim: Type.Optional(ClaimRef), source: Type.Optional(SourceId), count: Type.Optional(Count) });
+/**
+ * What still stands between a document and its release, with everything a person has to know to accept it.
+ * An acknowledgement holds only while the gate finds an equal obligation, so whatever may change belongs in here.
+ */
+export const Obligation = Strict({
+  code: ObligationCode,
+  claim: Type.Optional(ClaimRef),
+  source: Type.Optional(SourceId),
+  count: Type.Optional(Count),
+  /** `flag_unresolved`: the flag. */
+  flag: Type.Optional(Flag),
+  /** `check_inconclusive`, `retraction_unchecked`: the check and why it could not decide. */
+  check: Type.Optional(CheckCode),
+  reason: Type.Optional(CheckReason),
+  /** `weak_auditor`: the probes of this auditor, all audits of the document together. */
+  probes: Type.Optional(Strict({ caught: Count, total: Count })),
+});
 export type Obligation = Static<typeof Obligation>;
 
 /** Hash of the `human.decided` event this decision takes the place of. */
@@ -65,7 +82,7 @@ const HumanDecided = Type.Union([
   Strict({ decision: OneOf("sign", "reject", "accept_unverified", "request_revision", "retract"), ...aboutClaim }),
   Strict({ decision: Type.Literal("override"), ...aboutClaim, check: SourceCheckCode, source: SourceId, observed: ObservedResult, reason: Text }),
   Strict({ decision: Type.Literal("sign_plan"), ...replacing, plan: Ulid }),
-  Strict({ decision: Type.Literal("acknowledge"), ...replacing, release: Ulid, obligation: ObligationCode, reason: Text }),
+  Strict({ decision: Type.Literal("acknowledge"), ...replacing, release: Ulid, obligation: Obligation, reason: Text }),
   Strict({ decision: Type.Literal("consent_online"), ...replacing, files: Count, services: Type.Array(RegistryName, { minItems: 1 }) }),
 ]);
 
@@ -102,12 +119,14 @@ export const EVENTS = {
       Strict({ active: Type.Literal(true), kind: OneOf("sandbox-exec", "bwrap"), version: Text }),
       Strict({ active: Type.Literal(false), kind: Type.Literal("none") }),
     ]),
+    /** The person chose in advance that the first plan of this session needs no confirmation. Not inherited. */
+    autoConfirmPlan: Type.Optional(Type.Literal(true)),
   }),
   "session.branched": Strict({ document: Slug, parent: Ulid, from: Count }),
-  "session.paused": Strict({ reason: OneOf("refusal", "escalation", "plan_confirmation", "query_confirmation", "step_limit", "provider_error", "restart", "user"), escalation: Type.Optional(Ulid) }),
+  "session.paused": Strict({ reason: OneOf("refusal", "escalation", "plan_confirmation", "query_confirmation", "step_limit", "provider_error", "restart", "user", "context_too_small", "output_truncated"), escalation: Type.Optional(Ulid) }),
   "session.resumed": Strict({ cause: OneOf("input", "escalation_answered", "plan_confirmed", "query_confirmed", "restart", "user") }),
   "session.ended": Strict({ reason: OneOf("completed", "step_limit", "awaiting_human", "error", "user", "superseded"), counts: SessionCounts }),
-  "context.epoch_started": Strict({ epoch: Count, reason: OneOf("session_started", "size", "plan_changed", "session_continued"), digest: Type.Optional(BlobRef) }),
+  "context.epoch_started": Strict({ epoch: Count, reason: OneOf("session_started", "size", "plan_changed", "session_continued", "refusal"), digest: Type.Optional(BlobRef) }),
 
   // ---- input and model ----
   "input.received": Strict({
@@ -125,6 +144,8 @@ export const EVENTS = {
     family: Text,
     params: BlobRef,
     epoch: Type.Optional(Count),
+    /** Hashes of the `input.received` events that this request contains and no answered request contained before. */
+    inputs: Type.Optional(Type.Array(Sha256, { minItems: 1, uniqueItems: true })),
   }),
   "model.responded": Type.Union([
     Strict({
@@ -163,6 +184,7 @@ export const EVENTS = {
     reason: OneOf(
       "truncated", "unknown_tool", "invalid_arguments", "not_allowed", "unknown_handle", "wrong_handle_kind", "plan_not_confirmed", "limit_reached", "claims_unresolved",
       "path_forbidden", "content_changed", "sandbox_unavailable", "not_configured", "query_rejected", "plugin_denied", "gate_error",
+      "interrupted", "awaiting_human", "document_submitted", "plan_changed", "claim_changed", "input_pending", "refused",
     ),
   }),
 
@@ -170,7 +192,14 @@ export const EVENTS = {
   "exec.started": Strict({ run: Ulid, invocation: Type.Optional(Ulid), ...execStartFacts }),
   "exec.completed": Strict({ run: Ulid, ...execEndFacts }),
   "workspace.written": WorkspaceWrite,
-  "workspace.observed": Strict({ manifest: BlobRef, changes: Type.Array(WorkChange), at: OneOf("session_start", "before_exec") }),
+  "workspace.observed": Strict({
+    manifest: BlobRef,
+    changes: Type.Array(WorkChange),
+    changesOmitted,
+    at: OneOf("session_start", "before_exec", "recovery"),
+    /** `recovery`: the run that the crash interrupted. The changes may come from it. */
+    run: Type.Optional(Ulid),
+  }),
 
   // ---- sources ----
   "search.performed": Strict({ trace: Ulid, ...searchFacts }),
@@ -182,8 +211,8 @@ export const EVENTS = {
     ...snapshotFacts,
     /** Every step of the open access chain tried for this read, in order, the successful one last. */
     attempts: Type.Array(Strict({ origin: snapshotFacts.origin, fetch: FetchRecord })),
-    /** Why less than the full text was read. */
-    degraded: Type.Optional(OneOf("no_open_access", "extraction_failed", "js_required")),
+    /** Why less than the full text was read. `unreachable`: a copy or a registry did not answer, so an open copy may exist. */
+    degraded: Type.Optional(OneOf("no_open_access", "extraction_failed", "js_required", "unreachable")),
   }),
   "snapshot.extracted": Type.Union([
     Strict({
@@ -194,7 +223,8 @@ export const EVENTS = {
       extractor: Extractor,
       hidden: ExtractionResult.properties.hidden,
     }),
-    Strict({ snapshot: Sha256, outcome: Type.Literal("failed"), reason: ExtractionFailure }),
+    /** `extractor` is absent only if none could be started: another version may be tried again, the same one only when a person asks. */
+    Strict({ snapshot: Sha256, outcome: Type.Literal("failed"), reason: ExtractionFailure, extractor: Type.Optional(Extractor) }),
   ]),
   "fragments.segmented": Strict({ snapshot: Sha256, text: Sha256, segmenter: AlgorithmId, selectors: BlobRef, fragments: Type.Array(FragmentRecord) }),
   "handle.issued": Strict({ handle: Handle, document: Type.Optional(Slug), target: HandleTarget }),
@@ -256,9 +286,13 @@ export const EVENTS = {
     policy: Sha256,
     algorithms: Algorithms,
   }),
+  /** Written before the gate does anything, above all before it pays for an audit. */
+  "release.started": Strict({ release: Ulid, document: Slug }),
   "release.gated": Strict({ release: Ulid, document: Slug, ir: Sha256, build: Ulid, outcome: OneOf("ready", "blocked"), obligations: Type.Array(Obligation) }),
-  "release.sampled": Strict({ release: Ulid, seed: Sha256, population: Count, claims: Type.Array(ClaimRef) }),
-  "release.signed": Strict({ release: Ulid, document: Slug, ir: Sha256, statement: ReleaseStatement }),
+  /** `population` is what was drawn from, in the order the draw used; `claims` are the ones this draw adds to the sample. */
+  "release.sampled": Strict({ release: Ulid, seed: Sha256, population: Type.Array(ClaimRef), claims: Type.Array(ClaimRef) }),
+  /** `build` names the `document.built` whose files are published; its hashes are signed with it. */
+  "release.signed": Strict({ release: Ulid, document: Slug, ir: Sha256, build: Ulid, statement: ReleaseStatement }),
   "bundle.exported": Strict({
     file: Text,
     sha256: Sha256,
@@ -308,6 +342,8 @@ export const EVENTS = {
     entries: BlobRef,
     count: Count,
     citeKeys: Type.Optional(Type.Array(Type.String())),
+    /** What the parser could not read. Without this a dropped entry would look like one that was never there. */
+    problems: Type.Optional(Type.Array(Strict({ line: Version, code: OneOf("malformed", "unclosed", "undefined_macro", "too_long", "invalid_json", "invalid_item", "missing_file") }))),
   }),
 } satisfies Record<string, TSchema>;
 
@@ -326,7 +362,7 @@ const DOCUMENT_EVENTS: readonly EventType[] = [
   "document.created", "document.branch_selected", "plan.recorded", "plan.confirmed",
   "session.started", "session.branched", "session.paused", "session.resumed", "context.epoch_started", "input.received", "assistant.visible",
   "claim.asserted", "claim.revised", "claim.retracted", "claim.parked", "claim.escalated", "probe.recorded", "audit.started", "audit.completed",
-  "document.submitted", "document.built", "release.gated", "release.sampled", "release.signed",
+  "document.submitted", "document.built", "release.started", "release.gated", "release.sampled", "release.signed",
   "queue.item_created", "escalation.raised", "escalation.answered",
 ];
 /** A bundle always shows these: behind a stub, a lost part of the ledger would go unnoticed. */

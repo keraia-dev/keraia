@@ -185,6 +185,10 @@
               "type": "string"
             },
             {
+              "const": "release.started",
+              "type": "string"
+            },
+            {
               "const": "release.gated",
               "type": "string"
             },

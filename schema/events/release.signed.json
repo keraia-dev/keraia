@@ -207,6 +207,7 @@
         "release",
         "document",
         "ir",
+        "build",
         "statement"
       ],
       "properties": {
@@ -221,6 +222,10 @@
         },
         "ir": {
           "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "build": {
+          "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
           "type": "string"
         },
         "statement": {
@@ -281,7 +286,7 @@
             "overrides": {
               "type": "array",
               "items": {
-                "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+                "pattern": "^sha256:[0-9a-f]{64}$",
                 "type": "string"
               }
             },

@@ -1125,6 +1125,10 @@
         "verdict": {
           "const": "pass",
           "type": "string"
+        },
+        "reinstated": {
+          "const": true,
+          "type": "boolean"
         }
       }
     },

@@ -1006,6 +1006,10 @@
             {
               "const": "js_required",
               "type": "string"
+            },
+            {
+              "const": "unreachable",
+              "type": "string"
             }
           ]
         }

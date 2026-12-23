@@ -915,64 +915,661 @@
               "type": "string"
             },
             "obligation": {
-              "anyOf": [
-                {
-                  "const": "pending_check",
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "code"
+              ],
+              "properties": {
+                "code": {
+                  "anyOf": [
+                    {
+                      "const": "pending_check",
+                      "type": "string"
+                    },
+                    {
+                      "const": "unverified_claim",
+                      "type": "string"
+                    },
+                    {
+                      "const": "unsigned_inference",
+                      "type": "string"
+                    },
+                    {
+                      "const": "unsigned_digits",
+                      "type": "string"
+                    },
+                    {
+                      "const": "unsigned_plan",
+                      "type": "string"
+                    },
+                    {
+                      "const": "audit_missing",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sample_unreviewed",
+                      "type": "string"
+                    },
+                    {
+                      "const": "weak_auditor",
+                      "type": "string"
+                    },
+                    {
+                      "const": "same_family_auditor",
+                      "type": "string"
+                    },
+                    {
+                      "const": "flag_unresolved",
+                      "type": "string"
+                    },
+                    {
+                      "const": "retraction_unchecked",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sandbox_missing",
+                      "type": "string"
+                    },
+                    {
+                      "const": "build_not_deterministic",
+                      "type": "string"
+                    },
+                    {
+                      "const": "check_inconclusive",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "claim": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "claim",
+                    "version"
+                  ],
+                  "properties": {
+                    "claim": {
+                      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+                      "type": "string"
+                    },
+                    "version": {
+                      "minimum": 1,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    }
+                  }
+                },
+                "source": {
+                  "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
                   "type": "string"
                 },
-                {
-                  "const": "unverified_claim",
-                  "type": "string"
+                "count": {
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
                 },
-                {
-                  "const": "unsigned_inference",
-                  "type": "string"
+                "flag": {
+                  "anyOf": [
+                    {
+                      "const": "digits",
+                      "type": "string"
+                    },
+                    {
+                      "const": "secondary_citation",
+                      "type": "string"
+                    },
+                    {
+                      "const": "intro_or_related",
+                      "type": "string"
+                    },
+                    {
+                      "const": "abstract_only",
+                      "type": "string"
+                    },
+                    {
+                      "const": "metadata_only",
+                      "type": "string"
+                    },
+                    {
+                      "const": "web_source",
+                      "type": "string"
+                    },
+                    {
+                      "const": "hidden_text",
+                      "type": "string"
+                    },
+                    {
+                      "const": "glyph_fallback",
+                      "type": "string"
+                    },
+                    {
+                      "const": "numerals_unchecked",
+                      "type": "string"
+                    },
+                    {
+                      "const": "concern",
+                      "type": "string"
+                    },
+                    {
+                      "const": "correction",
+                      "type": "string"
+                    },
+                    {
+                      "const": "newer_version",
+                      "type": "string"
+                    },
+                    {
+                      "const": "published_version",
+                      "type": "string"
+                    },
+                    {
+                      "const": "post_audit_revision",
+                      "type": "string"
+                    },
+                    {
+                      "const": "title_variant",
+                      "type": "string"
+                    },
+                    {
+                      "const": "title_missing",
+                      "type": "string"
+                    },
+                    {
+                      "const": "year_differs",
+                      "type": "string"
+                    },
+                    {
+                      "const": "authors_incomplete",
+                      "type": "string"
+                    },
+                    {
+                      "const": "author_names_differ",
+                      "type": "string"
+                    },
+                    {
+                      "const": "venue_differs",
+                      "type": "string"
+                    },
+                    {
+                      "const": "other_version_retracted",
+                      "type": "string"
+                    }
+                  ]
                 },
-                {
-                  "const": "unsigned_digits",
-                  "type": "string"
+                "check": {
+                  "anyOf": [
+                    {
+                      "const": "D-HANDLE",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-READ-ORDER",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-ANCHOR",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-QUOTE-LEN",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-EVIDENCE-SECTION",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-NUM",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-LINT-CITE",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-LINT-QUOTE",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-GLYPH",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-KIND",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-MOVE",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-ID",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-SNAPSHOT-ID",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-RETRACT",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-WEB-ID",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-ORIGIN",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-SANDBOX",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-BUILD",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-PREMISES",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-ACCESS",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-VERSION",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-SECONDARY",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-SECTION",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-NUM-AUTHORIAL",
+                      "type": "string"
+                    },
+                    {
+                      "const": "D-NUM-RUN",
+                      "type": "string"
+                    },
+                    {
+                      "const": "M-SUPPORT-CHECK",
+                      "type": "string"
+                    },
+                    {
+                      "const": "M-SUPPORT-AUDIT",
+                      "type": "string"
+                    },
+                    {
+                      "const": "H-SIGN-RELEASE",
+                      "type": "string"
+                    }
+                  ]
                 },
-                {
-                  "const": "unsigned_plan",
-                  "type": "string"
+                "reason": {
+                  "anyOf": [
+                    {
+                      "const": "offline",
+                      "type": "string"
+                    },
+                    {
+                      "const": "timeout",
+                      "type": "string"
+                    },
+                    {
+                      "const": "registry_unavailable",
+                      "type": "string"
+                    },
+                    {
+                      "const": "text_unavailable",
+                      "type": "string"
+                    },
+                    {
+                      "const": "extraction_failed",
+                      "type": "string"
+                    },
+                    {
+                      "const": "worker_unavailable",
+                      "type": "string"
+                    },
+                    {
+                      "const": "checker_error",
+                      "type": "string"
+                    },
+                    {
+                      "const": "plugin_error",
+                      "type": "string"
+                    },
+                    {
+                      "const": "unknown_handle",
+                      "type": "string"
+                    },
+                    {
+                      "const": "wrong_handle_kind",
+                      "type": "string"
+                    },
+                    {
+                      "const": "not_read_before",
+                      "type": "string"
+                    },
+                    {
+                      "const": "anchor_not_found",
+                      "type": "string"
+                    },
+                    {
+                      "const": "anchor_ambiguous",
+                      "type": "string"
+                    },
+                    {
+                      "const": "anchor_too_short",
+                      "type": "string"
+                    },
+                    {
+                      "const": "quote_mismatch",
+                      "type": "string"
+                    },
+                    {
+                      "const": "quote_too_long",
+                      "type": "string"
+                    },
+                    {
+                      "const": "source_quota_exceeded",
+                      "type": "string"
+                    },
+                    {
+                      "const": "reference_list",
+                      "type": "string"
+                    },
+                    {
+                      "const": "anchor_splits_word",
+                      "type": "string"
+                    },
+                    {
+                      "const": "number_missing",
+                      "type": "string"
+                    },
+                    {
+                      "const": "unit_conflict",
+                      "type": "string"
+                    },
+                    {
+                      "const": "digits_present",
+                      "type": "string"
+                    },
+                    {
+                      "const": "number_in_run",
+                      "type": "string"
+                    },
+                    {
+                      "const": "number_not_in_run",
+                      "type": "string"
+                    },
+                    {
+                      "const": "not_a_number",
+                      "type": "string"
+                    },
+                    {
+                      "const": "incomplete_number",
+                      "type": "string"
+                    },
+                    {
+                      "const": "joined_number",
+                      "type": "string"
+                    },
+                    {
+                      "const": "citation_like",
+                      "type": "string"
+                    },
+                    {
+                      "const": "foreign_author",
+                      "type": "string"
+                    },
+                    {
+                      "const": "quotation_mark",
+                      "type": "string"
+                    },
+                    {
+                      "const": "stray_apostrophe",
+                      "type": "string"
+                    },
+                    {
+                      "const": "status_glyph",
+                      "type": "string"
+                    },
+                    {
+                      "const": "control_character",
+                      "type": "string"
+                    },
+                    {
+                      "const": "unsupported_character",
+                      "type": "string"
+                    },
+                    {
+                      "const": "mixed_scripts",
+                      "type": "string"
+                    },
+                    {
+                      "const": "unbalanced_bracket",
+                      "type": "string"
+                    },
+                    {
+                      "const": "malformed_line",
+                      "type": "string"
+                    },
+                    {
+                      "const": "wrong_markers",
+                      "type": "string"
+                    },
+                    {
+                      "const": "missing_anchor",
+                      "type": "string"
+                    },
+                    {
+                      "const": "missing_trace",
+                      "type": "string"
+                    },
+                    {
+                      "const": "web_trace",
+                      "type": "string"
+                    },
+                    {
+                      "const": "missing_premise",
+                      "type": "string"
+                    },
+                    {
+                      "const": "inactive_premise",
+                      "type": "string"
+                    },
+                    {
+                      "const": "premise_rejected",
+                      "type": "string"
+                    },
+                    {
+                      "const": "premise_unverified",
+                      "type": "string"
+                    },
+                    {
+                      "const": "move_not_allowed",
+                      "type": "string"
+                    },
+                    {
+                      "const": "attempts_exhausted",
+                      "type": "string"
+                    },
+                    {
+                      "const": "premise_revised",
+                      "type": "string"
+                    },
+                    {
+                      "const": "not_found",
+                      "type": "string"
+                    },
+                    {
+                      "const": "title_mismatch",
+                      "type": "string"
+                    },
+                    {
+                      "const": "year_mismatch",
+                      "type": "string"
+                    },
+                    {
+                      "const": "author_mismatch",
+                      "type": "string"
+                    },
+                    {
+                      "const": "ambiguous_match",
+                      "type": "string"
+                    },
+                    {
+                      "const": "no_independent_record",
+                      "type": "string"
+                    },
+                    {
+                      "const": "no_identifier",
+                      "type": "string"
+                    },
+                    {
+                      "const": "other_work",
+                      "type": "string"
+                    },
+                    {
+                      "const": "title_not_in_text",
+                      "type": "string"
+                    },
+                    {
+                      "const": "retracted",
+                      "type": "string"
+                    },
+                    {
+                      "const": "withdrawn",
+                      "type": "string"
+                    },
+                    {
+                      "const": "newer_version",
+                      "type": "string"
+                    },
+                    {
+                      "const": "published_version",
+                      "type": "string"
+                    },
+                    {
+                      "const": "no_tls",
+                      "type": "string"
+                    },
+                    {
+                      "const": "redirects_missing",
+                      "type": "string"
+                    },
+                    {
+                      "const": "agent_file",
+                      "type": "string"
+                    },
+                    {
+                      "const": "identifier_not_found",
+                      "type": "string"
+                    },
+                    {
+                      "const": "identifier_conflict",
+                      "type": "string"
+                    },
+                    {
+                      "const": "registries_disagree",
+                      "type": "string"
+                    },
+                    {
+                      "const": "unrecognized_notice",
+                      "type": "string"
+                    },
+                    {
+                      "const": "metadata_only",
+                      "type": "string"
+                    },
+                    {
+                      "const": "abstract_only",
+                      "type": "string"
+                    },
+                    {
+                      "const": "secondary_citation",
+                      "type": "string"
+                    },
+                    {
+                      "const": "intro_or_related",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sandbox_inactive",
+                      "type": "string"
+                    },
+                    {
+                      "const": "output_differs",
+                      "type": "string"
+                    },
+                    {
+                      "const": "not_supported",
+                      "type": "string"
+                    },
+                    {
+                      "const": "partially_supported",
+                      "type": "string"
+                    },
+                    {
+                      "const": "cannot_determine",
+                      "type": "string"
+                    },
+                    {
+                      "const": "below_threshold",
+                      "type": "string"
+                    },
+                    {
+                      "const": "between_thresholds",
+                      "type": "string"
+                    },
+                    {
+                      "const": "malformed_output",
+                      "type": "string"
+                    },
+                    {
+                      "const": "provider_refusal",
+                      "type": "string"
+                    },
+                    {
+                      "const": "provider_error",
+                      "type": "string"
+                    },
+                    {
+                      "const": "model_mismatch",
+                      "type": "string"
+                    }
+                  ]
                 },
-                {
-                  "const": "audit_missing",
-                  "type": "string"
-                },
-                {
-                  "const": "sample_unreviewed",
-                  "type": "string"
-                },
-                {
-                  "const": "weak_auditor",
-                  "type": "string"
-                },
-                {
-                  "const": "same_family_auditor",
-                  "type": "string"
-                },
-                {
-                  "const": "flag_unresolved",
-                  "type": "string"
-                },
-                {
-                  "const": "retraction_unchecked",
-                  "type": "string"
-                },
-                {
-                  "const": "sandbox_missing",
-                  "type": "string"
-                },
-                {
-                  "const": "build_not_deterministic",
-                  "type": "string"
-                },
-                {
-                  "const": "check_inconclusive",
-                  "type": "string"
+                "probes": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "caught",
+                    "total"
+                  ],
+                  "properties": {
+                    "caught": {
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    },
+                    "total": {
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    }
+                  }
                 }
-              ]
+              }
             },
             "reason": {
               "minLength": 1,

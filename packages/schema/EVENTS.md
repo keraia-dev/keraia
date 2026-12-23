@@ -63,6 +63,7 @@ All of this is checked again on load.
 - An incomplete command anywhere else is `corrupt`.
 - **A batch without a command is not a transaction.** After a power loss its first events may be there without the rest. Only a batch whose every beginning is harmless may do without a command.
 - **`fingerprint` is an HMAC, never a plain hash.** It covers the method, path and body of the request, and the body may be a short private message. A plain hash in an exported event would let anybody test guesses. The key is a secret of the project that stays in `.keraia/` and never enters the ledger or a bundle. If it is lost, repeated old commands are refused as different ones, which is the safe side.
+- **Work that goes on after the answer.** The key belongs to the first append of the work, and work that costs money appends something before the first paid call: an audit its `audit.started`, a release gate its `release.started`. A repeated key then finds that event and starts nothing, also after a crash. Builds, exports and imports cost nothing and may be repeated, so they need no event at their start; their key stands on the first thing they record.
 - A bundle may redact any part of a command. The visible events must still fit: `index` and `count` have to leave room for the hidden ones.
 
 ### Blobs
@@ -85,7 +86,7 @@ JCS sorts keys by UTF-16 code units. Numbers are integers up to 2^53−1; probab
 
 1. **A payload does not repeat the envelope.** Who proposed a plan is the `actor` of `plan.recorded`; when a claim was made is its `ts`. Entities (`src/entities.ts`) have these fields, because entities are projections.
 2. **Actor.** `model` for what a model role produced (`claim.asserted`, `plan.recorded`, `check.recorded` of class M). `human` for decisions, confirmations, edits and signatures. `tool` for a verifier that is a program (MiniCheck). `kernel` for everything else, including `model.requested`, `model.responded` and `tool.*`; the model's actual identity is in the payload of `model.responded`.
-3. **IDs.** A field named after an entity (`claim`, `plan`, `trace`, `audit`, …) is the ULID the kernel gave that entity, not an event ID. Events are named by their `hash`: `human.decided.on` and `human.decided.replaces`.
+3. **IDs.** A field named after an entity (`claim`, `plan`, `trace`, `audit`, …) is the ULID the kernel gave that entity, not an event ID. Events are named by their `hash`: `human.decided.on`, `human.decided.replaces`, `model.requested.inputs` and `release.signed.statement.overrides`. An API may show event IDs to its clients instead; it knows both and translates.
 4. **A claim version is `{claim, version}`.** The ULID and the `c:` handle stay the same across revisions.
 5. **A missing follow-up means "still open".** A claim without its checks is pending, a `tool.called` without an end was interrupted. Events that must not be separated belong into one append with a `command`.
 6. **Texts live in blobs.** Messages, model traffic, source text, shell output and work files are `BlobRef`s. Exceptions, because `verify` and the bundle need them: the plan, search queries, claim lines with anchors and quotes, probe statements, reasons given by a human.
@@ -117,21 +118,31 @@ history(S) = events of S, preceded by history(parent) up to and including the pa
 
 `session.ended.counts` says what the session recorded before this event: all its events, its `claim.asserted`, and its `check.recorded` by verdict. The ledger fills the counts in and checks them on load; the caller does not state them. A ledger without a closing event may have been cut, so `verify` reports its completeness as inconclusive. `check-bib` has no sessions: it ends with a `session.ended` without `session` and with `doc: null`, which counts all events without a session.
 
-After a restart of the server, sessions that were running get `session.paused` with the reason `restart`.
+After a restart of the server, sessions that were running get `session.paused` with the reason `restart`. `context_too_small`: a new epoch did not make the request fit. `output_truncated`: several answers in a row were cut off.
+
+`session.started.autoConfirmPlan` records that the person waived the confirmation of the first plan of this session. It is not inherited by a session that continues this one. Every `plan.confirmed` with `auto: true` needs it, and `verify` looks for it.
+
+An epoch with the reason `refusal` follows a refused answer. Its digest names the refused message and does not quote it.
 
 ## Input, models, tools
 
 - `input.received.origin` tells a person's message (`user`) from service messages that the kernel or the host composed. `mode` is how it is delivered.
 - `model.requested` and `model.responded` pair up by `(call, attempt)`. Every attempt is recorded, also failed ones. A check names its call in `method.call`.
+- `model.requested.inputs` names the `input.received` events, service messages included, that a request contains and no answered request contained before. **Only this says that an input was delivered**: an input can be recorded after the history was read and before the request, so its `seq` proves nothing. Every attempt of a call has the same list. An input of a request that failed or was interrupted appears again in the next one. Absent means none.
+- Text of an answer that was cut off is recognised by `stop: "length"` in the `model.responded` of its `call`. `assistant.visible` does not repeat it.
 - `model.responded` never guesses. `model` and `family` are `unknown` when the response does not name the model that answered, `usage` is absent when the provider reported none, and `familyDeclared` marks a family that only the configuration vouches for.
 - `family` is `unknown` if it cannot be told from the response.
 - A tool invocation is one `tool.called`, written before anything runs, and exactly one of `tool.completed`, `tool.failed`, `tool.denied`. Calls refused because the response was cut off (`truncated`) also get a `tool.called`.
 - `content` is what the model saw, `output` the machine-readable result.
+- **`tool.denied` means that the call had no effect at all**; a call that had begun is `tool.failed`. Besides refusals of the call itself, its reasons say what had happened before it could run: `interrupted` (the person stopped the turn, or the server died), `awaiting_human` (an earlier call of the same answer paused the session), `document_submitted`, `plan_changed`, `claim_changed` (a person changed a claim after the request was made), `input_pending` (a message arrived that `submit` would have ignored), `refused` (the answer ended as a refusal).
 
 ## Workspace
 
 - `exec.started.before` and `exec.completed.after` are blobs with a `WorkManifest`. `changed` lists files whose hash differs between them.
+- `exec.completed.stopped` says who ended a command that did not end by itself: the timeout, the user, a full disk or the memory limit. `leftovers` counts processes that were still running after the command and were killed; on Linux it is always 0, because they die with it. `dropped` is the number of bytes of output that were not kept.
 - Work files are private, so events name them only by salted blobs. `before` is the blob that was recorded for the previous content. The plain hashes of the files are in the manifests, which are salted blobs themselves.
+- `changesOmitted` counts the changes that `changed` or `changes` leaves out because one event cannot hold them all. A list without it is complete. The manifests have every file in any case.
+- **`workspace.observed` never says who made a change, because nobody knows**: it may have been the person, or a process that escaped its run. D-ORIGIN therefore treats every observed file like one of the agent. `at: "recovery"` is the first look after a crash. `run` then names the run that was interrupted; such a run has no `exec.completed`, and this event takes its place.
 - D-ORIGIN compares an imported file with the hashes in all manifests, and with the content of the blobs in `workspace.written` and `workspace.observed`. `blob.sha256` is **not** the hash of the file.
 
 ## Sources
@@ -143,6 +154,7 @@ After a restart of the server, sessions that were running get `session.paused` w
 - **`responses` and `fetch`.** A `FetchRecord` is what `net.fetch` returned. `outcome: "undetermined"` can only support `inconclusive`. A `not_found` behind a redirect is the answer of the last host, not of the first: check `redirects` before reading a 404 as "this DOI does not exist". Semantic Scholar and Brave responses are recorded without `body`.
 - `search.performed.results` has an entry for every registry that answered. A registry in `registries` without one failed, and `responses` says why.
 - **Snapshot.** `content.sha256` identifies the snapshot. `attempts` lists every step of the open access chain in order. A metadata-only read stores the registry record as the snapshot text (`origin: "registry:metadata"`), so it still has bytes, a hash and one fragment.
+- **Failed extraction.** It is kept per snapshot and `extractor`: the same version is not tried again unless a person asks, a new version may be. A later `snapshot.extracted` of the same snapshot replaces the earlier one. A document that crashed the server twice ends as `crashed`. The first crash is not recorded: counting it is the business of the server, and losing the count costs one more attempt. The same holds for a check, which ends as `inconclusive` with `checker_error`.
 - **Extraction.** `text` is UTF-8 in NFC, `structure` the JCS of a `TextStructure`. An extractor returns both as one `ExtractionResult`; the port is `TextExtractor` in `@keraia/kernel/core`.
 - **CSL.** `csl` is the response as received if it came from a registry. A record the kernel or the user composed is stored as JCS.
 - **Fragments.** Offsets count Unicode code points of the extracted NFC text. The selectors (`exact`, `prefix`, `suffix`) of all fragments are one blob, a JCS array in the order of `fragments`: one blob per fragment would mean hundreds of synced files for every paper.
@@ -155,6 +167,7 @@ After a restart of the server, sessions that were running get `session.paused` w
 - `claim.revised` replaces the content; the place stays. `postAudit` marks a revision after `request_revision`.
 - `write_section` in `replace` mode retracts the old claims of the section (`section_replaced`) and asserts the new ones in the same append. A new claim that continues an old one names it in `supersedes`.
 - `line` is the SHA-256 of the JCS array `[document, [fragment IDs, sorted]]`.
+- **Evidence.** `anchor` is what the author typed, `span` the place the kernel found in the extracted text, and `quote` the characters at that place. `quote` is present for the relations `quotes` and `value`. A `value` is a number the kernel puts into the sentence; `within` holds the words around it, if the author needed them to say which occurrence is meant. The grammar is in `packages/kernel/src/document/CM.md`.
 - `claim.parked` and `claim.escalated` last until the next `claim.revised`, `claim.retracted` or, for an escalation, `escalation.answered`.
 
 ## Checks
@@ -165,19 +178,19 @@ The class of a check is the first letter of its code. `pass` has no `reason`, `f
 |---|---|---|
 | D-HANDLE | `unknown_handle`, `wrong_handle_kind` | |
 | D-READ-ORDER | `not_read_before` | |
-| D-ANCHOR | `anchor_not_found`, `anchor_ambiguous`, `anchor_too_short`, `quote_mismatch` | `text_unavailable` |
+| D-ANCHOR | `anchor_not_found`, `anchor_ambiguous`, `anchor_too_short`, `anchor_splits_word`, `not_a_number`, `incomplete_number`, `quote_mismatch` | `text_unavailable` |
 | D-QUOTE-LEN | `quote_too_long`, `source_quota_exceeded` | |
 | D-EVIDENCE-SECTION | `reference_list` | |
-| D-NUM | `number_missing`, `unit_conflict` | |
-| D-LINT-CITE | `citation_like`, `foreign_author` | |
+| D-NUM | `number_missing`, `unit_conflict`, `joined_number` | |
+| D-LINT-CITE | `citation_like`, `foreign_author`, `unbalanced_bracket` | |
 | D-LINT-QUOTE | `quotation_mark`, `stray_apostrophe` | |
-| D-GLYPH | `status_glyph`, `control_character` | |
+| D-GLYPH | `status_glyph`, `control_character`, `unsupported_character`, `mixed_scripts` | |
 | D-KIND | `malformed_line`, `wrong_markers`, `missing_anchor`, `missing_trace`, `web_trace`, `missing_premise`, `inactive_premise` | |
 | D-MOVE | `move_not_allowed`, `attempts_exhausted` | |
-| D-PREMISES | `premise_rejected` | `premise_unverified` |
-| D-ID | `not_found`, `title_mismatch`, `year_mismatch`, `author_mismatch` | `no_independent_record`, `ambiguous_match`, `no_identifier` |
+| D-PREMISES | `premise_rejected`, `inactive_premise`, `premise_revised` | `premise_unverified` |
+| D-ID | `not_found`, `identifier_not_found`, `identifier_conflict`, `title_mismatch`, `year_mismatch`, `author_mismatch` | `no_independent_record`, `ambiguous_match`, `no_identifier` |
 | D-SNAPSHOT-ID | `other_work` | `title_not_in_text` |
-| D-RETRACT | `retracted`, `withdrawn` | `no_identifier` |
+| D-RETRACT | `retracted`, `withdrawn` | `registries_disagree`, `unrecognized_notice`, `no_identifier` |
 | D-WEB-ID | | `no_tls`, `redirects_missing` |
 | D-ORIGIN | `agent_file` | |
 | D-ACCESS | | `metadata_only`, `abstract_only` |
@@ -190,21 +203,34 @@ The class of a check is the first letter of its code. `pass` has no `reason`, `f
 
 Any check may be `inconclusive` with `offline`, `timeout`, `registry_unavailable`, `text_unavailable`, `extraction_failed`, `worker_unavailable`, `checker_error` or `plugin_error`. The schema accepts every reason for every check; this table is the agreement. New reasons, flags and obligations are appended in `src/vocabulary.ts`; then run `bun run generate:schema`.
 
+**Several results of one check.** Checks are repeated, and the ledger keeps every result. One of them counts:
+
+- Checks that can be computed from the ledger alone (binding, document, flags): the one computed from the present inputs, which is the last one after the last change of the claim, the glossary and the policy. An earlier one counts as missing.
+- Source checks: the last one. **Exception: a D-RETRACT that failed with `retracted` or `withdrawn` stays in force** until a later pass has `reinstated: true` or a person overrides it. A registry that suddenly returns an empty list does not undo a retraction.
+- Checker and auditor: the first verdict of one verifier (`actor` and `method` without `call`) on one claim version. Later ones count only where the earlier ones failed for technical reasons: `offline`, `timeout`, `worker_unavailable`, `checker_error`, `malformed_output`, `provider_refusal`, `provider_error`, `model_mismatch`. Otherwise one could ask until the answer pleases.
+
 `H-SIGN-RELEASE` is how reports show `release.signed` in a list of checks; it is not recorded as `check.recorded`.
+
+Flags of D-ID on a pass say what is not quite as registered: `title_variant`, `title_missing`, `year_differs`, `authors_incomplete`, `author_names_differ`, `venue_differs`. D-RETRACT adds `concern`, `correction` and `other_version_retracted`, where the notice is on the article of a cited preprint or the other way round. D-VERSION is advice about a cited preprint: its `fail` never fails the entry or the source.
 
 `target` says what was checked: a claim version, a source (with the snapshot, if one was involved), a snapshot, a document (by the hash of its IR), a file offered for import, or an entry of a bibliography. `resolved` is the work that D-ID found.
 
 ## Document and release
 
 - **The document hash is `ir.sha256`**, the hash of the JCS of the `DocumentIR`.
-- `document.built.labels` has every claim version of the IR with its label and also the claims that were left out. `verify` recomputes them.
-- `release` is created by the first `release.gated`; repeated runs of the gate keep it until the document changes.
-- `release.signed` signs `ir` and `statement` together. The signer is the `actor`.
+- `document.built.labels` has every claim version of the IR with its label and also the claims that were left out. `verify` recomputes them. `pending` stands there for a claim with a required check that has no result.
+- A build follows from the events before its `document.built`. New citation keys and D-PREMISES results are therefore recorded in an earlier append.
+- `release` is created by the first `release.started`; repeated runs of the gate keep it until the document changes. A `release.started` without a later `release.gated` is a run that was interrupted or cancelled.
+- **Sample.** `population` lists the claims a sample was drawn from, in the order the draw used, so that `verify` can repeat the draw with `seed`. The labels change with every decision on the sample, so the population cannot be found out later by its label. The sample of a release is the union of `claims` of all its `release.sampled`; nothing is ever removed from it.
+- **Obligations.** An obligation contains whatever a person has to know to accept it. For a weak auditor that is `probes {caught, total}`.
+- `release.signed` signs `ir`, `build` and `statement` together. The signer is the `actor`. `build` is the `document.built` of the last run of the gate; the published files are written from its blobs, never built again.
 - `bundle.exported.head` is the last event inside the bundle.
 
 ## People
 
 `human.decided` is a union by `decision`. The first six values are the decisions about claims of spec 6.8. `sign_plan`, `acknowledge` (an obligation of the release gate, such as a weak auditor) and `consent_online` (sending identifiers from the library to registries) were added because the spec asks for these records and names no event for them.
+
+`acknowledge.obligation` is the obligation exactly as `release.gated` listed it. **It holds only while the gate finds an equal one**: a catch rate of 7 out of 10 that was accepted does not cover 4 out of 10, and a flag on one claim does not cover another flag or claim. `override` works the same way with `observed`.
 
 `replaces` is the `hash` of the earlier `human.decided` that this decision takes the place of. The ledger order decides anyway; `replaces` shows that the person knew of the earlier one.
 
@@ -219,4 +245,10 @@ Any check may be `inconclusive` with `offline`, `timeout`, `registry_unavailable
 
 ## Added type: `bibliography.recorded`
 
-The table of spec 6.5 has no event for `check-bib`, but its bundle must contain the parsed entries, and `verify` compares every derived file with the ledger. So the check records them: the hash of the file, the parser version, and a public blob with a JCS array of `{key, csl}` in file order. Checks refer to an entry as `{bibliography, entry}`, by position, since keys may repeat.
+The table of spec 6.5 has no event for `check-bib`, but its bundle must contain the parsed entries, and `verify` compares every derived file with the ledger. So the check records them: the hash of the file, the parser version, a public blob with a JCS array of `{key, csl}` in file order (`BibliographyEntry`), and in `problems` the places that the parser could not read. Checks refer to an entry as `{bibliography, entry}`, by position, since keys may repeat.
+
+## Added type: `release.started`
+
+The gate of a release can run for minutes and pay for an audit. Its result, `release.gated`, comes too late to carry the key of the command: if the server died in between, a client that repeats the key would start and pay for the gate a second time, although no person asked for that. A value of `release.gated` for "has begun" would have been read as a result by whoever waits for one.
+
+The type stands in the public header, so a bundle shows also behind a stub that a release was tried and never finished. That is intended: it is the same kind of fact as a hidden audit.

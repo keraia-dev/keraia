@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { EVENT_TYPES, type EventData, ExtractionResult, type NewEvent, SchemaError, assertEvent, check, isEventType } from "../src/index.ts";
-import { SAMPLES, envelope } from "./samples.ts";
+import { EVENT_TYPES, type EventData, type EventType, ExtractionResult, type NewEvent, RedactedEvent, SchemaError, assertEvent, check, isEventType } from "../src/index.ts";
+import { SAMPLES, envelope, hash, ulid } from "./samples.ts";
 
-/** The table of spec 6.5, plus the one type EVENTS.md adds. A missing or extra type is a contract change. */
+/** The table of spec 6.5, plus the two types EVENTS.md adds. A missing or extra type is a contract change. */
 const SPEC_TYPES = `
 project.initialized config.recorded policy.recorded glossary.updated document.created document.branch_selected plan.recorded plan.confirmed
 session.started session.branched session.paused session.resumed session.ended context.epoch_started
@@ -14,14 +14,14 @@ exec.started exec.completed workspace.written workspace.observed
 search.performed source.registered source.merged snapshot.stored snapshot.extracted fragments.segmented handle.issued bibkey.assigned
 claim.asserted claim.revised claim.retracted claim.parked claim.escalated
 check.recorded probe.recorded audit.started audit.completed
-document.submitted document.built release.gated release.sampled release.signed bundle.exported
+document.submitted document.built release.started release.gated release.sampled release.signed bundle.exported
 queue.item_created human.decided escalation.raised escalation.answered
 ledger.lock_recovered ledger.recovered
 bibliography.recorded
 `.trim().split(/\s+/);
 
 describe("event catalogue", () => {
-  test("has exactly the types of spec 6.5 plus bibliography.recorded", () => {
+  test("has exactly the types of spec 6.5 plus the two that EVENTS.md adds", () => {
     assert.deepEqual([...EVENT_TYPES].sort(), [...SPEC_TYPES].sort());
     assert.ok(isEventType("claim.asserted"));
     assert.ok(!isEventType("claim.verified"));
@@ -112,6 +112,49 @@ describe("rules the payload schemas carry", () => {
     assertEvent(withFetch({ ...base, outcome: "undetermined", reason: "rate_limited", status: 429 }));
     assert.throws(() => assertEvent(withFetch({ ...base, outcome: "undetermined" })), SchemaError);
     assert.throws(() => assertEvent(withFetch({ ...base, outcome: "not_found" })), SchemaError);
+  });
+});
+
+describe("what a person accepted, and what a later reader has to find", () => {
+  const sample = <T extends EventType>(type: T, n = 0) => structuredClone(SAMPLES[type][n]) as Record<string, unknown>;
+  const refused = (type: EventType, data: unknown) => assert.throws(() => assertEvent(envelope(type, data)), SchemaError, JSON.stringify(data));
+
+  test("a signature names the build whose files it covers", () => {
+    const { build: _, ...signed } = sample("release.signed");
+    refused("release.signed", signed);
+  });
+
+  test("an acknowledgement holds the obligation as it was seen, not only its code", () => {
+    const seen = SAMPLES["human.decided"].find((data) => data.decision === "acknowledge")!;
+    refused("human.decided", { ...seen, obligation: "weak_auditor" });
+    assertEvent(envelope("human.decided", { ...seen, obligation: { code: "flag_unresolved", claim: { claim: ulid(40), version: 2 }, flag: "concern" } }));
+  });
+
+  test("a sample names what it was drawn from, so that the draw can be repeated", () => refused("release.sampled", { ...sample("release.sampled"), population: 12 }));
+
+  test("only a pass can end a recorded retraction", () => {
+    const [passed, failed] = (["pass", "fail"] as const).map((verdict) => SAMPLES["check.recorded"].find((data) => data.verdict === verdict)!);
+    assertEvent(envelope("check.recorded", { ...passed, reinstated: true }));
+    refused("check.recorded", { ...passed, reinstated: false });
+    refused("check.recorded", { ...failed, reinstated: true });
+  });
+
+  test("a choice that was not made is absent, never false or empty", () => {
+    assertEvent(envelope("session.started", { ...sample("session.started"), autoConfirmPlan: true }));
+    refused("session.started", { ...sample("session.started"), autoConfirmPlan: false });
+    refused("model.requested", { ...sample("model.requested"), inputs: [] });
+    refused("model.requested", { ...sample("model.requested"), inputs: [hash("7"), hash("7")] });
+  });
+
+  test("a call that never ran says why", () => {
+    for (const reason of ["interrupted", "awaiting_human", "document_submitted", "plan_changed", "claim_changed", "input_pending", "refused"]) assertEvent(envelope("tool.denied", { invocation: ulid(6), reason }));
+    refused("tool.denied", { invocation: ulid(6), reason: "because" });
+  });
+
+  test("a stub shows that a release was tried, and for which document", () => {
+    const stub = { v: 1, seq: 4, prev: hash("0"), type: "release.started", doc: "0".repeat(32), body: hash("1"), hash: hash("2"), redacted: true };
+    assert.ok(check(RedactedEvent, stub).ok);
+    assert.ok(!check(RedactedEvent, { ...stub, doc: null }).ok);
   });
 });
 

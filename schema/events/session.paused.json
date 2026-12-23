@@ -240,6 +240,14 @@
             {
               "const": "user",
               "type": "string"
+            },
+            {
+              "const": "context_too_small",
+              "type": "string"
+            },
+            {
+              "const": "output_truncated",
+              "type": "string"
             }
           ]
         },

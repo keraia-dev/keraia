@@ -105,7 +105,7 @@ export const ExtractionResult = Strict({
 });
 export type ExtractionResult = Static<typeof ExtractionResult>;
 
-export const ExtractionFailure = OneOf("timeout", "crashed", "invalid_output", "worker_unavailable", "unsupported");
+export const ExtractionFailure = OneOf("timeout", "crashed", "invalid_output", "worker_unavailable", "unsupported", "too_large", "out_of_memory");
 export type ExtractionFailure = Static<typeof ExtractionFailure>;
 
 export const fragmentFacts = {
@@ -173,9 +173,12 @@ export const execStartFacts = {
   /** False where the platform cannot enforce a memory limit (macOS). */
   memoryLimited: Type.Boolean(),
 };
+/** Changes that the list beside it leaves out, because one event cannot hold them all. The manifests have every file. */
+export const changesOmitted = Type.Optional(Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }));
 export const execEndFacts = {
   after: BlobRef,
   changed: Type.Array(WorkChange),
+  changesOmitted,
   exit: Type.Optional(Type.Integer()),
   signal: Type.Optional(Text),
   timedOut: Type.Boolean(),
@@ -324,7 +327,12 @@ const checkCommon = {
   /** D-NUM-RUN: where the numbers of the claim appear in recorded shell output. */
   runs: Type.Optional(Type.Array(Strict({ exec: Ulid, blob: Sha256, offset: Count }))),
 };
-const passed = { ...checkCommon, verdict: Type.Literal("pass") };
+const passed = {
+  ...checkCommon,
+  verdict: Type.Literal("pass"),
+  /** D-RETRACT: a registry reports that a retraction was reversed. A pass without this does not end a retraction recorded earlier. */
+  reinstated: Type.Optional(Type.Literal(true)),
+};
 /** Nothing fails or stays open silently: both verdicts carry a reason from the closed list. */
 const notPassed = { ...checkCommon, verdict: OneOf("fail", "inconclusive"), reason: CheckReason };
 

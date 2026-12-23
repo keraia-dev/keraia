@@ -336,6 +336,56 @@
           "items": {
             "type": "string"
           }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "line",
+              "code"
+            ],
+            "properties": {
+              "line": {
+                "minimum": 1,
+                "maximum": 9007199254740991,
+                "type": "integer"
+              },
+              "code": {
+                "anyOf": [
+                  {
+                    "const": "malformed",
+                    "type": "string"
+                  },
+                  {
+                    "const": "unclosed",
+                    "type": "string"
+                  },
+                  {
+                    "const": "undefined_macro",
+                    "type": "string"
+                  },
+                  {
+                    "const": "too_long",
+                    "type": "string"
+                  },
+                  {
+                    "const": "invalid_json",
+                    "type": "string"
+                  },
+                  {
+                    "const": "invalid_item",
+                    "type": "string"
+                  },
+                  {
+                    "const": "missing_file",
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          }
         }
       }
     }

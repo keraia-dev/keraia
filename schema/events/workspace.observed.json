@@ -509,6 +509,11 @@
             }
           }
         },
+        "changesOmitted": {
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
         "at": {
           "anyOf": [
             {
@@ -518,8 +523,16 @@
             {
               "const": "before_exec",
               "type": "string"
+            },
+            {
+              "const": "recovery",
+              "type": "string"
             }
           ]
+        },
+        "run": {
+          "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+          "type": "string"
         }
       }
     }

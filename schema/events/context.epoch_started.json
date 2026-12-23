@@ -230,6 +230,10 @@
             {
               "const": "session_continued",
               "type": "string"
+            },
+            {
+              "const": "refusal",
+              "type": "string"
             }
           ]
         },

@@ -376,6 +376,34 @@
             {
               "const": "gate_error",
               "type": "string"
+            },
+            {
+              "const": "interrupted",
+              "type": "string"
+            },
+            {
+              "const": "awaiting_human",
+              "type": "string"
+            },
+            {
+              "const": "document_submitted",
+              "type": "string"
+            },
+            {
+              "const": "plan_changed",
+              "type": "string"
+            },
+            {
+              "const": "claim_changed",
+              "type": "string"
+            },
+            {
+              "const": "input_pending",
+              "type": "string"
+            },
+            {
+              "const": "refused",
+              "type": "string"
             }
           ]
         }

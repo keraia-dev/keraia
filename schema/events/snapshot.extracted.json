@@ -485,8 +485,39 @@
                 {
                   "const": "unsupported",
                   "type": "string"
+                },
+                {
+                  "const": "too_large",
+                  "type": "string"
+                },
+                {
+                  "const": "out_of_memory",
+                  "type": "string"
                 }
               ]
+            },
+            "extractor": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "name",
+                "version",
+                "params"
+              ],
+              "properties": {
+                "name": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "version": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "params": {
+                  "pattern": "^sha256:[0-9a-f]{64}$",
+                  "type": "string"
+                }
+              }
             }
           }
         }
