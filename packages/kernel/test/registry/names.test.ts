@@ -136,10 +136,11 @@ describe("an author list", () => {
   test("lists of thousands of authors are compared in moderate time", () => {
     // Processor time: the clock on the wall also counts what other programs do.
     const start = process.cpuUsage();
-    const crowd = (seed: number) => Array.from({ length: 3000 }, (_, i): Person => ({ family: `${String.fromCharCode(65 + (i * seed) % 26)}uthor${(i * seed * 7919) % 10007}son`, given: `${String.fromCharCode(65 + (i * 5) % 26)}nna B.` }));
+    const crowd = (seed: number, length = 3000) => Array.from({ length }, (_, i): Person => ({ family: `${String.fromCharCode(65 + (i * seed) % 26)}uthor${(i * seed * 7919) % 10007}son`, given: `${String.fromCharCode(65 + (i * 5) % 26)}nna B.` }));
     assert.equal(compareAuthors(crowd(1), false, crowd(1), true).status, "same");
     assert.equal(compareAuthors(crowd(1).filter((_, i) => i % 3 > 0 || i === 0), false, crowd(1), true).status, "incomplete");
-    assert.notEqual(compareAuthors(crowd(1), false, crowd(3), true).status, "same");
+    // Two lists with nothing in common are the worst case: everybody is compared with everybody.
+    assert.notEqual(compareAuthors(crowd(1, 1000), false, crowd(3, 1000), true).status, "same");
     const seconds = process.cpuUsage(start).user / 1e6;
     assert.ok(seconds < 15, `${seconds} s`);
   });

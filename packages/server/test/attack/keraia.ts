@@ -5,7 +5,7 @@
 // ones get a restart as soon as they are ready. A launcher starts itself once more as the server, so the launchers of this
 // program do that as well.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseServe } from "../../../cli/src/serve/arguments.ts";
 import { launch } from "../../../cli/src/serve/launch.ts";
@@ -29,7 +29,9 @@ async function reach(step: string): Promise<void> {
   if (step !== "start.load" || holder() === undefined) return;
   let signals = 0;
   for (const name of [STOP_SIGNAL, RESTART_SIGNAL]) process.on(name, () => writeFileSync(join(folder, `signal ${++signals}`), name));
-  writeFileSync(join(folder, "waiting"), String(process.pid));
+  // Whoever sees the file sends signals to the number in it, and an empty one would be 0: everybody in the group of the test.
+  writeFileSync(join(folder, "waiting.part"), String(process.pid));
+  renameSync(join(folder, "waiting.part"), join(folder, "waiting"));
   for (let test = holder(); test !== undefined; test = holder()) {
     try {
       process.kill(test, 0);

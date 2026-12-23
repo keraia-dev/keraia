@@ -240,7 +240,9 @@ describe("HTTP-13 large blobs and parts of them", () => {
   });
 
   test("eight readers of 50 MB that stop reading cost next to nothing and are cut off in the end", { timeout: 60_000 }, async () => {
-    const server = await startTestServer({ limits: { stalledConnectionMs: 1_000 } });
+    // Bun looks at idle connections every four seconds, in real time, so 8 s are at least 4. The first answer needs up to one,
+    // in which the server reads the 50 MB and nothing moves.
+    const server = await startTestServer({ limits: { stalledConnectionMs: 8_000 } });
     const content = pattern(50 * MIB);
     const blob = await original(server, content);
     assert.equal(createHash("sha256").update((await load(server, blob)).bytes).digest("hex"), blob.sha256.slice(7));
@@ -255,8 +257,7 @@ describe("HTTP-13 large blobs and parts of them", () => {
     for (let round = 0; round < 20; round++) (await server.client.call("getHealth")).ok();
     const grown = ((await settle()) - before) / MIB;
     assert.ok(grown < 10, `${grown.toFixed(1)} MB more`);
-    // Bun looks at idle connections every four seconds, in real time.
-    await new Promise((resolve) => { setTimeout(resolve, 9_000); });
+    await new Promise((resolve) => { setTimeout(resolve, 13_000); });
     for (const reader of readers) {
       reader.resume();
       await assert.rejects(reader.readTo("this is not in the content"), /the server closed the connection/);
