@@ -8,22 +8,23 @@ import { Failure, redactor, sdkFailure } from "./failure.ts";
 import { SDK_TIMEOUT_MS, plainFetch } from "./http.ts";
 import type { NativeRequest } from "./lower.ts";
 import { capabilitiesOf } from "./models.ts";
-import { type RawEvent, type StreamOptions, defineProvider, toolEvent } from "./stream.ts";
+import { type RawEvent, type StreamOptions, defineProvider, meaning, toolEvent, withOwnIds } from "./stream.ts";
 import type { Finished, Message, ModelConfig, Provider } from "./types.ts";
 
-export function anthropic(config: ModelConfig, key: string, options: StreamOptions = {}): Provider {
+/** `key` is absent for endpoints that need none. */
+export function anthropic(config: ModelConfig, key: string | undefined, options: StreamOptions = {}): Provider {
   const redact = redactor(key);
   const { adaptive_thinking } = capabilitiesOf(config);
   return defineProvider(config, async function* (request, signal, alive) {
     // Everything the SDK would otherwise look up in the environment or in a login on disk is fixed here.
     const client = new Anthropic({
-      apiKey: key, authToken: null, baseURL: config.base_url ?? "https://api.anthropic.com", fetch: plainFetch({ "x-api-key": key }, request.maxOutput, alive),
+      apiKey: key ?? "none", authToken: null, baseURL: config.base_url ?? "https://api.anthropic.com", fetch: plainFetch(key === undefined ? {} : { "x-api-key": key }, request.maxOutput, alive),
       maxRetries: 0, timeout: SDK_TIMEOUT_MS, streamIdleTimeout: null, logLevel: "off", openTelemetry: false,
     });
     try {
-      yield* readMessage(await client.messages.create({ ...messagesBody(config.model, request, adaptive_thinking), stream: true }, { signal }));
+      yield* readMessage(await client.messages.create({ ...messagesBody(config.alias ?? config.model, request, adaptive_thinking), stream: true }, { signal }));
     } catch (error) {
-      throw sdkFailure(error, Anthropic, redact);
+      throw sdkFailure(error, Anthropic, redact, options.time?.now());
     }
   }, { ...options, secret: key });
 }
@@ -66,9 +67,11 @@ function toParam(message: Message): Anthropic.MessageParam {
   ] };
 }
 
-const STOP: Partial<Record<string, Finished>> = {
+/** The type of the SDK is the list: a new reason breaks the build until somebody has decided what it means. */
+const STOP = {
   end_turn: "end", stop_sequence: "end", tool_use: "tool_use", max_tokens: "length", model_context_window_exceeded: "length", refusal: "refusal",
-};
+  pause_turn: undefined, // only for tools that run at the vendor, and no request of ours has any
+} satisfies Record<Anthropic.StopReason, Finished | undefined>;
 
 /** Reads the raw events instead of the SDK's message helper, whose lenient parser would turn a cut-off call into a plausible one. */
 export async function* readMessage(events: AsyncIterable<Anthropic.RawMessageStreamEvent>): AsyncGenerator<RawEvent> {
@@ -77,6 +80,7 @@ export async function* readMessage(events: AsyncIterable<Anthropic.RawMessageStr
   let complete = false;
   const blocks: Anthropic.ContentBlock[] = [];
   const inputs = new Map<number, string>();
+  const closed = new Set<number>();
   const confused = (what: string) => new Failure("malformed_output", `the stream contradicts itself: ${what}`);
   for await (const event of events) {
     switch (event.type) {
@@ -105,6 +109,7 @@ export async function* readMessage(events: AsyncIterable<Anthropic.RawMessageStr
         else if (delta.type === "input_json_delta") inputs.set(event.index, (inputs.get(event.index) ?? "") + delta.partial_json);
         break;
       }
+      case "content_block_stop": closed.add(event.index); break;
       case "message_delta":
         stop = event.delta.stop_reason;
         if (message) {
@@ -119,8 +124,9 @@ export async function* readMessage(events: AsyncIterable<Anthropic.RawMessageStr
   }
   if (!message || !complete || stop === null) throw new Failure("transport", "the stream ended before the response was complete");
   const raw = JSON.stringify({ ...message, content: blocks.map((block, index) => (inputs.has(index) ? { ...block, input_json: inputs.get(index) } : block)) });
-  const reason = STOP[stop];
+  const reason = meaning(STOP, stop);
   if (!reason) throw new Failure("malformed_output", stop === "schema_enforcement_failed" ? "the model could not follow the schema" : `unknown stop reason ${JSON.stringify(stop)}`, { raw });
+  const ids = withOwnIds(blocks.flatMap((block, index) => (block.type === "tool_use" ? [{ index, id: block.id }] : [])));
   const content: unknown[] = [];
   const calls: RawEvent[] = [];
   for (const [index, block] of blocks.entries()) {
@@ -128,8 +134,12 @@ export async function* readMessage(events: AsyncIterable<Anthropic.RawMessageStr
       if (block.type !== "text" || block.text !== "") content.push(block);
       continue;
     }
-    const call = toolEvent({ id: block.id, name: block.name, json: inputs.get(index) ?? "" }, reason);
-    content.push({ ...block, input: call.type === "tool_call" ? call.call.arguments : {} });
+    if (!block.name) throw new Failure("malformed_output", "a tool call has no name", { raw });
+    // A call without arguments has an empty text here, and only the end of its block tells it from one that was cut off.
+    const json = closed.has(index) ? inputs.get(index) || "{}" : undefined;
+    const { id } = ids.find((own) => own.index === index)!;
+    const call = toolEvent({ id, name: block.name, json }, reason);
+    content.push({ ...block, id, input: call.type === "tool_call" ? call.call.arguments : {} });
     calls.push(call);
   }
   yield* calls;

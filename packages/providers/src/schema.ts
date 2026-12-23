@@ -123,13 +123,37 @@ function fits(value: unknown, wire: JsonSchema): boolean {
 
 export type Parsed = { ok: true; value: unknown } | { ok: false };
 
-/** Complete JSON or nothing: the lenient parsers of the SDKs turn a cut-off answer into a plausible object. */
+/**
+ * Complete JSON with one meaning, or nothing: the lenient parsers of the SDKs turn a cut-off answer into a plausible
+ * object, and `JSON.parse` keeps the last of two equal keys without a word.
+ */
 export function parseJson(text: string): Parsed {
   try {
     const value = JSON.parse(text) as unknown;
     JSON.stringify(value); // overflows the stack when values are nested too deeply for anyone to record them
-    return { ok: true, value };
+    return hasEqualKeys(text) ? { ok: false } : { ok: true, value };
   } catch {
     return { ok: false };
   }
+}
+
+/** For valid JSON only: there a string before a colon is a key. */
+function hasEqualKeys(json: string): boolean {
+  const open: Set<string>[] = [];
+  for (let at = 0; at < json.length; at += 1) {
+    const sign = json[at];
+    if (sign === "{") open.push(new Set());
+    else if (sign === "}") open.pop();
+    else if (sign === '"') {
+      const start = at;
+      for (at += 1; json[at] !== '"'; at += 1) if (json[at] === "\\") at += 1;
+      let next = at + 1;
+      while (next < json.length && json[next]!.trim() === "") next += 1;
+      if (json[next] !== ":") continue;
+      const key = JSON.parse(json.slice(start, at + 1)) as string;
+      if (open.at(-1)!.has(key)) return true;
+      open.at(-1)!.add(key);
+    }
+  }
+  return false;
 }

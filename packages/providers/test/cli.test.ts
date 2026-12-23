@@ -12,11 +12,11 @@ const ask: ModelRequest = { system: "You write.", messages: [{ role: "user", tex
 const claude = { provider: "claude-cli", model: "claude-opus-5-6" } as const;
 const codex = { provider: "codex-cli", model: "gpt-6.2-sol" } as const;
 const configs = { claude, codex };
-/** Every case starts real processes. */
-const slow = { timeout: 120_000 };
+/** Every case starts real processes. Elsewhere none is started at all: see `checkConfinement`. */
+const slow = { timeout: 120_000, skip: process.platform === "darwin" ? false : "clients can be confined only on macOS" };
 type Client = keyof typeof configs;
 
-const send = (client: Client, installed: Installed, request = ask): Promise<Collected> => collect(respond(createProvider(configs[client], { env: installed.env }), request, { retry: { maxRetries: 0 } }));
+const send = (client: Client, installed: Installed, request = ask): Promise<Collected> => collect(respond(createProvider(configs[client], { env: installed.env, confinement: installed.confinement }), request, { retry: { maxRetries: 0 } }));
 async function run(client: Client, mode: string, request = ask) {
   using installed = install(client, mode);
   const result = await send(client, installed, request);
@@ -41,7 +41,7 @@ describe("command-line clients", () => {
   test("answer roles with structured output, and tools through the same mechanism", slow, async () => {
     for (const client of ["claude", "codex"] as const) {
       using installed = install(client);
-      const provider = createProvider(configs[client], { env: installed.env });
+      const provider = createProvider(configs[client], { env: installed.env, confinement: installed.confinement });
       const role = await callRole({ provider, system: "You audit.", prompt: "Give the object", output: { name: "x", schema: Strict({ answer: Text }) } });
       assert.ok(role.ok, client);
       assert.deepEqual([role.value, role.model], [{ answer: "yes" }, configs[client].model]);
@@ -86,7 +86,7 @@ describe("command-line clients", () => {
       for (const mode of modes) {
         using installed = install(client, `${mode}-live`);
         const events: StreamEvent[] = [];
-        for await (const event of createProvider(configs[client], { env: installed.env }).stream(ask)) events.push(event);
+        for await (const event of createProvider(configs[client], { env: installed.env, confinement: installed.confinement }).stream(ask)) events.push(event);
         const stop = events.at(-1)!;
         assert.ok(stop.type === "stop" && stop.reason === "error" && stop.error.kind === "not_isolated", `${client} ${mode}: ${JSON.stringify(stop)}`);
         assert.equal(events.length, 1, `${client} ${mode}`);
@@ -160,7 +160,7 @@ describe("command-line clients", () => {
     const controller = new AbortController();
     let last: StreamEvent | undefined;
     let cancelled = 0;
-    for await (const event of createProvider(claude, { env: installed.env }).stream(ask, controller.signal)) {
+    for await (const event of createProvider(claude, { env: installed.env, confinement: installed.confinement }).stream(ask, controller.signal)) {
       last = event;
       if (event.type !== "text_delta") continue;
       cancelled = performance.now();
@@ -184,7 +184,7 @@ describe("command-line clients", () => {
       const controller = new AbortController();
       setTimeout(() => controller.abort(), 700);
       const started = performance.now();
-      const result = await collect(respond(createProvider(configs[client], { env: installed.env }), ask, { signal: controller.signal }));
+      const result = await collect(respond(createProvider(configs[client], { env: installed.env, confinement: installed.confinement }), ask, { signal: controller.signal }));
       assert.equal(failure(result).kind, "aborted");
       assert.ok(performance.now() - started < 2_500, client);
       assert.ok(await until(() => workspaces(directory).length === 0), client);
@@ -195,7 +195,7 @@ describe("command-line clients", () => {
   test("codex is never stopped while it renews its login: the old one no longer works", slow, () => inOwnTemp(async (directory) => {
     using installed = install("codex", "renews-login-live");
     const controller = new AbortController();
-    const result = collect(respond(createProvider(codex, { env: installed.env }), ask, { signal: controller.signal }));
+    const result = collect(respond(createProvider(codex, { env: installed.env, confinement: installed.confinement }), ask, { signal: controller.signal }));
     assert.ok(await until(() => existsSync(join(installed.login, "renewal-asked"))));
     controller.abort();
     assert.equal(failure(await result).kind, "aborted");
@@ -214,7 +214,7 @@ describe("command-line clients", () => {
 
   test("a client does not outlive the program that started it, and leaves no private text behind", slow, () => inOwnTemp(async (directory) => {
     using installed = install("claude", "hangs-live");
-    const { status, stderr } = spawnSync(process.execPath, [join(import.meta.dirname, "support/exits-early.ts")], { env: { ...process.env, ...installed.env, TMPDIR: directory }, encoding: "utf8" });
+    const { status, stderr } = spawnSync(process.execPath, [join(import.meta.dirname, "support/exits-early.ts"), JSON.stringify(installed.confinement)], { env: { ...process.env, ...installed.env, TMPDIR: directory }, encoding: "utf8" });
     assert.equal(status, 7, stderr);
     const [start] = installed.live();
     assert.ok(start?.input !== undefined);
@@ -249,6 +249,31 @@ describe("command-line clients", () => {
     assert.ok(cut.ok && cut.response.stop === "length");
   });
 
+  test("MODEL-01 a client that ends after any event but the last has given no answer", slow, async () => {
+    for (const [client, events] of [["claude", 6], ["codex", 5]] as const) {
+      for (let at = 0; at < events; at += 1) assert.equal(failure((await run(client, `ends-after-${at}`)).result).kind, "transport", `${client} after ${at} events`);
+      assert.ok((await run(client, `ends-after-${events}`)).result.ok, client);
+    }
+  });
+
+  test("MODEL-02 a cut answer of a client calls no tool, whatever ending it has", slow, async () => {
+    const whole = JSON.stringify({ text: "", tool_calls: [{ name: "revise", arguments: { claim: "c:abcde", action: "retract" } }] });
+    const tools = [{ name: "revise", description: "Revise", parameters: { type: "object", properties: { claim: { type: "string" }, action: { type: "string" }, reason: { type: "string" } }, required: ["claim", "action"], additionalProperties: false } }];
+    const says = (stop: string, text: string) => `says-${stop}-${Buffer.from(text).toString("base64url")}-live`;
+    // Inside the call, where an object that was closed for it would be a valid retraction, and one character before the end.
+    const cuts = [whole.indexOf(',"action"'), whole.indexOf("retract") + 7, whole.indexOf("retract") + 8, whole.indexOf("}]}"), whole.length - 2, whole.length - 1];
+    for (const client of ["claude", "codex"] as const) {
+      const complete = (await run(client, says("tool_use", whole), { ...ask, tools })).result;
+      assert.ok(complete.ok && complete.response.toolCalls.length === 1, `${client} ${JSON.stringify(complete)}`);
+      for (const [stop, ends] of [["tool_use", cuts], ["max_tokens", [...cuts, whole.length]]] as const) {
+        for (const at of ends) {
+          const { result } = await run(client, says(stop, whole.slice(0, at)), { ...ask, tools });
+          assert.ok(result.ok ? result.response.stop === "length" && result.response.toolCalls.length === 0 : result.error.kind === "malformed_output", `${client} ${stop} ${at}: ${JSON.stringify(result)}`);
+        }
+      }
+    }
+  });
+
   test("a refusal and a call of a tool that nobody offered are never an empty answer", slow, async () => {
     const declined = (await run("codex", "declines-live")).result;
     assert.ok(declined.ok && declined.response.stop === "refusal");
@@ -263,7 +288,7 @@ describe("command-line clients", () => {
     assert.ok((await run("codex", "clean", { ...ask, messages: [{ role: "user", text: "\u{1d6fc}".repeat(2 ** 19 + 1) }] })).result.ok);
   });
 
-  test("codex is not used with a home that holds instructions or skills, or without a login", async () => {
+  test("codex is not used with a home that holds instructions or skills, or without a login", slow, async () => {
     for (const path of ["AGENTS.md", "AGENTS.override.md", "skills/x/SKILL.md"]) {
       using installed = install("codex");
       mkdirSync(join(installed.login, path, ".."), { recursive: true });
@@ -273,20 +298,20 @@ describe("command-line clients", () => {
       assert.equal(installed.live().length, 0);
     }
     using installed = install("codex");
-    const provider = createProvider(codex, { env: { ...installed.env, KERAIA_CODEX_HOME: "/nonexistent" } });
+    const provider = createProvider(codex, { env: { ...installed.env, KERAIA_CODEX_HOME: "/nonexistent" }, confinement: installed.confinement });
     assert.equal(failure(await collect(respond(provider, ask))).kind, "auth");
   });
 
   test("codex finds a login directory that is given as a relative path", slow, async () => {
     using installed = install("codex");
-    const provider = createProvider(codex, { env: { ...installed.env, KERAIA_CODEX_HOME: relative(process.cwd(), installed.login) } });
+    const provider = createProvider(codex, { env: { ...installed.env, KERAIA_CODEX_HOME: relative(process.cwd(), installed.login) }, confinement: installed.confinement });
     assert.ok((await collect(respond(provider, ask))).ok);
     assert.equal(installed.live()[0]!.env["CODEX_HOME"], installed.login);
   });
 
   test("a model that the installed codex does not know is a bad request, not a failed rehearsal", slow, async () => {
     using installed = install("codex");
-    const error = failure(await collect(respond(createProvider({ ...codex, model: "gpt-5.2" }, { env: installed.env }), ask)));
+    const error = failure(await collect(respond(createProvider({ ...codex, model: "gpt-5.2" }, { env: installed.env, confinement: installed.confinement }), ask)));
     assert.deepEqual([error.kind, error.detail.includes("gpt-5.2"), installed.live().length], ["invalid_request", true, 0]);
   });
 

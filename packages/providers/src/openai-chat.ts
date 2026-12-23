@@ -6,44 +6,80 @@
 import type { Usage } from "@keraia/schema";
 import OpenAI from "openai";
 import type { ChatCompletionChunk, ChatCompletionCreateParamsStreaming, ChatCompletionMessageParam } from "openai/resources/chat/completions";
-import { Failure, redactor, sdkFailure } from "./failure.ts";
+import { Failure, ProviderConfigError, redactor, sdkFailure } from "./failure.ts";
 import { SDK_TIMEOUT_MS, plainFetch } from "./http.ts";
 import type { NativeRequest } from "./lower.ts";
 import { parseJson } from "./schema.ts";
-import { type RawEvent, type StreamOptions, defineProvider, toolEvent } from "./stream.ts";
-import type { Finished, Message, ModelConfig, Provider } from "./types.ts";
+import { type RawEvent, type StreamOptions, defineProvider, meaning, toolEvent, withOwnIds } from "./stream.ts";
+import type { Effort, Finished, Message, ModelConfig, Provider } from "./types.ts";
+
+/**
+ * How one server spells the protocol, as data (src/catalog). It renames and leaves out; it cannot replace a field of a
+ * request, switch anything on at the server, or make an answer count that would not count without it (`dialectProblem`).
+ */
+export interface Dialect {
+  /** The name of the output limit. */
+  limit?: "max_tokens" | "max_completion_tokens";
+  /** The server refuses `stream_options` and reports its usage unasked. */
+  usage?: "unasked";
+  /** The efforts that the server has, in its own words. Any other is refused before anything is sent. */
+  efforts?: Partial<Record<Effort, string>>;
+  /** Fields that every request carries; only those in `NARROWING`. */
+  constants?: Readonly<Record<string, unknown>>;
+  /** What further finish reasons mean. */
+  finish?: Readonly<Record<string, Finished>>;
+}
+
+/** Every constant field there may be, with its only value. Each one takes a freedom from the server. A new one is a decision about the laws, so it is made here and not in an entry. */
+const NARROWING: Readonly<Record<string, unknown>> = { "provider.allow_fallbacks": false, "provider.require_parameters": true };
+const MEANINGS: ReadonlySet<unknown> = new Set<Finished>(["end", "tool_use", "length", "refusal"]);
+
+/** What a dialect says that no dialect may say. */
+export function dialectProblem({ constants = {}, finish = {} }: Dialect): string | undefined {
+  for (const [field, value] of leaves(constants)) if (!Object.hasOwn(NARROWING, field) || NARROWING[field] !== value) return `a request must not carry the constant field ${field}: ${JSON.stringify(value)}`;
+  for (const [word, means] of Object.entries(finish)) if (Object.hasOwn(FINISH, word) || !MEANINGS.has(means)) return `the finish reason ${word} must not mean ${String(means)}`;
+  return undefined;
+}
+
+const leaves = (value: object, path = ""): [string, unknown][] => Object.entries(value).flatMap(([key, inner]) => (
+  typeof inner === "object" && inner !== null && !Array.isArray(inner) && Object.keys(inner).length > 0 ? leaves(inner, `${path}${key}.`) : [[`${path}${key}`, inner] as [string, unknown]]));
 
 /** `key` is absent for endpoints that need none. */
-export function openaiChat(config: ModelConfig, key: string | undefined, options: StreamOptions = {}): Provider {
+export function openaiChat(config: ModelConfig, key: string | undefined, options: StreamOptions = {}, dialect: Dialect = {}): Provider {
+  const problem = dialectProblem(dialect);
+  if (problem) throw new ProviderConfigError(problem);
   const redact = redactor(key);
   const official = config.base_url === undefined;
   return defineProvider(config, async function* (request, signal, alive) {
+    const end = watchForEnd();
     const client = new OpenAI({
       apiKey: key ?? "none", adminAPIKey: null, organization: null, project: null, baseURL: config.base_url ?? "https://api.openai.com/v1",
-      fetch: plainFetch(key === undefined ? {} : { authorization: `Bearer ${key}` }, request.maxOutput, alive), maxRetries: 0, timeout: SDK_TIMEOUT_MS, logLevel: "off",
+      fetch: plainFetch(key === undefined ? {} : { authorization: `Bearer ${key}` }, request.maxOutput, (bytes) => { alive(); end.look(bytes); }), maxRetries: 0, timeout: SDK_TIMEOUT_MS, logLevel: "off",
     });
     try {
-      yield* readChunks(await client.chat.completions.create(chatBody(config.model, request, official), { signal }));
+      yield* readChunks(await client.chat.completions.create(chatBody(config.alias ?? config.model, request, official, dialect), { signal }), end.isThere, dialect);
     } catch (error) {
-      throw sdkFailure(error, OpenAI, redact);
+      throw sdkFailure(error, OpenAI, redact, options.time?.now());
     }
   }, { ...options, secret: key });
 }
 
-function chatBody(model: string, request: NativeRequest, official: boolean): ChatCompletionCreateParamsStreaming {
+function chatBody(model: string, request: NativeRequest, official: boolean, { limit = official ? "max_completion_tokens" : "max_tokens", usage, efforts, constants }: Dialect): ChatCompletionCreateParamsStreaming {
   const { system, tools, toolChoice, output, maxOutput, effort, temperature, cacheKey } = request;
+  const said = effort && (efforts ? efforts[effort] : effort);
+  if (effort && !said) throw new Failure("invalid_request", `this provider has no effort ${effort}, only: ${Object.keys(efforts ?? {}).join(", ") || "none"}`);
   return {
-    model, stream: true, stream_options: { include_usage: true },
+    model, stream: true, ...(usage !== "unasked" && { stream_options: { include_usage: true } }),
     messages: [...(system === "" ? [] : [{ role: "system" as const, content: system }]), ...request.messages.flatMap(toParams)],
     // Compatible servers know the older name, and may refuse parameters they do not know.
-    ...(official ? { max_completion_tokens: maxOutput, store: false } : { max_tokens: maxOutput }),
+    [limit]: maxOutput, ...(official && { store: false }),
     ...(official && cacheKey !== undefined && { prompt_cache_key: cacheKey }),
     ...(tools.length > 0 && {
       tools: tools.map(({ name, description, parameters, strict }) => ({ type: "function" as const, function: { name, description, parameters, ...(strict && { strict }) } })),
       tool_choice: typeof toolChoice === "object" ? { type: "function" as const, function: { name: toolChoice.name } } : toolChoice,
     }),
     ...(output && { response_format: { type: "json_schema" as const, json_schema: { name: output.name, schema: output.schema, strict: true } } }),
-    ...(effort && { reasoning_effort: effort }), ...(temperature !== undefined && { temperature }),
+    ...(said && { reasoning_effort: said as Effort }), ...(temperature !== undefined && { temperature }), ...constants,
   };
 }
 
@@ -55,7 +91,11 @@ function toParams(message: Message): ChatCompletionMessageParam[] {
   return [{ role: "assistant", content: text, ...(toolCalls.length > 0 && { tool_calls: toolCalls.map(({ id, name, arguments: args }) => ({ id, type: "function" as const, function: { name, arguments: JSON.stringify(args) } })) }) }];
 }
 
-const FINISH: Partial<Record<string, Finished>> = { stop: "end", length: "length", tool_calls: "tool_use", content_filter: "refusal" };
+/** The type of the SDK is the list: a new reason breaks the build until somebody has decided what it means. */
+const FINISH = {
+  stop: "end", length: "length", tool_calls: "tool_use", content_filter: "refusal",
+  function_call: undefined, // of a form of calls that no request of ours offers
+} satisfies Record<NonNullable<ChatCompletionChunk.Choice["finish_reason"]>, Finished | undefined>;
 
 /** Reasoning is not part of the protocol; compatible servers send it under one of these names. */
 type Delta = Omit<ChatCompletionChunk.Choice.Delta, "tool_calls"> & { reasoning_content?: unknown; reasoning?: unknown; reasoning_details?: ReasoningDetail[] | null; tool_calls?: CallPart[] | null };
@@ -64,7 +104,23 @@ type CallPart = ChatCompletionChunk.Choice.Delta.ToolCall & { extra_content?: un
 /** OpenRouter's form for what other vendors sign or encrypt. */
 interface ReasoningDetail { type: string; text?: string; summary?: string; signature?: string | null; format?: string | null }
 
-async function* readChunks(chunks: AsyncIterable<ChatCompletionChunk>): AsyncGenerator<RawEvent> {
+/** The SDK stops at the last line of the protocol, and just the same where the connection has ended before it. */
+function watchForEnd() {
+  const decoder = new TextDecoder();
+  let tail = "\n";
+  let there = false;
+  return {
+    look(bytes: Uint8Array) {
+      if (there) return;
+      const text = tail + decoder.decode(bytes, { stream: true });
+      there = /[\r\n]data: ?\[DONE\]/.test(text);
+      tail = text.slice(-16);
+    },
+    isThere: () => there,
+  };
+}
+
+async function* readChunks(chunks: AsyncIterable<ChatCompletionChunk>, isWhole: () => boolean, dialect: Dialect): AsyncGenerator<RawEvent> {
   let named: string | undefined;
   let finish: string | null = null;
   let text = "";
@@ -74,8 +130,12 @@ async function* readChunks(chunks: AsyncIterable<ChatCompletionChunk>): AsyncGen
   const { calls, add } = collectCalls();
   let last: ChatCompletionChunk | undefined;
   let usage: ChatCompletionChunk["usage"];
+  let host: string | undefined;
   for await (const chunk of chunks) {
     last = chunk;
+    // OpenRouter names the company that ran the model. It goes into the record of the call and decides nothing.
+    const { provider } = chunk as { provider?: unknown };
+    if (typeof provider === "string" && provider !== "") host = provider;
     // Every new name is passed on: with two of them the model counts as unknown (stream.ts).
     if (chunk.model && chunk.model !== named) {
       named = chunk.model;
@@ -105,16 +165,16 @@ async function* readChunks(chunks: AsyncIterable<ChatCompletionChunk>): AsyncGen
     delta.tool_calls?.forEach(add);
     if (choice.finish_reason) finish = choice.finish_reason;
   }
-  if (!last || finish === null) throw new Failure("transport", "the stream ended before the response was complete");
+  if (!last || finish === null || !isWhole()) throw new Failure("transport", "the stream ended before the response was complete");
   const tools = withOwnIds(calls);
   const said = (args: (json: string) => string) => ({
     role: "assistant" as const, content: text, ...reasoning, ...(details.length > 0 && { reasoning_details: details }), ...(refusal !== "" && { refusal }),
     ...(tools.length > 0 && { tool_calls: tools.map(({ id, name, json, extra }) => ({ id, type: "function", function: { name, arguments: args(json) }, ...(extra != null && { extra_content: extra }) })) }),
   });
   const message = said((json) => json);
-  const raw = JSON.stringify({ id: last.id, model: last.model, choices: [{ index: 0, message, finish_reason: finish }], usage: usage ?? null });
+  const raw = JSON.stringify({ id: last.id, model: last.model, ...(host !== undefined && { provider: host }), choices: [{ index: 0, message, finish_reason: finish }], usage: usage ?? null });
   // Some servers finish a call with `stop`.
-  const reason = refusal !== "" ? "refusal" : finish === "stop" && tools.length > 0 ? "tool_use" : FINISH[finish];
+  const reason = refusal !== "" ? "refusal" : finish === "stop" && tools.length > 0 ? "tool_use" : meaning({ ...dialect.finish, ...FINISH }, finish);
   if (!reason) throw new Failure("malformed_output", `unknown finish reason ${JSON.stringify(finish)}`, { raw });
   if (tools.some(({ name }) => name === "")) throw new Failure("malformed_output", "a tool call has no name", { raw });
   for (const call of tools) yield toolEvent(call, reason);
@@ -157,17 +217,6 @@ function collectCalls(): { calls: Call[]; add: (part: CallPart) => void } {
       last = call;
     },
   };
-}
-
-/** Every call needs an ID that no other call of the response has: its result is matched by it. */
-function withOwnIds(calls: readonly Call[]): Call[] {
-  const taken = new Set<string>();
-  return calls.map((call, index) => {
-    let id = call.id || `call-${index}`;
-    while (taken.has(id)) id += `-${index}`;
-    taken.add(id);
-    return { ...call, id };
-  });
 }
 
 /** The protocol counts cached tokens inside the prompt; `Usage` keeps them apart. Gemini counts its reasoning only in the total. */

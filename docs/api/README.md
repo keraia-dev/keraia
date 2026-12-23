@@ -1119,7 +1119,7 @@ HTTP/1.1 200
     {"name": "models.ollama.provider", "value": "\"openai-chat\"", "by": "choice"},
     {"name": "models.ollama.model", "value": "\"example-new:30b\"", "by": "choice"},
     {"name": "models.google.service", "value": "\"google\"", "by": "choice"},
-    {"name": "models.google.provider", "value": "\"openai-chat\"", "by": "choice"},
+    {"name": "models.google.provider", "value": "\"gemini\"", "by": "choice"},
     {"name": "models.google.model", "value": "\"gemini-helium\"", "by": "choice"},
     {"name": "roles.generator", "value": "\"claude-agent\"", "by": "choice"},
     {"name": "roles.extractor", "value": "\"ollama\"", "by": "choice"},
@@ -1175,7 +1175,7 @@ HTTP/1.1 200
       ]
     }
   ],
-  "consent": "sha256:52905a5a5f729b27b04d5fc48aff3692d7489b88eb1c47c6f75c70e8b72aef23"
+  "consent": "sha256:017f205a7666c065ff1d10e35b5b2e0c56d35d03c8541308c24b8d11198898e0"
 }
 ```
 <!-- end of generated -->
@@ -1183,6 +1183,8 @@ HTTP/1.1 200
 `applySettings` repeats the request and adds `consent`. The server computes the preview again and compares. If the file has changed since `revision`, the answer is `content_changed`; if the outcome is another one for any other reason, such as new terms in the catalogue, it is `consent_changed`. In both cases nothing has happened, and the client shows a new preview.
 
 **`consent` is missing** when something keeps the choice from being applied. The entries of `problems` with `blocks: true` say what: a model that can neither call tools nor follow a schema as the generator, a use the vendor's terms forbid, a key that would cross the network unencrypted, a file the server cannot edit safely. Everything else is said and allowed: a key that is not there yet, a server that is down, an unknown model, an auditor of the generator's family.
+
+**What a model can do** comes from the catalogue. It cannot know the models of a server on the person's own computer or at an address they entered. For these a choice for the generator may also write `capabilities = { tools = true }`: if the server on this computer has reported it, the line has `reportedBy` with the name of that server, and at an own address it is an assumption, which the problem `unknown_model` says. In both cases nobody has checked it, and the person confirms it with the rest. For every other service nothing is declared.
 
 **Consent.** `destinations` names everybody outside this computer who would get text, with the kinds of text and the roles that send it. `isNew` marks what the settings in force do not send. Applying is the consent to exactly this list; it is recorded as `human.decided` with `decision: "choose_models"` and the person as actor. Two things a client has to say, because the server cannot know more:
 
@@ -1389,4 +1391,4 @@ Since the version of commit d60f698 (2026-12-23). All additions; a client of tha
 - **Quotations are whole sentences** of the source. A `{q}` line in `editClaim` whose anchor is a part of a sentence is refused.
 - In the label column of the terminal client a word may stand for the class: `verified by rule`, `by model`, `by person` (guide 4.3).
 - New flag `replaced`: a retracted article has a corrected version in its place.
-- The recorded session has a second sentence without a source, two more decisions (signing both), and other IDs. Its auditor is called `gemini-helium`, like the default. The mock refuses several approvals in one request with `single_decision_required`, as a server does.
+- The recorded session has a second sentence without a source, two more decisions (signing both), and other IDs. Its auditor is called `gemini-helium`, like the default. Its entry has the provider `openai-chat`; a new choice of Google writes `gemini`. The mock refuses several approvals in one request with `single_decision_required`, as a server does.

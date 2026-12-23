@@ -50,12 +50,12 @@ askService  POST /v1/settings/services/{service}/ask
 previewSettings  POST /v1/settings/preview
   body: SettingsRequest
   200: SettingsPreview
-  errors: content_changed, too_many_jobs, blob_corrupt, overloaded, read_only
+  errors: content_changed, settings_invalid, too_many_jobs, blob_corrupt, overloaded, read_only
 
 applySettings  POST /v1/settings/apply  (approval)
   body: SettingsApproval
   200: SettingsApplied
-  errors: content_changed, consent_changed, too_many_jobs, blob_corrupt, overloaded, read_only
+  errors: content_changed, consent_changed, settings_invalid, too_many_jobs, blob_corrupt, overloaded, read_only
 ```
 
 ### Events
@@ -1310,7 +1310,7 @@ RoleChoice =
   | AddressChoice
     use: "address"
     address: ModelAddress
-    provider: "anthropic" | "openai-chat"
+    provider: "anthropic" | "openai-chat" | "openai-responses" | "gemini"
     model: ModelName
     keyVariable?: KeyVariable
 
@@ -1484,7 +1484,7 @@ SettingsPreview =
   &
     revision: Sha256
     consent?: Sha256
-    changes: {name: string, value?: DisplayText, was?: DisplayText, by: "choice" | "file"}[]
+    changes: {name: string, value?: DisplayText, was?: DisplayText, by: "choice" | "file", reportedBy?: string}[]
     setup: ModelSetup
     destinations: Destination[]
     sessions: {session: Ulid, document: Slug, roles: Role[]}[]

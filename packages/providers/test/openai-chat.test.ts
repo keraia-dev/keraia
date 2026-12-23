@@ -34,6 +34,12 @@ describe("openai-chat", () => {
     assert.equal(JSON.parse(stop.raw).choices[0].message.content, "Hello");
   });
 
+  test("keeps the name of the host that a gateway gives, and invents none", async () => {
+    const rawOf = async (more: object) => { const { result } = await run([chunk({ content: "x" }), { ...(chunk({}, "stop") as object), ...more }, "[DONE]"], ask); assert.ok(result.ok); return JSON.parse(result.response.raw) as { provider?: unknown }; };
+    assert.equal((await rawOf({ provider: "DeepInfra" })).provider, "DeepInfra");
+    for (const more of [{}, { provider: 7 }, { provider: "" }]) assert.ok(!("provider" in await rawOf(more)));
+  });
+
   test("sends a compatible endpoint only what every server knows", async () => {
     const { body } = await run([chunk({ content: "x" }), chunk({}, "stop"), "[DONE]"], {
       system: "You write.", tools: [read], temperature: 0, cacheKey: "s1", messages: [
@@ -167,6 +173,16 @@ describe("openai-chat", () => {
     }
   });
 
+  test("an answer without the last line of the protocol was cut off, although it has its finish reason", async () => {
+    const events = [chunk({ content: "The effect was not" }), chunk({}, "stop")];
+    const cut = (await run(events)).result;
+    assert.ok(!cut.ok && cut.error.kind === "transport");
+    // Words in the text are not the line.
+    const said = (await run([chunk({ content: "\ndata: [DONE]\n" }), chunk({}, "stop")])).result;
+    assert.ok(!said.ok && said.error.kind === "transport");
+    assert.ok((await run([...events, "[DONE]"])).result.ok);
+  });
+
   test("a response that never ends is broken off", { timeout: 30_000 }, async () => {
     const endless: Answer = (response) => {
       response.writeHead(200, { "content-type": "text/event-stream" });
@@ -177,7 +193,7 @@ describe("openai-chat", () => {
     };
     await using server = await serve(endless);
     const result = await collect(respond(at(server.url), { ...ask, maxOutput: 100 }, once));
-    assert.ok(!result.ok && result.error.kind === "malformed_output");
+    assert.ok(!result.ok && result.error.kind === "timeout");
     await server.hungUp;
   });
 
@@ -194,7 +210,7 @@ describe("openai-chat", () => {
     };
     const patient = async (line: string) => {
       await using server = await serve(trickle(line));
-      const provider = createProvider({ provider: "openai-chat", model: "qwen3:32b", base_url: `${server.url}/v1`, capabilities: local }, { env: {}, idleTimeoutMs: 200 });
+      const provider = createProvider({ provider: "openai-chat", model: "qwen3:32b", base_url: `${server.url}/v1`, capabilities: local }, { env: {}, patience: { firstByteMs: 200, gapMs: 200 } });
       return await collect(respond(provider, ask, once));
     };
     assert.ok((await patient(": still thinking\n\n")).ok);

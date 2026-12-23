@@ -22,18 +22,21 @@ import { isSameModel } from "../models.ts";
 import { parseJson } from "../schema.ts";
 import { type RawEvent, type StreamOptions, defineProvider } from "../stream.ts";
 import type { ModelConfig, Provider } from "../types.ts";
+import type { Confinement } from "./confine.ts";
+import { checkConfinement } from "./probe.ts";
 import { type Env, baseEnv, findProgram, fingerprint, makeWorkspace, runLines } from "./process.ts";
-import { type Json, REHEARSAL_FILE, type Sent, once, rehearsalAnswer, rehearsalRequest, rehearse, toSend } from "./rehearsal.ts";
+import { type Json, REHEARSAL_FILE, type Sent, once, portsOf, rehearsalAnswer, rehearsalRequest, rehearse, toSend } from "./rehearsal.ts";
 
 const ANSWER_TOOL = "StructuredOutput";
 
-export function claudeCli(config: ModelConfig, env: Env, options: StreamOptions = {}): Provider {
-  if (config.base_url !== undefined) throw new ProviderConfigError("claude-cli talks to Anthropic only: leave base_url out");
+export function claudeCli(config: ModelConfig, env: Env, { confinement = {}, ...options }: StreamOptions & { confinement?: Confinement } = {}): Provider {
+  if (config.base_url !== undefined) throw new ProviderConfigError("claude-cli talks to Anthropic only: leave base_url out", "base_url");
   const program = findProgram("claude", env);
   const token = readKey(env, config.api_key_env ?? "CLAUDE_CODE_OAUTH_TOKEN");
-  const client = { program, env, model: config.model };
+  const client = { program, env, model: config.model, confinement };
   return defineProvider(config, async function* (request, signal, alive) {
     if (request.system.trim() === "") throw new Failure("invalid_request", "claude-cli needs a system prompt: without one the client uses its own");
+    await checkConfinement(env, confinement, signal);
     const constants = await once(["claude", fingerprint(program), config.model, request.output !== undefined, request.effort].join("\n"), signal, (stop) => rehearseClaude(client, request, stop));
     yield* ask({ ...client, token, constants, redact: redactor(token) }, request, signal, alive);
   }, { ...options, secret: token });
@@ -42,6 +45,7 @@ export function claudeCli(config: ModelConfig, env: Env, options: StreamOptions 
 interface Run {
   program: string;
   env: Env;
+  confinement: Confinement;
   model: string;
   token: string;
   /** Only in a rehearsal. */
@@ -53,7 +57,7 @@ interface Run {
 
 const asLine = (message: Json) => `${JSON.stringify(message)}\n`;
 
-async function* ask({ program, env, model, token, url, constants, redact }: Run, request: NativeRequest, signal: AbortSignal, alive?: () => void): AsyncGenerator<RawEvent> {
+async function* ask({ program, env, confinement, model, token, url, constants, redact }: Run, request: NativeRequest, signal: AbortSignal, alive?: () => void): AsyncGenerator<RawEvent> {
   const space = makeWorkspace();
   try {
     const receipts = join(space.home, "receipts");
@@ -64,7 +68,7 @@ async function* ask({ program, env, model, token, url, constants, redact }: Run,
     const sent = toSend(model, request);
     let input: Writable | undefined;
     const lines = runLines({
-      program, cwd: space.work, read: "stdout",
+      program, cwd: space.work, confinement, reach: { write: [space.root], ports: portsOf(url) }, read: "stdout",
       input: (stdin) => { input = stdin; stdin.write(asLine({ type: "control_request", request_id: "settings", request: { subtype: "get_settings" } })); },
       args: [
         "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--include-hook-events", "--safe-mode", "--setting-sources", "", "--strict-mcp-config", "--tools", "",
@@ -217,7 +221,7 @@ function texts(content: unknown): string[] | undefined {
 }
 
 /** Returns what the client adds of its own, for comparison with the real requests. */
-export async function rehearseClaude(client: Pick<Run, "program" | "env" | "model">, real: NativeRequest, signal: AbortSignal): Promise<string> {
+export async function rehearseClaude(client: Pick<Run, "program" | "env" | "model" | "confinement">, real: NativeRequest, signal: AbortSignal): Promise<string> {
   const request = rehearsalRequest(real);
   const withSchema = request.output !== undefined;
   const sent = toSend(client.model, request);

@@ -7,6 +7,7 @@
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Confinement } from "../../src/cli/confine.ts";
 
 /** Waits for something the package does after it has given its answer. */
 export async function until(done: () => boolean): Promise<boolean> {
@@ -44,6 +45,8 @@ export interface Start {
 
 export interface Installed extends Disposable {
   env: Record<string, string>;
+  /** Lets the stand-in write down what it saw. */
+  confinement: Confinement;
   /** A home directory with a login, as Codex keeps it. */
   login: string;
   /** Starts that were not a rehearsal and not a question about the client itself. */
@@ -65,7 +68,7 @@ export function install(client: "claude" | "codex", mode = "clean"): Installed {
   chmodSync(program, 0o755);
   return {
     env: { PATH: `${bin}:/usr/bin:/bin`, HOME: "/nonexistent-home", CLAUDE_CODE_OAUTH_TOKEN: "sk-ant-oat01-LIVETOKEN", KERAIA_CODEX_HOME: login, ANTHROPIC_API_KEY: "other-key-1", OPENAI_API_KEY: "other-key-2", SSH_AUTH_SOCK: "/private/agent", CLAUDE_CODE_EXTRA_BODY: "{}" },
-    login,
+    login, confinement: { open: { write: [root] } },
     live() {
       const starts = new Map<number, Start>();
       for (const line of existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []) {

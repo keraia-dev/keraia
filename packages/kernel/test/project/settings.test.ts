@@ -92,6 +92,12 @@ describe("configuration", () => {
     for (const url of [undefined, "https://api.example.org/v1", "http://192.168.1.5:8080/v1", "https://localhost.example.org/"]) assert.equal(endpoint(url), "remote", url);
   });
 
+  test("a service is recorded by its name, and whoever knows the services says where it runs", () => {
+    const config = parseConfig({ ...minimal, models: { a: { provider: "openai-chat", service: "ollama", model: "m" } } });
+    assert.deepEqual(recordedConfig(config).models["a"], { provider: "openai-chat", service: "ollama", model: "m", endpoint: "remote" });
+    assert.equal(recordedConfig(config, ({ service }) => (service === "ollama" ? "local" : "remote")).models["a"]!.endpoint, "local");
+  });
+
   test("no field marked private in the schema leaves a trace in the recorded form", () => {
     // Fills every string of the configuration with its own path, then looks for the private ones.
     const privatePaths: string[] = [];
@@ -109,7 +115,7 @@ describe("configuration", () => {
     filled.project.language = "en";
     filled.roles = { generator: "m", extractor: "m", checker: "none", auditor: "none" };
     filled.models.m.base_url = "https://secret.example.org/secret";
-    assert.deepEqual(privatePaths.sort(), ["/models/m/api_key_env", "/models/m/base_url", "/sources/contact_email", "/sources/openalex_api_key_env", "/sources/s2_api_key_env", "/sources/zotero/collection", "/web/brave_api_key_env", "/web/searxng_url"]);
+    assert.deepEqual(privatePaths.sort(), ["/models/m/alias", "/models/m/api_key_env", "/models/m/base_url", "/sources/contact_email", "/sources/openalex_api_key_env", "/sources/s2_api_key_env", "/sources/zotero/collection", "/web/brave_api_key_env", "/web/searxng_url"]);
     const recorded = recordedConfig(parseConfig(filled));
     assert.ok(check(RecordedConfig, recorded).ok);
     assert.ok(JSON.stringify(recorded).includes("public:/project/name"));

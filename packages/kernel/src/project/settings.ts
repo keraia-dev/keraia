@@ -60,14 +60,20 @@ export function parsePolicy(raw: unknown): Policy {
 /**
  * The configuration as the ledger may see it. Built field by field from what is public, so a
  * field added to the schema stays out until somebody decides otherwise here.
+ *
+ * `endpointOf` says whether a model runs on this computer. By default the address decides; whoever knows the services
+ * that an entry can name instead of an address passes a function that knows them, too.
  */
-export function recordedConfig(config: ProjectConfig): RecordedConfig {
+export function recordedConfig(config: ProjectConfig, endpointOf: (model: ProjectConfig["models"][string]) => "local" | "remote" = ({ base_url }) => endpointClass(base_url)): RecordedConfig {
   const recorded: RecordedConfig = {
     project: config.project,
-    models: Object.fromEntries(Object.entries(config.models).map(([name, { provider, model, family, capabilities, price, base_url }]) => [name, {
-      provider, model, endpoint: endpointClass(base_url),
-      ...(family !== undefined && { family }), ...(capabilities && { capabilities }), ...(price && { price }),
-    }])),
+    models: Object.fromEntries(Object.entries(config.models).map(([name, entry]) => {
+      const { provider, service, model, family, capabilities, price } = entry;
+      return [name, {
+        provider, model, endpoint: endpointOf(entry), ...(service !== undefined && { service }),
+        ...(family !== undefined && { family }), ...(capabilities && { capabilities }), ...(price && { price }),
+      }];
+    })),
     roles: config.roles,
     sources: {
       registries: config.sources.registries,

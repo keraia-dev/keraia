@@ -32,7 +32,7 @@ export const Capabilities = Strict({
 export type Capabilities = Static<typeof Capabilities>;
 
 const modelFields = {
-  provider: OneOf("anthropic", "openai-chat", "claude-cli", "codex-cli", "faux"),
+  provider: OneOf("anthropic", "openai-chat", "openai-responses", "gemini", "claude-cli", "codex-cli", "faux"),
   /** An entry of the catalogue of @keraia/providers, such as `openrouter`. It gives the address, the variable of the key and what the model can do. */
   service: Type.Optional(Type.String({ pattern: "^[a-z0-9][a-z0-9-]{0,63}$" })),
   model: Text,
@@ -41,6 +41,12 @@ const modelFields = {
   /** Price per million tokens in USD, for cost accounting only. */
   price: Type.Optional(Strict({ input: DecimalString, output: DecimalString })),
 };
+
+/**
+ * The name under which the service knows the model, where its customers make that name: a deployment, an inference profile.
+ * It is only sent. The answer has to name `model`. Private like an address: such a name may hold the number of an account.
+ */
+const ModelAlias = Text;
 
 const Seconds = Type.Integer({ minimum: 1, maximum: 86_400 });
 /** How long a response may be silent: before its first byte, and between two bytes. For slow local models. No answer depends on it, so it is not recorded. */
@@ -55,7 +61,7 @@ const Tools = Strict({ shell: Type.Boolean(), workspace: Type.Boolean(), web_rea
 
 export const ProjectConfig = Strict({
   project: Project,
-  models: Dict(Name, Strict({ ...modelFields, base_url: Type.Optional(Private(Text)), api_key_env: Type.Optional(Private(Text)), timeouts: Type.Optional(Timeouts) })),
+  models: Dict(Name, Strict({ ...modelFields, alias: Type.Optional(Private(ModelAlias)), base_url: Type.Optional(Private(Text)), api_key_env: Type.Optional(Private(Text)), timeouts: Type.Optional(Timeouts) })),
   roles: Roles,
   sources: Strict({
     registries: Type.Array(RegistryName, { uniqueItems: true }),

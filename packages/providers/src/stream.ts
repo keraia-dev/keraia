@@ -5,10 +5,11 @@
 // takes no answer that cannot be one to the request.
 
 import { Usage, check } from "@keraia/schema";
-import { Failure } from "./failure.ts";
+import { Failure, hider, privateParts } from "./failure.ts";
 import { type Lowered, lower } from "./lower.ts";
 import { capabilitiesOf, identify } from "./models.ts";
 import { parseJson } from "./schema.ts";
+import { type Time, systemTime } from "./time.ts";
 import type { Finished, ModelConfig, Provider, StopEvent, StreamEvent } from "./types.ts";
 
 type FinishedStop = Exclude<StopEvent, { reason: "error" }>;
@@ -18,21 +19,36 @@ export type RawEvent = Exclude<StreamEvent, { type: "response_meta" } | StopEven
 /** Calls `alive` for every sign of life, also for one that brings no event: a long thought shows nothing but pings. */
 export type Adapter = (request: Lowered["request"], signal: AbortSignal, alive: () => void) => AsyncIterable<RawEvent>;
 
+/** How long a response may be silent. */
+export interface Patience {
+  /** Before its first byte. Local models may read a long prompt for minutes before that. */
+  firstByteMs: number;
+  /** Between two bytes. */
+  gapMs: number;
+}
 export interface StreamOptions {
-  /** Longest silence in a response. Local models may read a long prompt for minutes before the first token. */
-  idleTimeoutMs?: number;
+  /** `timeouts` in the configuration of the model wins. */
+  patience?: Partial<Patience>;
+  time?: Time;
 }
 
-const IDLE_TIMEOUT_MS = 600_000;
-/** Signs of life without a single event count for this many times the longest silence, so an hour. */
-const PATIENCE = 6;
+const PATIENCE: Patience = { firstByteMs: 120_000, gapMs: 60_000 };
+/** A client starts up, is rehearsed first, and does not pass on the signs of life of its server. */
+const PATIENCE_WITH_CLIENTS: Patience = { firstByteMs: 600_000, gapMs: 600_000 };
+/** Signs of life without a single event, such as pings, are not enough for ever. */
+const WITHOUT_EVENTS_MS = 3_600_000;
 /** How long a cancelled adapter may take to close its connection or stop its process. */
 const CLOSE_MS = 5_000;
 
 /** `secret` is the key in use; no event leaves with it inside, not even one a server echoed. */
-export function defineProvider(config: ModelConfig, adapter: Adapter, { idleTimeoutMs = IDLE_TIMEOUT_MS, secret }: StreamOptions & { secret?: string | undefined } = {}): Provider {
+export function defineProvider(config: ModelConfig, adapter: Adapter, { patience, time = systemTime, secret }: StreamOptions & { secret?: string | undefined } = {}): Provider {
   const capabilities = capabilitiesOf(config);
-  return { id: config.provider, model: config.model, capabilities, stream: (request, signal) => attempt(config, () => lower(request, capabilities), adapter, idleTimeoutMs, secret, signal) };
+  const { first_byte_s, gap_s } = config.timeouts ?? {};
+  const limits: Patience = {
+    ...(config.provider.endsWith("-cli") ? PATIENCE_WITH_CLIENTS : PATIENCE), ...patience,
+    ...(first_byte_s !== undefined && { firstByteMs: first_byte_s * 1_000 }), ...(gap_s !== undefined && { gapMs: gap_s * 1_000 }),
+  };
+  return { id: config.provider, model: config.model, family: identify(config, config.model).family, capabilities, stream: (request, signal) => attempt(config, () => lower(request, capabilities), adapter, { limits, time, secret }, signal) };
 }
 
 /** Deltas can cut the key in two, so the end of a text that could be its beginning waits for the rest. */
@@ -55,13 +71,16 @@ async function* conceal(events: AsyncIterable<RawEvent>, secret: string): AsyncG
 
 const REDACTED = "[redacted]";
 
-async function* attempt(config: ModelConfig, prepare: () => Lowered, adapter: Adapter, idleTimeoutMs: number, secret: string | undefined, signal: AbortSignal | undefined): AsyncGenerator<StreamEvent, void, undefined> {
+interface Terms { limits: Patience; time: Time; secret: string | undefined }
+
+async function* attempt(config: ModelConfig, prepare: () => Lowered, adapter: Adapter, { limits, time, secret }: Terms, signal: AbortSignal | undefined): AsyncGenerator<StreamEvent, void, undefined> {
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener("abort", abort, { once: true });
   let source: AsyncIterator<RawEvent> | undefined;
+  let begun = false;
   let heard = 0;
-  const alive = () => { heard = performance.now(); };
+  const alive = () => { begun = true; heard = time.monotonic(); };
   const names = new Set<string | undefined>();
   const calls: StreamEvent[] = [];
   let usage: Usage | undefined;
@@ -72,8 +91,9 @@ async function* attempt(config: ModelConfig, prepare: () => Lowered, adapter: Ad
     const events = lowered.lift(adapter(lowered.request, controller.signal, alive));
     source = (secret ? conceal(events, secret) : events)[Symbol.asyncIterator]();
     for (;;) {
-      alive();
-      const next = await patiently(unlessAborted(source.next(), controller.signal), idleTimeoutMs, () => heard);
+      heard = time.monotonic(); // while the consumer was busy nobody listened
+      const next = await patiently(unlessAborted(source.next(), controller.signal), time, () => ({ heard, limit: begun ? limits.gapMs : limits.firstByteMs }));
+      begun = true;
       if (next.done) throw new Failure("transport", "the stream ended before the response was complete");
       const event = next.value;
       if (event.type === "response_meta") {
@@ -98,12 +118,12 @@ async function* attempt(config: ModelConfig, prepare: () => Lowered, adapter: Ad
   } catch (error) {
     // Only our own failures carry a message: a foreign one might quote a key or a prompt.
     const failed = signal?.aborted ? new Failure("aborted", "cancelled") : error instanceof Failure ? error : new Failure("transport", `unexpected ${error instanceof Error ? error.name : typeof error} while reading the response`);
-    const clean = (text: string) => (secret ? text.replaceAll(secret, REDACTED) : text);
-    yield { type: "stop", reason: "error", error: { ...failed.failure, detail: clean(failed.failure.detail) }, ...(failed.raw !== undefined && { raw: clean(failed.raw) }) };
+    const hide = hider(secret, config.alias, ...privateParts(config.base_url));
+    yield { type: "stop", reason: "error", error: { ...failed.failure, detail: hide(failed.failure.detail) }, ...(failed.raw !== undefined && { raw: hide(failed.raw) }) };
   } finally {
     signal?.removeEventListener("abort", abort);
     controller.abort();
-    await close(source);
+    await close(source, time);
   }
 }
 
@@ -131,35 +151,60 @@ export function unlessAborted<T>(pending: Promise<T>, signal: AbortSignal): Prom
   });
 }
 
-/** Gives up on `pending` after a silence of `idleTimeoutMs`, counted from the last sign of life. */
-function patiently<T>(pending: Promise<T>, idleTimeoutMs: number, heard: () => number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const end = performance.now() + PATIENCE * idleTimeoutMs;
-  const silence = new Promise<never>((_, reject) => {
+/**
+ * Gives up on `pending` when it has been silent for too long. After a sleep of the machine the timer comes first and what
+ * had arrived in the meantime second, so that gets its turn before the verdict.
+ */
+function patiently<T>(pending: Promise<T>, time: Time, silence: () => { heard: number; limit: number }): Promise<T> {
+  const end = time.monotonic() + Math.max(WITHOUT_EVENTS_MS, silence().limit);
+  return new Promise((resolve, reject) => {
+    let over = false;
+    let cancel = () => {};
+    const finish = () => { over = true; cancel(); };
+    pending.then(resolve, reject).finally(finish);
+    const left = () => Math.min(silence().heard + silence().limit, end) - time.monotonic();
     const listen = () => {
-      const left = Math.min(heard() + idleTimeoutMs, end) - performance.now();
-      if (left > 0) timer = setTimeout(listen, left);
-      else reject(new Failure("timeout", `nothing arrived for ${Math.round(idleTimeoutMs / 1000)} s`));
+      if (left() > 0) return void (cancel = time.after(left(), listen));
+      time.turn().then(() => {
+        if (over) return;
+        if (left() > 0) return listen();
+        finish();
+        const { limit } = silence();
+        reject(new Failure("timeout", `nothing arrived for ${Math.round(limit / 1000)} s; for a model that needs longer set \`timeouts\` under [models] in keraia.toml`));
+      }, reject);
     };
     listen();
   });
-  return Promise.race([pending, silence]).finally(() => clearTimeout(timer));
 }
 
-async function close(source: AsyncIterator<RawEvent> | undefined): Promise<void> {
-  if (!source?.return) return;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const limit = new Promise<void>((resolve) => { timer = setTimeout(resolve, CLOSE_MS); });
-  await Promise.race([Promise.resolve(source.return()).then(() => {}, () => {}), limit]);
-  clearTimeout(timer);
+function close(source: AsyncIterator<RawEvent> | undefined, time: Time): Promise<void> {
+  return new Promise((resolve) => {
+    if (!source?.return) return resolve();
+    const cancel = time.after(CLOSE_MS, resolve);
+    Promise.resolve(source.return()).then(() => {}, () => {}).then(() => { cancel(); resolve(); });
+  });
 }
 
-/** A call counts only when the response is complete and ended in order to call tools. */
-export function toolEvent({ id, name, json }: { id: string; name: string; json: string }, stop: Finished): RawEvent {
+/** A call counts only when the response is complete and ended in order to call tools. Without `json` its arguments were cut off. */
+export function toolEvent({ id, name, json }: { id: string; name: string; json: string | undefined }, stop: Finished): RawEvent {
   if (stop !== "tool_use") return { type: "tool_call_discarded", call: { id, name, reason: stop === "refusal" ? "refused" : "truncated" } };
-  const parsed = parseJson(json === "" ? "{}" : json);
+  const parsed = parseJson(json ?? "");
   return parsed.ok ? { type: "tool_call", call: { id, name, arguments: parsed.value } } : { type: "tool_call_discarded", call: { id, name, reason: "invalid_json" } };
 }
+
+/** Every call needs an ID that no other call of the response has: its result is matched by it. */
+export function withOwnIds<T extends { id: string }>(calls: readonly T[]): T[] {
+  const taken = new Set<string>();
+  return calls.map((call, index) => {
+    let id = call.id || `call-${index}`;
+    while (taken.has(id)) id += `-${index}`;
+    taken.add(id);
+    return { ...call, id };
+  });
+}
+
+/** What a word of a protocol means here. Words that nobody has decided on, or that mean no usable answer, give nothing. */
+export const meaning = (table: Readonly<Record<string, Finished | undefined>>, word: string): Finished | undefined => (Object.hasOwn(table, word) ? table[word] : undefined);
 
 const promptTokens = ({ input, cacheRead, cacheWrite }: Usage): number => input + cacheRead + cacheWrite;
 

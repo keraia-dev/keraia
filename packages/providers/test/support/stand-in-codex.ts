@@ -73,19 +73,22 @@ if (base) {
   events = (await response.text()).split("\n").filter((line) => line.startsWith("data: ")).map((line) => JSON.parse(line.slice(6)) as { type: string });
 } else {
   const response = { id: "resp_live", model: is("other-model") ? "gpt-6-luna" : body.model, safety_identifier: "account-1234" };
-  const text = input.includes("Give the object") ? '{"answer":"yes"}' : "Hello\u2028there";
+  const [, reason, words] = /^says-([a-z_]+)-([\w-]*)-live$/.exec(mode) ?? [];
+  const text = words !== undefined ? Buffer.from(words, "base64url").toString() : input.includes("Give the object") ? '{"answer":"yes"}' : "Hello\u2028there";
   const item = is("calls-a-tool") ? { type: "function_call", call_id: "c1", name: "shell", arguments: '{"command":["id"]}' } : { type: "message", role: "assistant", content: [is("declines") ? { type: "refusal", refusal: "I can't help with that." } : { type: "output_text", text }] };
   const said = is("calls-a-tool") || is("declines") ? [] : [{ type: "response.output_text.delta", delta: text } as { type: string }];
   events = [
     { type: "response.created", response } as { type: string }, { type: "response.reasoning_summary_text.delta", delta: "Hm" } as { type: string }, ...said, { type: "response.output_item.done", item } as { type: string },
-    { type: is("cut-off") ? "response.incomplete" : is("fails") ? "response.failed" : "response.completed", response: {
-      ...response, status: is("cut-off") ? "incomplete" : is("fails") ? "failed" : "completed", ...(is("cut-off") && { incomplete_details: { reason: "max_output_tokens" } }), ...(is("fails") && { error: { code: "server_error", message: "why" } }),
+    { type: is("cut-off") || reason === "max_tokens" ? "response.incomplete" : is("fails") ? "response.failed" : "response.completed", response: {
+      ...response, status: is("cut-off") || reason === "max_tokens" ? "incomplete" : is("fails") ? "failed" : "completed", ...((is("cut-off") || reason === "max_tokens") && { incomplete_details: { reason: "max_output_tokens" } }), ...(is("fails") && { error: { code: "server_error", message: "why" } }),
       usage: { input_tokens: 100, input_tokens_details: { cached_tokens: 60, cache_write_tokens: 10 }, output_tokens: 7 },
     } } as { type: string },
   ];
 }
 trace(`DEBUG responses.stream_request{x="y"}: codex_http_client::client: Request completed method=POST url=${url} status=200 OK headers={"date": "x"${is("rerouted") ? ', "openai-model": "gpt-5.5"' : ""}} version=HTTP/1.1`);
-for (const event of events) {
+const endsAfter = live ? /^ends-after-(\d+)$/.exec(mode)?.[1] : undefined;
+for (const [index, event] of events.entries()) {
+  if (endsAfter === String(index)) process.exit(0);
   trace(`TRACE codex_api::sse::responses: SSE event: ${JSON.stringify(event)}`);
   if (is("hangs") && event.type === "response.output_text.delta") await new Promise((resolve) => setTimeout(resolve, 60_000));
 }

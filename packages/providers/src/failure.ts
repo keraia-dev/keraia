@@ -11,10 +11,43 @@ const KEY_LIKE = /\b(sk|pk|key|rk)-[\w*.\-…]{4,}|\bBearer\s+\S+/gi;
 
 export type Redact = (text: string) => string;
 
-/** Removes the given keys, and whatever looks like a key, from text that is about to leave the package. */
-export function redactor(...secrets: (string | undefined)[]): Redact {
-  const exact = secrets.filter((secret) => secret !== undefined && secret !== "") as string[];
-  return (text) => exact.reduce((clean, secret) => clean.replaceAll(secret, "[redacted]"), text).replace(KEY_LIKE, "[redacted]");
+/** Shorter values are found in ordinary words. */
+const SHORTEST = 4;
+
+/** Removes the given values from a text that somebody else wrote: as they are, percent-encoded, and in base64, which is how they travel in a header. */
+export function hider(...values: (string | undefined)[]): Redact {
+  const known = values.filter((value) => value !== undefined && value.length >= SHORTEST) as string[];
+  const forms = [...new Set(known.flatMap((value) => [value, encodeURIComponent(value), ...inBase64(value)]))].sort((a, b) => b.length - a.length);
+  return (text) => forms.reduce((clean, form) => clean.replaceAll(form, "[redacted]"), text);
+}
+
+/** What stays the same of a value in base64, whatever stands before and after it. */
+const inBase64 = (value: string): string[] => [0, 1, 2].flatMap((before) => {
+  const bytes = Buffer.concat([Buffer.alloc(before), Buffer.from(value)]);
+  const same = bytes.toString("base64").slice(Math.ceil((before * 8) / 6), Math.floor((bytes.length * 8) / 6));
+  return same.length < 2 * SHORTEST ? [] : [same, same.replaceAll("+", "-").replaceAll("/", "_")];
+});
+
+/** For messages of errors: also removes whatever looks like a key. */
+export function redactor(...values: (string | undefined)[]): Redact {
+  const hide = hider(...values);
+  return (text) => hide(text).replace(KEY_LIKE, "[redacted]");
+}
+
+/** What of an address is private, apart from the host: that of a vendor is no secret, and an error names no other. */
+export function privateParts(address: string | undefined): string[] {
+  const url = address === undefined ? null : URL.parse(address);
+  if (!url || !address) return [];
+  const [username, password] = [decoded(url.username), decoded(url.password)];
+  return [address, `${username}:${password}`.replace(/^:$/, ""), username, password, ...url.searchParams.values()];
+}
+
+function decoded(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
 }
 
 const RETRYABLE: ReadonlySet<ModelError> = new Set(["rate_limited", "server_error", "transport", "timeout"]);
@@ -37,9 +70,16 @@ export class Failure extends Error {
   }
 }
 
-/** A mistake in the configuration, found before anything is sent. */
+/** A mistake in the configuration, found before anything is sent. The message may name a variable; `setting` never does. */
 export class ProviderConfigError extends Error {
   override readonly name = "ProviderConfigError";
+  /** The key of the model in keraia.toml that has to change, or that names a variable without a usable value. */
+  readonly setting: "service" | "provider" | "alias" | "base_url" | "api_key_env";
+
+  constructor(message: string, setting: ProviderConfigError["setting"] = "provider") {
+    super(message);
+    this.setting = setting;
+  }
 }
 
 /** Visible ASCII without quotes and backslashes, so that it survives JSON unchanged and can be found again in a response. */
@@ -47,8 +87,8 @@ const KEY = /^[!#-[\]-~]{8,}$/;
 
 export function readKey(env: Record<string, string | undefined>, name: string): string {
   const key = env[name];
-  if (key === undefined || key === "") throw new ProviderConfigError(`the environment variable ${name} is not set`);
-  if (!KEY.test(key)) throw new ProviderConfigError(`the environment variable ${name} does not hold a usable key; leave api_key_env out for an endpoint that needs none`);
+  if (key === undefined || key === "") throw new ProviderConfigError(`the environment variable ${name} is not set`, "api_key_env");
+  if (!KEY.test(key)) throw new ProviderConfigError(`the environment variable ${name} does not hold a usable key; leave api_key_env out for an endpoint that needs none`, "api_key_env");
   return key;
 }
 
@@ -68,8 +108,8 @@ function kindOf(status: number | undefined, codes: readonly string[]): ModelErro
   return "server_error";
 }
 
-export function httpFailure(status: number | undefined, codes: readonly string[], message: string, redact: Redact, headers?: { get(name: string): string | null }): Failure {
-  const retryAfterMs = headers && retryAfter(headers);
+export function httpFailure(status: number | undefined, codes: readonly string[], message: string, redact: Redact, headers?: { get(name: string): string | null }, now?: number): Failure {
+  const retryAfterMs = headers && retryAfter(headers, now);
   return new Failure(kindOf(status, codes), redact(`${status === undefined ? "error in the stream" : `HTTP ${status}`}${codes[0] ? ` ${codes[0]}` : ""}: ${message}`), {
     ...(status !== undefined && { status }), ...(retryAfterMs !== undefined && { retryAfterMs }), retryable: headers?.get("x-should-retry") !== "false",
   });
@@ -82,7 +122,8 @@ export function retryAfter(headers: { get(name: string): string | null }, now = 
   const value = headers.get("retry-after");
   if (value === null) return undefined;
   if (/^\d+(\.\d+)?$/.test(value)) return whole(Number(value) * 1000);
-  const date = Date.parse(value);
+  // Without a time of day it is no date of HTTP, though `Date.parse` makes one of nearly everything.
+  const date = /\d{2}:\d{2}:\d{2}/.test(value) ? Date.parse(value) : Number.NaN;
   return Number.isNaN(date) ? undefined : Math.max(0, date - now);
 }
 
@@ -93,7 +134,7 @@ const text = (value: unknown): string | undefined => (typeof value === "string" 
 const isStatus = (value: unknown): value is number => typeof value === "number" && value >= 400 && value < 600;
 
 /** Both official SDKs come from one generator and share the shape of their errors. */
-export function sdkFailure(error: unknown, sdk: Sdk, redact: Redact): Failure {
+export function sdkFailure(error: unknown, sdk: Sdk, redact: Redact, now?: number): Failure {
   if (error instanceof Failure) return error;
   if (error instanceof sdk.APIUserAbortError) return new Failure("aborted", "cancelled");
   if (error instanceof sdk.APIConnectionTimeoutError) return new Failure("timeout", "the provider did not answer in time");
@@ -104,7 +145,7 @@ export function sdkFailure(error: unknown, sdk: Sdk, redact: Redact): Failure {
     const inner = body?.error;
     const codes = [inner?.details?.error_code, inner?.code, inner?.type, body?.code, body?.type].flatMap((code) => text(code) ?? []).filter((code) => code !== "error");
     // OpenRouter and llama.cpp put the HTTP status into an error that comes after a 200.
-    return httpFailure(status ?? [inner?.code, body?.code].find(isStatus), codes, text(inner?.message) ?? text(body?.message) ?? message, redact, headers);
+    return httpFailure(status ?? [inner?.code, body?.code].find(isStatus), codes, text(inner?.message) ?? text(body?.message) ?? message, redact, headers, now);
   }
   return new Failure("transport", redact(`the response stream broke${causeCode(error)}`));
 }

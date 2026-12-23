@@ -433,7 +433,7 @@ First run and Settings are one screen (README 6.8). Open it by itself after the 
 
  keraia.toml
    + models.google.service = "google"
-   + models.google.provider = "openai-chat"
+   + models.google.provider = "gemini"
    …
    ~ roles.auditor = "google"                                          was "none"
 

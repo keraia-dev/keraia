@@ -30,7 +30,7 @@ const model = (name: string, family: string, more: any = {}) => ({
 });
 const terms = (plan: string, training: string, humanReview: string, note: string, source = "https://example.org/terms") => ({ plan, training, humanReview, note, source, date: DATE });
 /** Protocol by service. The catalogue may know several for one; the server takes the one that fits the model. */
-const PROTOCOLS: Record<string, string> = { "claude-agent": "claude-cli", codex: "codex-cli", anthropic: "anthropic" };
+const PROTOCOLS: Record<string, string> = { "claude-agent": "claude-cli", codex: "codex-cli", anthropic: "anthropic", google: "gemini" };
 const service = (id: string, name: string, connection: string, more: any) => ({
   service: id, name, connection, state: "key_missing", setUp: {}, pays: "per_token", passesOn: false, address: "fixed",
   checked: { how: "documentation", date: DATE, sources: ["https://example.org/docs"] }, terms: [], modelsFrom: "catalogue", models: [], ...more,
@@ -99,6 +99,7 @@ export const list = (services: any[], setup: Setup): any => {
 export const STORY: Setup = {
   entries: {
     main: { provider: "faux", model: "example-generator-1", address: "https://models.example.net/v1", host: "models.example.net", keyVariable: "MAIN_API_KEY" },
+    // From before a new choice of Google was given its own protocol. An entry is never changed, and the recorded session rests on this one.
     google: { service: "google", provider: "openai-chat", model: "gemini-helium" },
   },
   roles: { generator: "main", extractor: "main", checker: "main", auditor: "google" },

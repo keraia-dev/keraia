@@ -11,6 +11,7 @@ import { createServer as createSecureServer } from "node:https";
 import { type AddressInfo, connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Confinement } from "../../src/cli/confine.ts";
 import { type Answer, json } from "./server.ts";
 
 export interface Hit {
@@ -26,6 +27,8 @@ export type Reply = (hit: Hit) => Answer | undefined;
 export interface Vendor extends AsyncDisposable {
   /** For the client: where the proxy is and what to trust. */
   env: Record<string, string>;
+  /** Without this the client could not reach it: nothing on this machine is open to it. */
+  confinement: Confinement;
   hits: Hit[];
 }
 
@@ -84,7 +87,7 @@ export async function vendor(reply: Reply): Promise<Vendor> {
   await new Promise<void>((done) => proxy.listen(0, "127.0.0.1", done));
   const authority = join(directory, "authority.pem");
   return {
-    hits, env: { HTTPS_PROXY: `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`, NODE_EXTRA_CA_CERTS: authority, SSL_CERT_FILE: authority },
+    hits, confinement: { open: { ports: [(proxy.address() as AddressInfo).port] } }, env: { HTTPS_PROXY: `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`, NODE_EXTRA_CA_CERTS: authority, SSL_CERT_FILE: authority },
     async [Symbol.asyncDispose]() {
       for (const server of [proxy, secure]) {
         server.closeAllConnections();

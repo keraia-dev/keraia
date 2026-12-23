@@ -45,6 +45,9 @@ export interface Rehearsal {
   problem(body: Json): string | undefined;
 }
 
+/** The one server here that a client may talk to: that of its rehearsal. */
+export const portsOf = (url: string | undefined): number[] => (url === undefined ? [] : [Number(new URL(url).port)]);
+
 const TIMEOUT_MS = 60_000;
 
 export async function rehearse(client: string, { run, answer, expected, isModelCall, problem }: Rehearsal, signal: AbortSignal): Promise<void> {

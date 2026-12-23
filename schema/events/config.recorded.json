@@ -262,6 +262,14 @@
                           "type": "string"
                         },
                         {
+                          "const": "openai-responses",
+                          "type": "string"
+                        },
+                        {
+                          "const": "gemini",
+                          "type": "string"
+                        },
+                        {
                           "const": "claude-cli",
                           "type": "string"
                         },

@@ -31,7 +31,7 @@ describe("one attempt", () => {
       [{ steps: [{ call: "read", arguments: { source: "s:abcde" } }] }, "tool_use"],
       [{ steps: [{ text: "h" }, "cut"] }, "error"], [{ steps: ["cut"] }, "error"], [{ steps: [{ text: "h" }, { fail: "server_error", status: 500 }] }, "error"], [{ steps: ["hang"] }, "error"],
     ];
-    for (const [turn, reason] of turns) assert.equal(stopOf(await once(turn, { idleTimeoutMs: 20 }, withTool)).reason, reason, JSON.stringify(turn));
+    for (const [turn, reason] of turns) assert.equal(stopOf(await once(turn, { patience: { gapMs: 20 } }, withTool)).reason, reason, JSON.stringify(turn));
   });
 
   test("a stream that breaks in the middle is an error, not a short answer", async () => {
@@ -42,7 +42,7 @@ describe("one attempt", () => {
   });
 
   test("silence is a timeout", async () => {
-    const stop = stopOf(await once({ steps: [{ text: "x" }, "hang"] }, { idleTimeoutMs: 20 }));
+    const stop = stopOf(await once({ steps: [{ text: "x" }, "hang"] }, { patience: { gapMs: 20 } }));
     assert.ok(stop.reason === "error" && stop.error.kind === "timeout");
   });
 
@@ -55,6 +55,13 @@ describe("one attempt", () => {
     assert.deepEqual(calls(await once({ steps: [call], stop: "refusal" })), [{ type: "tool_call_discarded", call: { id: "c1", name: "read", reason: "refused" } }]);
     assert.deepEqual(calls(await once({ steps: [{ call: "read", json: '{"source":"s:ab', id: "c1" }] })), [{ type: "tool_call_discarded", call: { id: "c1", name: "read", reason: "invalid_json" } }]);
     assert.deepEqual(calls(await once({ steps: [call, "cut"] })), []);
+  });
+
+  test("arguments that say one thing twice are no arguments", async () => {
+    const delivered = async (json: string) => (await all(faux([{ steps: [{ call: "read", json }] }]).stream(withTool))).some(({ type }) => type === "tool_call");
+    for (const json of ['{"a":1,"a":2}', '{"a":1,"\\u0061":2}', '{"x":[{"b":{"a":1, "a" : 1}}]}', '{"a":{"b":1},"a":{}}']) assert.equal(await delivered(json), false, json);
+    // The same key in two objects, the same word as a value, and keys that only look alike.
+    for (const json of ['{"a":{"a":1},"b":{"a":2}}', '[{"a":1},{"a":1}]', '{"a":"a","b":"a\\":","c":["a","a"]}', '{"a":1,"a ":2,"a\\\\":3,"":4}', '{"x":"{\\"a\\":1,\\"a\\":2}"}']) assert.equal(await delivered(json), true, json);
   });
 
   test("the answering model comes from the response, and is unknown when the response is silent", async () => {
@@ -104,7 +111,7 @@ describe("cancellation", () => {
     const controller = new AbortController();
     const started = performance.now();
     const seen: StreamEvent[] = [];
-    for await (const event of faux([{ steps: [{ text: "x" }, "hang"] }], { idleTimeoutMs: 5_000 }).stream(ask, controller.signal)) {
+    for await (const event of faux([{ steps: [{ text: "x" }, "hang"] }], { patience: { gapMs: 5_000 } }).stream(ask, controller.signal)) {
       seen.push(event);
       if (event.type === "text_delta") controller.abort();
     }
@@ -229,7 +236,9 @@ describe("retries", () => {
     assert.deepEqual([
       parse({ "retry-after-ms": "250", "retry-after": "9" }), parse({ "retry-after": "2" }), parse({ "retry-after": "1.5" }),
       parse({ "retry-after": "Wed, 23 Dec 2026 00:00:30 GMT" }), parse({ "retry-after": "Tue, 22 Dec 2026 00:00:00 GMT" }), parse({ "retry-after": "soon" }), parse({}),
-    ], [250, 2_000, 1_500, 30_000, 0, undefined, undefined]);
+      // What `Date.parse` makes of these is a year.
+      parse({ "retry-after": "-1" }), parse({ "retry-after": "12 parsecs" }), parse({ "retry-after": "2030" }),
+    ], [250, 2_000, 1_500, 30_000, 0, undefined, undefined, undefined, undefined, 2_030_000]);
     // The ledger holds whole numbers, and JSON has no infinity.
     for (const name of ["retry-after", "retry-after-ms"]) assert.equal(parse({ [name]: "9".repeat(400) }), Number.MAX_SAFE_INTEGER);
   });

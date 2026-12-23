@@ -104,6 +104,8 @@ export interface Provider {
   readonly id: ProviderId;
   /** The configured model. What answered is in `response_meta`. */
   readonly model: string;
+  /** What the name of the configured model shows, or else the configuration says; `unknown` if neither does. */
+  readonly family: string;
   readonly capabilities: Required<Capabilities>;
   /** One attempt. It never throws and ends with exactly one `stop`. */
   stream(request: ModelRequest, signal?: AbortSignal): AsyncGenerator<StreamEvent, void, undefined>;

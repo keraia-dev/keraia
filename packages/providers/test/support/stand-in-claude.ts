@@ -92,12 +92,13 @@ if (url) {
   const response = await fetch(`${url}/v1/messages?beta=true`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   events = (await response.text()).split("\n").filter((line) => line.startsWith("data: ")).map((line) => JSON.parse(line.slice(6)));
 } else {
-  const text = input.includes("Give the object") ? '{"answer":"yes"}' : "Hello";
+  const [, reason, words] = /^says-([a-z_]+)-([\w-]*)-live$/.exec(mode) ?? [];
+  const text = words !== undefined ? Buffer.from(words, "base64url").toString() : input.includes("Give the object") ? '{"answer":"yes"}' : "Hello";
   events = [
     { type: "message_start", message: { id: "msg_live", model: is("other-model") ? "claude-opus-4-8" : body.model, content: [], usage: { input_tokens: 3, cache_creation_input_tokens: 5, output_tokens: 1 } } },
     { type: "content_block_start", index: 0, content_block: schema ? { type: "tool_use", id: "t", name: "StructuredOutput", input: {} } : { type: "text", text: "" } },
     { type: "content_block_delta", index: 0, delta: schema ? { type: "input_json_delta", partial_json: text } : { type: "text_delta", text } }, { type: "content_block_stop", index: 0 },
-    { type: "message_delta", delta: { stop_reason: is("refuses") ? "refusal" : is("cuts-off") ? "max_tokens" : schema ? "tool_use" : "end_turn" }, usage: { output_tokens: 9 } }, { type: "message_stop" },
+    { type: "message_delta", delta: { stop_reason: reason !== undefined ? reason : is("refuses") ? "refusal" : is("cuts-off") ? "max_tokens" : schema ? "tool_use" : "end_turn" }, usage: { output_tokens: 9 } }, { type: "message_stop" },
   ];
 }
 // After a refusal or a cut-off answer the real client asks again on its own account, unless its budget or its attempts are used up.
@@ -112,7 +113,9 @@ if (is("overloaded-midway") || is("breaks-off") || is("breaks-off-inside")) {
   else say({ type: "result", subtype: "error_max_structured_output_retries", is_error: true, errors: ["StructuredOutput was called with input that could not be parsed as JSON."] });
   process.exit(1);
 }
-for (const event of events) {
+const endsAfter = live ? /^ends-after-(\d+)$/.exec(mode)?.[1] : undefined;
+for (const [index, event] of events.entries()) {
+  if (endsAfter === String(index)) process.exit(0);
   if (event.type === "message_stop" && goesOn) receipt([...body.messages, { role: "assistant", content: [{ type: "text", text: "Hello" }] }, { role: "user", content: [{ type: "text", text: "<system-reminder>\nResume directly.\n</system-reminder>" }] }]);
   say({ type: "stream_event", event });
   if ((is("hangs") || is("stubborn") || is("escaped-helper")) && event.type === "content_block_delta") await wait(60_000);

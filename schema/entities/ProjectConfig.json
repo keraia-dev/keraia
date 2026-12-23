@@ -55,6 +55,14 @@
                   "type": "string"
                 },
                 {
+                  "const": "openai-responses",
+                  "type": "string"
+                },
+                {
+                  "const": "gemini",
+                  "type": "string"
+                },
+                {
                   "const": "claude-cli",
                   "type": "string"
                 },
@@ -150,6 +158,11 @@
                   "type": "string"
                 }
               }
+            },
+            "alias": {
+              "minLength": 1,
+              "type": "string",
+              "x-keraia-private": true
             },
             "base_url": {
               "minLength": 1,

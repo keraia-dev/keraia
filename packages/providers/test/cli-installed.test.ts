@@ -24,12 +24,12 @@ const CLAUDE_MODELS = [
 ];
 
 test("the installed claude sends exactly what it is given", { skip: claude ? false : "claude is not installed", timeout: 120_000 }, async () => {
-  for (const model of CLAUDE_MODELS) for (const withSchema of [false, true]) await rehearseClaude({ program: claude!, env, model }, request(withSchema), never);
-  await rehearseClaude({ program: claude!, env, model: "claude-opus-5-6" }, { ...request(false), effort: "max" }, never);
+  for (const model of CLAUDE_MODELS) for (const withSchema of [false, true]) await rehearseClaude({ program: claude!, env, model, confinement: {} }, request(withSchema), never);
+  await rehearseClaude({ program: claude!, env, model: "claude-opus-5-6", confinement: {} }, { ...request(false), effort: "max" }, never);
 });
 
 test("the installed codex sends exactly what it is given", { skip: codex ? false : "codex is not installed", timeout: 120_000 }, async () => {
-  const client = await describeCodex(codex!, env, never);
-  for (const withSchema of [false, true]) await rehearseCodex({ program: codex!, env, login: "/nonexistent", model: "gpt-6.2-sol", ...client }, request(withSchema), never);
-  await rehearseCodex({ program: codex!, env, login: "/nonexistent", model: "gpt-6.2-sol", ...client }, { ...request(false), effort: "max" }, never);
+  const client = await describeCodex(codex!, env, {}, never);
+  for (const withSchema of [false, true]) await rehearseCodex({ program: codex!, env, confinement: {}, login: "/nonexistent", model: "gpt-6.2-sol", ...client }, request(withSchema), never);
+  await rehearseCodex({ program: codex!, env, confinement: {}, login: "/nonexistent", model: "gpt-6.2-sol", ...client }, { ...request(false), effort: "max" }, never);
 });

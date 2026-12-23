@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
 import { inspect } from "node:util";
 import { type ModelConfig, type StreamEvent, collect, createProvider, respond } from "../src/index.ts";
-import { redactor } from "../src/failure.ts";
+import { privateParts, redactor } from "../src/failure.ts";
 import { type Answer, type SseEvent, json, serve, sse } from "./support/server.ts";
 
 const KEY = "my-Private.Key_0123456789";
@@ -47,6 +47,13 @@ describe("API keys", () => {
       // The server did receive the key: the test would otherwise prove nothing.
       assert.ok(server.seen.every(({ headers }) => headers["x-api-key"] === KEY || headers.authorization === `Bearer ${KEY}`));
     }
+  });
+
+  test("are recognized in the spellings that servers use for them", () => {
+    const key = "sk/ab+cd=ef&gh-0123456789";
+    const hide = redactor(key, ...privateParts("https://someone:p%40ssword@models.example.net/v1/t-9f8e7d6c5b4a?token=qwertyuiop"));
+    for (const shown of [key, encodeURIComponent(key), Buffer.from(key).toString("base64"), Buffer.from(key).toString("base64url"), "p%40ssword", "p@ssword", "qwertyuiop"]) assert.ok(!hide(`x ${shown} y`).includes(shown), shown);
+    assert.equal(hide("https://api.example.net/v1 did not answer"), "https://api.example.net/v1 did not answer");
   });
 
   test("do not leave in pieces either, and nothing else is lost", async () => {
@@ -95,6 +102,17 @@ describe("API keys", () => {
     for (const bad of ["short", `${KEY}\n`, `${KEY} x`, `"${KEY}"`]) {
       assert.throws(() => createProvider(config, { env: { ANTHROPIC_API_KEY: bad } }), (error: Error) => error.name === "ProviderConfigError" && !error.message.includes(bad.trim()));
     }
+  });
+
+  test("the key for Anthropic is not sent to another endpoint unless the configuration says so", async () => {
+    await using server = await serve(json(500, {}));
+    const config: ModelConfig = { provider: "anthropic", model: "claude-opus-5-6", base_url: server.url };
+    const env = { ANTHROPIC_API_KEY: KEY };
+    await collect(createProvider(config, { env }).stream(ask));
+    assert.equal(server.seen[0]!.headers["x-api-key"], undefined);
+    assert.ok(!JSON.stringify(server.seen).includes(KEY));
+    await collect(createProvider({ ...config, api_key_env: "ANTHROPIC_API_KEY" }, { env }).stream(ask));
+    assert.equal(server.seen[1]!.headers["x-api-key"], KEY);
   });
 
   test("an address that is no web address is a configuration error, not a connection to retry", () => {

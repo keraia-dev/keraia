@@ -5,6 +5,7 @@
 // capabilities and add models; it can name a family only where this table knows none.
 
 import type { Capabilities } from "@keraia/schema";
+import { GEMINI_MODELS, RESPONSES_MODELS } from "./protocols/models.ts";
 import type { ModelConfig, ProviderId } from "./types.ts";
 
 type Known = Required<Capabilities>;
@@ -58,7 +59,7 @@ const viaClient = (models: Record<string, Known>, window = Infinity) => Object.f
 const CODEX_WINDOW = 272_000;
 
 const TABLE: Record<ProviderId, Record<string, Known>> = {
-  anthropic: CLAUDE_MODELS, "openai-chat": GPT_MODELS, "claude-cli": viaClient(CLAUDE_MODELS), "codex-cli": viaClient(GPT_MODELS, CODEX_WINDOW), faux: {},
+  anthropic: CLAUDE_MODELS, "openai-chat": GPT_MODELS, "openai-responses": RESPONSES_MODELS, gemini: GEMINI_MODELS, "claude-cli": viaClient(CLAUDE_MODELS), "codex-cli": viaClient(GPT_MODELS, CODEX_WINDOW), faux: {},
 };
 const CLIENT_DEFAULT: Known = { ...UNKNOWN, structured_output: "json_schema" };
 
@@ -70,6 +71,9 @@ export function capabilitiesOf(config: Pick<ModelConfig, "provider" | "model" | 
   const known = Object.hasOwn(table, name) ? table[name]! : config.provider.endsWith("-cli") ? CLIENT_DEFAULT : UNKNOWN;
   return { ...known, ...config.capabilities };
 }
+
+/** Whether the tables here or beside the protocols know the model, so that nobody has to guess. */
+export const isDescribed = ({ provider, model }: Pick<ModelConfig, "provider" | "model">): boolean => Object.hasOwn(TABLE[provider], model.replace(SNAPSHOT, ""));
 
 /**
  * Same family means shared training lineage, so vendors' open and distilled siblings count as one:
@@ -114,8 +118,9 @@ export function isSameModel(requested: string, answered: string): boolean {
   return answered === requested || (!SNAPSHOT.test(requested) && answered.replace(SNAPSHOT, "") === requested);
 }
 
-export function identify(config: Pick<ModelConfig, "model" | "family">, answered: string | undefined): { model: string; family: string; familyDeclared?: true } {
-  if (!answered) return { model: UNKNOWN_NAME, family: UNKNOWN_NAME };
+/** A server that repeats the alias says how it was asked, not who answered. */
+export function identify(config: Pick<ModelConfig, "model" | "alias" | "family">, answered: string | undefined): { model: string; family: string; familyDeclared?: true } {
+  if (!answered || (answered === config.alias && !isSameModel(config.model, answered))) return { model: UNKNOWN_NAME, family: UNKNOWN_NAME };
   const family = familyOf(answered);
   if (family !== UNKNOWN_NAME || config.family === undefined || !isSameModel(config.model, answered)) return { model: answered, family };
   return { model: answered, family: config.family, familyDeclared: true };

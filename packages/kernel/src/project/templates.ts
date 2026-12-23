@@ -10,20 +10,21 @@ name = "${name}"
 language = "en"
 
 # [models.gen]
-# provider = "anthropic"            # anthropic | openai-chat | claude-cli | codex-cli
+# service = "anthropic"             # from the catalogue of Keraia, which knows its address and key variable
+# provider = "anthropic"            # anthropic | openai-chat | openai-responses | gemini | claude-cli | codex-cli
 # model = "<model-id>"
 #
-# [models.audit]
+# [models.audit]                    # a server of your own has no service
 # provider = "openai-chat"
-# base_url = "https://api.openai.com/v1"
+# base_url = "https://models.example.org/v1"
 # model = "<model-id>"
-# api_key_env = "OPENAI_API_KEY"
+# api_key_env = "EXAMPLE_API_KEY"
 
-[roles]                             # a name from [models], or "none"
-generator = "none"
-extractor = "none"
-checker = "none"                    # may also be "minicheck"
-auditor = "none"                    # may also be "minicheck"; a different model family is recommended
+[roles]                             # a name from [models], or "none" to do without; Keraia asks about a missing generator
+# generator = "gen"
+# extractor = "gen"
+# checker = "gen"                   # may also be "minicheck"
+# auditor = "audit"                 # may also be "minicheck"; a different model family is recommended
 
 [sources]
 registries = ["openalex", "arxiv", "dblp", "crossref"]

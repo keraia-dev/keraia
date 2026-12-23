@@ -20,16 +20,18 @@ import { parseJson } from "../schema.ts";
 import { type RawEvent, type StreamOptions, defineProvider } from "../stream.ts";
 import type { Finished, JsonSchema, ModelConfig, Provider } from "../types.ts";
 import { PROVIDERS_VERSION } from "../version.ts";
+import type { Confinement } from "./confine.ts";
+import { checkConfinement } from "./probe.ts";
 import { type Env, baseEnv, findProgram, fingerprint, makeWorkspace, runLines } from "./process.ts";
-import { type Json, REHEARSAL_FILE, type Sent, once, rehearsalAnswer, rehearsalRequest, rehearse, toSend } from "./rehearsal.ts";
+import { type Json, REHEARSAL_FILE, type Sent, once, portsOf, rehearsalAnswer, rehearsalRequest, rehearse, toSend } from "./rehearsal.ts";
 
 const customized = () => new Failure("not_isolated", "codex would add its AGENTS.md or its skills to prompts. Log in once in a separate directory (`CODEX_HOME=<directory> codex login`) and set KERAIA_CODEX_HOME to it, or use an API key with the openai-chat provider");
 
 /** The client takes no longer prompt, counted in characters. */
 const MAX_PROMPT = 2 ** 20;
 
-export function codexCli(config: ModelConfig, env: Env, options: StreamOptions = {}): Provider {
-  if (config.base_url !== undefined || config.api_key_env !== undefined) throw new ProviderConfigError("codex-cli uses the login of the installed client: leave base_url and api_key_env out");
+export function codexCli(config: ModelConfig, env: Env, { confinement = {}, ...options }: StreamOptions & { confinement?: Confinement } = {}): Provider {
+  if (config.base_url !== undefined || config.api_key_env !== undefined) throw new ProviderConfigError("codex-cli uses the login of the installed client: leave base_url and api_key_env out", config.base_url === undefined ? "api_key_env" : "base_url");
   const program = findProgram("codex", env);
   const login = resolve(env["KERAIA_CODEX_HOME"] ?? env["CODEX_HOME"] ?? join(env["HOME"] ?? homedir(), ".codex"));
   return defineProvider(config, async function* (request, signal, alive) {
@@ -37,10 +39,11 @@ export function codexCli(config: ModelConfig, env: Env, options: StreamOptions =
     if ([...toSend(config.model, request).prompt].length > MAX_PROMPT) throw new Failure("invalid_request", `codex takes prompts of at most ${MAX_PROMPT} characters`);
     if (!existsSync(join(login, "auth.json"))) throw new Failure("auth", "codex is not logged in: run `codex login`");
     if (["AGENTS.md", "AGENTS.override.md"].some((name) => existsSync(join(login, name)))) throw customized();
+    await checkConfinement(env, confinement, signal);
     const version = fingerprint(program);
-    const client = await once(["codex", version].join("\n"), signal, (stop) => describe(program, env, stop));
+    const client = await once(["codex", version].join("\n"), signal, (stop) => describe(program, env, confinement, stop));
     if (!client.models.some(({ slug }) => slug === config.model)) throw new Failure("invalid_request", `the installed codex does not know the model ${config.model}`);
-    const run: Run = { program, env, login, model: config.model, ...client };
+    const run: Run = { program, env, confinement, login, model: config.model, ...client };
     await once(["codex", version, config.model, request.output !== undefined, request.effort].join("\n"), signal, (stop) => rehearseCodex(run, request, stop));
     // Shared by calls at the same time: each would renew the login by itself, and the vendor takes a refresh token only once.
     await once(["codex settings", version, login].join("\n"), signal, (stop) => checkSettings(run, stop), { remember: false });
@@ -56,6 +59,7 @@ interface Client {
 interface Run extends Client {
   program: string;
   env: Env;
+  confinement: Confinement;
   login: string;
   model: string;
   /** Only in a rehearsal. */
@@ -63,12 +67,12 @@ interface Run extends Client {
 }
 
 /** Asks the client about itself, in an empty home. */
-export async function describe(program: string, env: Env, signal: AbortSignal): Promise<Client> {
+export async function describe(program: string, env: Env, confinement: Confinement, signal: AbortSignal): Promise<Client> {
   const output = async (...args: string[]) => {
     const space = makeWorkspace();
     try {
       const lines: string[] = [];
-      for await (const line of runLines({ program, args, env: baseEnv(env, space.home, { network: false }), cwd: space.work, input: (stdin) => stdin.end(), read: "stdout" }, AbortSignal.any([signal, AbortSignal.timeout(30_000)]))) lines.push(line);
+      for await (const line of runLines({ program, args, env: baseEnv(env, space.home, { network: false }), cwd: space.work, confinement, reach: { write: [space.root], ports: [] }, input: (stdin) => stdin.end(), read: "stdout" }, AbortSignal.any([signal, AbortSignal.timeout(30_000)]))) lines.push(line);
       return lines;
     } finally {
       space.dispose();
@@ -89,12 +93,12 @@ const QUESTIONS: Json[] = [
 ];
 
 /** Asks the client, with the real login, which settings it applies. It starts nothing for that and sends nothing of ours, but renews the login if that is due. */
-async function checkSettings({ program, env, login, features }: Run, signal: AbortSignal): Promise<void> {
+async function checkSettings({ program, env, confinement, login, features }: Run, signal: AbortSignal): Promise<void> {
   const space = makeWorkspace();
   try {
     const answers = new Map<unknown, Json | undefined>();
     for await (const line of runLines({
-      program, cwd: space.work, read: "stdout", unhurried: true, input: (stdin) => { stdin.write(QUESTIONS.map((question) => `${JSON.stringify(question)}\n`).join("")); },
+      program, cwd: space.work, confinement, reach: { write: [space.root, login], ports: [] }, read: "stdout", unhurried: true, input: (stdin) => { stdin.write(QUESTIONS.map((question) => `${JSON.stringify(question)}\n`).join("")); },
       args: ["app-server", ...switchedOff(features), "-c", "skills.bundled.enabled=false"],
       env: { ...baseEnv(env, space.home, { network: true }), CODEX_HOME: login, CODEX_SQLITE_HOME: space.home, NO_COLOR: "1" },
     }, signal)) {
@@ -117,7 +121,7 @@ async function checkSettings({ program, env, login, features }: Run, signal: Abo
   }
 }
 
-async function* ask({ program, env, login, model, url, features, models }: Run, request: NativeRequest, signal: AbortSignal, alive?: () => void): AsyncGenerator<RawEvent> {
+async function* ask({ program, env, confinement, login, model, url, features, models }: Run, request: NativeRequest, signal: AbortSignal, alive?: () => void): AsyncGenerator<RawEvent> {
   const space = makeWorkspace();
   try {
     const file = (name: string, content: unknown) => {
@@ -142,7 +146,7 @@ async function* ask({ program, env, login, model, url, features, models }: Run, 
     const endpoint = `{name="OpenAI",requires_openai_auth=true,supports_websockets=false,wire_api="responses",request_max_retries=0,stream_max_retries=0${url === undefined ? "" : `,base_url=${JSON.stringify(`${url}/v1`)}`}}`;
     let aside = "";
     const trace = runLines({
-      program, cwd: space.work, input: (stdin) => stdin.end(sent.prompt), read: "stderr", aside: (text) => { aside = (aside + text).slice(-20_000); },
+      program, cwd: space.work, confinement, reach: { write: [space.root, login], ports: portsOf(url) }, input: (stdin) => stdin.end(sent.prompt), read: "stderr", aside: (text) => { aside = (aside + text).slice(-20_000); },
       args: [
         "exec", "--json", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules", "-s", "read-only", "-m", model, ...switchedOff(features),
         ...Object.entries(settings).flatMap(([key, value]) => ["-c", `${key}=${JSON.stringify(value)}`]), "-c", `model_providers.keraia=${endpoint}`,

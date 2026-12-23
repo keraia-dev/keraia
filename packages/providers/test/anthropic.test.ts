@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { type Message, type ModelRequest, type Provider, type StreamEvent, collect, createProvider, respond } from "../src/index.ts";
+import { type Message, type ModelRequest, type Provider, type StreamEvent, type StreamOptions, type Time, collect, createProvider, respond, systemTime } from "../src/index.ts";
 import { type Answer, type SseEvent, json, serve, sse } from "./support/server.ts";
 
 const KEY = "sk-ant-api03-TESTKEY0123456789";
 const env = { ANTHROPIC_API_KEY: KEY };
-const at = (url: string, model = "claude-opus-5-6", more = {}): Provider => createProvider({ provider: "anthropic", model, base_url: url, ...more }, { env });
+const at = (url: string, model = "claude-opus-5-6", more = {}): Provider => createProvider({ provider: "anthropic", model, base_url: url, api_key_env: "ANTHROPIC_API_KEY", ...more }, { env });
 const ask: ModelRequest = { system: "You write.", messages: [{ role: "user", text: "Go" }] };
 const once = { retry: { maxRetries: 0 } };
 const read = { name: "read", description: "Read a source", parameters: { type: "object", properties: { source: { type: "string", minLength: 1 }, page: { type: "integer" } }, required: ["source"], additionalProperties: false } };
@@ -136,7 +136,7 @@ describe("anthropic", () => {
   });
 
   test("a stop reason that means no usable answer, or that is unknown, is malformed output", async () => {
-    for (const reason of ["schema_enforcement_failed", "pause_turn", "something_new"]) {
+    for (const reason of ["schema_enforcement_failed", "pause_turn", "something_new", "toString", "constructor"]) {
       await using server = await serve(sse([start(), ...text(0, "{"), ...end(reason)]));
       const result = await collect(respond(at(server.url), ask, once));
       assert.ok(!result.ok && result.error.kind === "malformed_output" && result.raw?.includes(reason), reason);
@@ -186,20 +186,21 @@ describe("anthropic", () => {
         response.end([...text(0, "x"), ...end("end_turn")].map((event) => `event: ${String((event as { type: string }).type)}\ndata: ${JSON.stringify(event)}\n\n`).join(""));
       }, 40);
     };
-    const patient = async (answer: Answer, idleTimeoutMs = 200) => {
+    const patient = async (answer: Answer, options: StreamOptions = { patience: { gapMs: 200 } }) => {
       await using server = await serve(answer);
-      return await collect(respond(createProvider({ provider: "anthropic", model: "claude-opus-5-6", base_url: server.url }, { env, idleTimeoutMs }), ask, once));
+      return await collect(respond(createProvider({ provider: "anthropic", model: "claude-opus-5-6", base_url: server.url, api_key_env: "ANTHROPIC_API_KEY" }, { env, ...options }), ask, once));
     };
     const ping = 'event: ping\ndata: {"type":"ping"}\n\n';
     assert.ok((await patient(thinking(ping))).ok);
     const silent = await patient(thinking(""));
     assert.ok(!silent.ok && silent.error.kind === "timeout");
-    // Nor do pings alone, for ever.
+    // Nor do pings alone, for ever. Here an hour takes 360 ms, and no pause between two pings is too long.
+    const hasty: Time = { ...systemTime, monotonic: () => systemTime.monotonic() * 10_000, after: (ms, task) => systemTime.after(ms / 10_000, task) };
     const endless = await patient((response, seen) => {
       sse([start()], "hold")(response, seen);
       const timer = setInterval(() => response.write(ping), 10);
       response.on("close", () => clearInterval(timer));
-    }, 50);
+    }, { time: hasty, patience: { firstByteMs: 3_000_000, gapMs: 3_000_000 } });
     assert.ok(!endless.ok && endless.error.kind === "timeout");
   });
 
@@ -213,8 +214,10 @@ describe("anthropic", () => {
     } finally {
       globalThis.setTimeout = real;
     }
-    assert.ok(limits.some((ms) => ms > 599_000), "our own limit must be among them");
-    assert.deepEqual(limits.filter((ms) => ms > 10_000 && ms < 599_000), []);
+    assert.ok(limits.some((ms) => ms > 119_000 && ms <= 120_000), "our own limit must be among them");
+    assert.deepEqual(limits.filter((ms) => ms > 10_000 && ms < 59_000), []);
+    // Longer than a timer can wait, a limit would fire at once.
+    assert.deepEqual(limits.filter((ms) => ms > 2 ** 31 - 1), []);
   });
 
   test("cancelling at any point stops the answer there and closes the connection", async () => {

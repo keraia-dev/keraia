@@ -22,6 +22,7 @@ const inJson: ModelRequest = { ...ask, output: { name: "x", schema: { type: "obj
 /** For every test, not for a whole block of them: Bun would leave a block out without a word. */
 const needs = (name: string) => {
   let skip: string | false = hasOpenssl() ? false : "openssl is not installed";
+  if (process.platform !== "darwin") skip = "clients can be confined only on macOS";
   try { findProgram(name, process.env); } catch { skip = `${name} is not installed`; }
   return { timeout: 120_000, skip };
 };
@@ -65,7 +66,7 @@ describe("the installed claude on its way to the vendor", () => {
   }
   async function runOnce(reply: Answer, request: ModelRequest, settings?: object): Promise<Outcome> {
     await using server = await vendor((hit) => (isModelCall(hit) ? reply : settings && hit.path === "/api/claude_code/settings" ? json(200, { uuid: "1", checksum: "sha256:1", settings }) : undefined));
-    const provider = createProvider({ provider: "claude-cli", model: "claude-opus-5-6" }, { env: { PATH: process.env["PATH"], ...server.env, CLAUDE_CODE_OAUTH_TOKEN: "sk-ant-oat01-INVENTED" } });
+    const provider = createProvider({ provider: "claude-cli", model: "claude-opus-5-6" }, { env: { PATH: process.env["PATH"], ...server.env, CLAUDE_CODE_OAUTH_TOKEN: "sk-ant-oat01-INVENTED" }, confinement: server.confinement });
     const result = await collect(respond(provider, request, { retry: { maxRetries: 0 } }));
     return { ...outcome(result, server.hits, isModelCall), ...(!result.ok && result.error.kind === "transport" && { why: result.error.detail }) };
   }
@@ -110,7 +111,7 @@ describe("the installed codex on its way to the vendor", () => {
   const token = (plan: string, expires = 4_102_444_800) => `${encode({ alg: "none", typ: "JWT" })}.${encode({ exp: expires, "https://api.openai.com/auth": { chatgpt_account_id: "invented", chatgpt_plan_type: plan, chatgpt_user_id: "invented" } })}.${encode({})}`;
   const logIn = (home: string, token: string, renewed: Date) => writeFileSync(join(home, "auth.json"), JSON.stringify({ auth_mode: "chatgpt", OPENAI_API_KEY: null, tokens: { id_token: token, access_token: token, refresh_token: "first", account_id: "invented" }, last_refresh: renewed.toISOString() }));
   const account = ({ path }: Hit) => (path.includes("/accounts/check") ? json(200, { accounts: [{ id: "invented", workspace_backend_origin: "https://chatgpt.com", account_routing_override: "NO_CONSTRAINT" }] }) : undefined);
-  const open = (server: Vendor, home: string) => createProvider({ provider: "codex-cli", model: "gpt-6.2-sol" }, { env: { PATH: process.env["PATH"], ...server.env, KERAIA_CODEX_HOME: home } });
+  const open = (server: Vendor, home: string) => createProvider({ provider: "codex-cli", model: "gpt-6.2-sol" }, { env: { PATH: process.env["PATH"], ...server.env, KERAIA_CODEX_HOME: home }, confinement: server.confinement });
 
   const run = (reply: Answer, request = ask, bundle?: object): Promise<Outcome> => inDirectory(async (home) => {
     logIn(home, token(bundle ? "enterprise" : "pro"), new Date());

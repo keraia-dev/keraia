@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
 import type { Readable, Writable } from "node:stream";
 import { Failure, ProviderConfigError } from "../failure.ts";
+import { type Confinement, type Reach, confined } from "./confine.ts";
 
 export type Env = Record<string, string | undefined>;
 
@@ -48,6 +49,8 @@ process.on("exit", () => {
 });
 
 export interface Workspace {
+  /** Holds both, and nothing else. */
+  root: string;
   /** The home directory the client sees; ours alone. */
   home: string;
   /** Where it runs: empty. */
@@ -65,14 +68,17 @@ export function makeWorkspace(): Workspace {
     rmSync(root, { recursive: true, force: true, maxRetries: 3 });
   };
   unfinished.add(dispose);
-  return { home, work, dispose };
+  return { root, home, work, dispose };
 }
 
+/** Every start says what it is confined to. There is no way to start a client without that. */
 export interface Command {
   program: string;
   args: readonly string[];
   env: Record<string, string>;
   cwd: string;
+  confinement: Confinement;
+  reach: Reach;
   /** Writes what the client is to read, now or later, and ends it once there is no more. */
   input: (stdin: Writable) => void;
   /** Which stream holds the protocol. */
@@ -90,10 +96,11 @@ const UNHURRIED_MS = 60_000;
 const MAX_OUTPUT_BYTES = 2 ** 27;
 
 /** Yields lines until the stream ends. Leaving early stops the client and everything it started. */
-export async function* runLines({ program, args, env, cwd, input, read, aside, unhurried = false }: Command, signal: AbortSignal, alive: () => void = () => {}): AsyncGenerator<string, void, undefined> {
+export async function* runLines({ program, args, env, cwd, confinement, reach, input, read, aside, unhurried = false }: Command, signal: AbortSignal, alive: () => void = () => {}): AsyncGenerator<string, void, undefined> {
   if (signal.aborted) throw new Failure("aborted", "cancelled");
   // Its own process group, so that helpers of the client can be stopped with it.
-  const child = spawn(program, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"], detached: true, windowsHide: true });
+  const [first, ...rest] = confined(confinement, reach, [program, ...args]);
+  const child = spawn(first, rest, { cwd, env, stdio: ["pipe", "pipe", "pipe"], detached: true, windowsHide: true });
   // Not `close`: that waits for everyone who still holds a pipe, and a helper can have left the group.
   const exited = new Promise<void>((resolve) => {
     child.once("error", () => resolve());
