@@ -5,7 +5,6 @@ name: Release
 on:
   push:
     tags: ['v*']
-    branches: [beta-build] # TRIAL
 permissions:
   contents: read
 concurrency:
@@ -63,7 +62,6 @@ jobs:
       - name: With the sandbox
         run: bun tools/release/smoke.ts dist/*.tar.gz --sandbox
   smoke-macos:
-    if: github.ref_type == 'tag' || contains(github.event.head_commit.message, '[macos]') # TRIAL
     needs: smoke-linux
     runs-on: macos-latest
     timeout-minutes: 10
