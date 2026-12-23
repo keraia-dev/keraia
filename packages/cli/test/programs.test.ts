@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { KERAIA, PATIENT, scratch, told } from "../../server/test/start/support.ts";
@@ -26,4 +26,15 @@ describe("version and help", () => {
   test("the server has the same version, or it would ask for a restart as soon as it runs", () => {
     assert.equal(versionOf("server"), versionOf("cli"));
   });
+});
+
+test("a copy that is not installed fetches nothing from npm and runs nothing from there", PATIENT, async () => {
+  for (const [name, entry] of [["keraia", "main.ts"], ["keraia-kernel", "kernel.ts"]] as const) {
+    const copy = join(scratch(), "cli");
+    cpSync(join(import.meta.dirname, "../bin"), join(copy, "bin"), { recursive: true });
+    mkdirSync(join(copy, "src"));
+    writeFileSync(join(copy, "src", entry), "process.stdout.write(JSON.stringify(process.execArgv));");
+    // The server in the background gets the same options (src/serve/launch.ts).
+    assert.ok((JSON.parse((await told([join(copy, "bin", name)], scratch())).output) as string[]).includes("--no-install"), name);
+  }
 });

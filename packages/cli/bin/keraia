@@ -3,6 +3,8 @@
 #
 # Starts Bun so that no file of the folder it is called from can run as our code: a bunfig.toml or .env there would be
 # loaded before the program, outside the sandbox, and the agent can write both. The folder is passed as an argument.
+#
+# --no-install: where nothing has been installed yet, Bun would fetch packages from npm by itself and run them.
 
 folder=$(pwd -P) || exit 1
 self=$0
@@ -25,4 +27,4 @@ for place in $PATH; do
 done
 unset IFS
 if [ -z "$bun" ]; then echo "keraia: Bun is not installed, or its folder is not in PATH" >&2; exit 1; fi
-exec "$bun" --config="$package/bin/bunfig.toml" --no-env-file "$package/src/main.ts" "$folder" "$@"
+exec "$bun" --config="$package/bin/bunfig.toml" --no-env-file --no-install "$package/src/main.ts" "$folder" "$@"
