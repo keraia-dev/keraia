@@ -8,7 +8,7 @@ The schema is `StreamFrame` in [openapi.yaml](openapi.yaml). All frames below co
 
 <!-- generated: stream request stream -->
 ```http
-GET /v1/events?after=2.383dabc8dc8f6c87 HTTP/1.1
+GET /v1/events?after=2.3bdfd07989a9299e HTTP/1.1
 Host: localhost
 X-Keraia-Client: example-tui/0.1.0
 Accept: text/event-stream
@@ -26,11 +26,11 @@ Use an HTTP client that streams the body. The browser's `EventSource` cannot sen
 <!-- generated: frames 1:hello, 1:session.started -->
 ```text
 event: hello
-data: {"api":"1.0","projection":"label@1+render@1","project":"01MAH21YM0CXA6HMNSRCPSAD66","instance":"01MAH21YM053H7K33Q3SN5G9PS","head":"2.383dabc8dc8f6c87","heartbeatMs":15000}
+data: {"api":"1.0","projection":"label@1+render@1","project":"01MAH21YM0CXA6HMNSRCPSAD66","instance":"01MAH21YM053H7K33Q3SN5G9PS","head":"2.3bdfd07989a9299e","heartbeatMs":15000}
 
 event: ledger
-id: 3.450f95a311e32888
-data: {"seq":3,"id":"01MAH2248YK8VP33C0EDP5VFVC","ts":"2026-12-23T09:00:05.790Z","type":"session.started","session":"01MAH2248V0RDRM8501A2Y1VYR","actor":{"kind":"human","username":"researcher"},"data":{"document":"retrieval-grounding","roles":{"auditor":{"endpoint":"remote","family":"example/beta","method":"llm","model":"example-auditor-1","provider":"faux"},"checker":{"endpoint":"remote","family":"example/alpha","method":"llm","model":"example-generator-1","provider":"faux"},"extractor":{"endpoint":"remote","family":"example/alpha","method":"llm","model":"example-generator-1","provider":"faux"},"generator":{"endpoint":"remote","family":"example/alpha","method":"llm","model":"example-generator-1","provider":"faux"}},"sandbox":{"active":true,"kind":"sandbox-exec","version":"27.0"},"tools":["propose_plan","search","read","find","write_section","revise","submit","escalate"]}}
+id: 3.e1b5368d7df82526
+data: {"seq":3,"id":"01MAH2248YK8VP33C0EDP5VFVC","ts":"2026-12-23T09:00:05.790Z","type":"session.started","session":"01MAH2248V0RDRM8501A2Y1VYR","actor":{"kind":"human","username":"researcher"},"data":{"document":"retrieval-grounding","roles":{"auditor":{"endpoint":"remote","family":"google/gemini","method":"llm","model":"gemini-helium","provider":"openai-chat"},"checker":{"endpoint":"remote","family":"example/alpha","method":"llm","model":"example-generator-1","provider":"faux"},"extractor":{"endpoint":"remote","family":"example/alpha","method":"llm","model":"example-generator-1","provider":"faux"},"generator":{"endpoint":"remote","family":"example/alpha","method":"llm","model":"example-generator-1","provider":"faux"}},"sandbox":{"active":true,"kind":"sandbox-exec","version":"27.0"},"tools":["propose_plan","search","read","find","write_section","revise","submit","escalate"]}}
 ```
 <!-- end of generated -->
 
@@ -91,29 +91,29 @@ In the recorded session the connection breaks while the agent reads its second s
 
 <!-- generated: resumed connection -->
 ```http
-GET /v1/events?after=41.394341ed29fb1e06
+GET /v1/events?after=41.01658b64799feefc
 ```
 
 ```text
 event: hello
-data: {"api":"1.0","projection":"label@1+render@1","project":"01MAH21YM0CXA6HMNSRCPSAD66","instance":"01MAH21YM053H7K33Q3SN5G9PS","head":"56.ba6423aa49b3d5cc","heartbeatMs":15000}
+data: {"api":"1.0","projection":"label@1+render@1","project":"01MAH21YM0CXA6HMNSRCPSAD66","instance":"01MAH21YM053H7K33Q3SN5G9PS","head":"56.2f4e4c4e918a36b7","heartbeatMs":15000}
 
 event: ledger
-id: 42.9837d0d2bfbd6d94
+id: 42.3b870700596cb569
 data: {"seq":42,"id":"01MAH22J1PNZG74KNEYBQXG818","ts":"2026-12-23T09:00:19.894Z","type":"model.requested","session":"01MAH2248V0RDRM8501A2Y1VYR","actor":{"kind":"kernel","version":"0.1.0"},"data":{"call":"01MAH22J1KBJKG71PVME74T9T7","attempt":1,"role":"generator","model":"example-generator-1","family":"example/alpha"}}
 
 event: ledger
-id: 43.3af3f0f08e1fde2f
+id: 43.252f06f7af02c5f3
 data: {"seq":43,"id":"01MAH22JG7WPJ80DP17RKD6390","ts":"2026-12-23T09:00:20.359Z","type":"model.responded","session":"01MAH2248V0RDRM8501A2Y1VYR","actor":{"kind":"kernel","version":"0.1.0"},"data":{"call":"01MAH22J1KBJKG71PVME74T9T7","attempt":1,"outcome":"ok","stop":"tool_use","model":"example-generator-1","family":"example/alpha","usage":{"cacheRead":0,"cacheWrite":0,"input":1200,"output":140}}}
 
 : … 12 more ledger frames …
 
 event: ledger
-id: 56.ba6423aa49b3d5cc
+id: 56.2f4e4c4e918a36b7
 data: {"seq":56,"id":"01MAH22N2D7QCSWV3CQEDAY4X6","ts":"2026-12-23T09:00:22.989Z","type":"tool.completed","session":"01MAH2248V0RDRM8501A2Y1VYR","actor":{"kind":"kernel","version":"0.1.0"},"data":{"invocation":"01MAH22JG7J255YYJ3N6M0WA81","durationMs":2624,"refs":{"source":"doi:10.5555/keraia-fixture.b"}}}
 
 event: caught_up
-data: {"head":"56.ba6423aa49b3d5cc"}
+data: {"head":"56.2f4e4c4e918a36b7"}
 
 event: status
 data: {"state":"ready","warnings":[{"code":"durability_os","message":"Commits reach the operating system, not the storage device. A power cut can lose the last events."}],"upstreams":[]}
@@ -156,8 +156,8 @@ HTTP/1.1 409
     "code": "history_diverged",
     "message": "This ledger does not have the event at that position.",
     "applied": "no",
-    "requestId": "01MAH26B3940PQ46CCDGXQWTQJ",
-    "details": {"head": "175.55e6d63415ae92b5"}
+    "requestId": "01MAH26PX88RS1E28H0S3SPKP5",
+    "details": {"head": "182.5e7346805bc3e3f7"}
   }
 }
 ```
@@ -179,11 +179,11 @@ event: delta
 data: {"session":"01MAH2248V0RDRM8501A2Y1VYR","call":"01MAH224AQ4E6P92K7BWQ6XY4V","attempt":1,"offset":0,"text":"I will propose a plan first: one section, source","channel":"work","verified":false}
 
 event: ledger
-id: 7.9a0644511d13ee58
+id: 7.ae4628d8de9ff9e8
 data: {"seq":7,"id":"01MAH224WHP84MF803WN711E2P","ts":"2026-12-23T09:00:06.417Z","type":"model.responded","session":"01MAH2248V0RDRM8501A2Y1VYR","actor":{"kind":"kernel","version":"0.1.0"},"data":{"call":"01MAH224AQ4E6P92K7BWQ6XY4V","attempt":1,"outcome":"ok","stop":"tool_use","model":"example-generator-1","family":"example/alpha","usage":{"cacheRead":0,"cacheWrite":0,"input":1200,"output":60}}}
 
 event: ledger
-id: 8.7b9b5e3ffecc803c
+id: 8.73b16cb3e56dbbfd
 data: {"seq":8,"id":"01MAH224WP6QBVPVBS4Q38JM3F","ts":"2026-12-23T09:00:06.422Z","type":"assistant.visible","session":"01MAH2248V0RDRM8501A2Y1VYR","actor":{"kind":"kernel","version":"0.1.0"},"data":{"call":"01MAH224AQ4E6P92K7BWQ6XY4V","content":{"channel":"work","verified":false,"text":"I will propose a plan first: one section, sources from 2020 on.","marks":[{"start":55,"end":59,"kind":"number"}],"truncated":false}}}
 ```
 <!-- end of generated -->
@@ -206,13 +206,13 @@ event: progress
 data: {"session":"01MAH2248V0RDRM8501A2Y1VYR","call":"01MAH224AQ4E6P92K7BWQ6XY4V","phase":"thinking"}
 
 event: job
-data: {"job":"01MAH22QC9ADKWCYCM8A5YJCPX","kind":"audit","state":"running","revision":1,"document":"retrieval-grounding","createdAt":"2026-12-23T09:00:25.350Z","startedAt":"2026-12-23T09:00:25.350Z","cancelRequested":false,"progress":{"phase":"checking claims","done":0,"total":5}}
+data: {"job":"01MAH22QD2267SWRNMK5380WA3","kind":"audit","state":"running","revision":1,"document":"retrieval-grounding","createdAt":"2026-12-23T09:00:25.375Z","startedAt":"2026-12-23T09:00:25.375Z","cancelRequested":false,"progress":{"phase":"checking claims","done":0,"total":5}}
 
 event: status
 data: {"state":"ready","warnings":[{"code":"durability_os","message":"Commits reach the operating system, not the storage device. A power cut can lose the last events."}],"upstreams":[]}
 
 event: heartbeat
-data: {"head":"175.55e6d63415ae92b5","at":"2026-12-23T09:02:01.164Z"}
+data: {"head":"182.5e7346805bc3e3f7","at":"2026-12-23T09:02:13.259Z"}
 
 event: bye
 data: {"reason":"stopping"}
@@ -232,8 +232,8 @@ data: {"reason":"stopping"}
 <!-- generated: frames 2:check.recorded -->
 ```text
 event: ledger
-id: 107.3abbe72973f8c305
-data: {"seq":107,"id":"01MAH22REH869S7TTRC8DB3HPV","ts":"2026-12-23T09:00:26.449Z","type":"check.recorded","actor":{"family":"example/beta","kind":"model","model":"example-auditor-1","provider":"faux","role":"auditor"},"data":{"check":"01MAH22REE0JW2ADM8RFM2AFDK","target":{"claim":"01MAH22NJRND97N5YYNHMFCWVD","version":1},"code":"M-SUPPORT-AUDIT","verdict":"fail","flags":[],"reason":"partially_supported","issue":"scope"},"affected":{"claims":[{"claim":"01MAH22NJRND97N5YYNHMFCWVD","version":1,"document":"retrieval-grounding","label":"rejected","by":"M"},{"claim":"01MAH22NJRVSKYCJTFJAAF56FW","version":1,"document":"retrieval-grounding","label":"rejected","by":"D"}],"more":false}}
+id: 112.e14e9580f982d3f4
+data: {"seq":112,"id":"01MAH22RFAEPS648R67SEM10PV","ts":"2026-12-23T09:00:26.474Z","type":"check.recorded","actor":{"family":"google/gemini","kind":"model","model":"gemini-helium","provider":"openai-chat","role":"auditor"},"data":{"check":"01MAH22RF7XMGTVXC55FM9RA8Y","target":{"claim":"01MAH22NJRND97N5YYNHMFCWVD","version":1},"code":"M-SUPPORT-AUDIT","verdict":"fail","flags":[],"reason":"partially_supported","issue":"scope"},"affected":{"claims":[{"claim":"01MAH22NJRND97N5YYNHMFCWVD","version":1,"document":"retrieval-grounding","label":"rejected","by":"M"},{"claim":"01MAH22NJRVSKYCJTFJAAF56FW","version":1,"document":"retrieval-grounding","label":"rejected","by":"D"}],"more":false}}
 ```
 <!-- end of generated -->
 

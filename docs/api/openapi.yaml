@@ -71,7 +71,7 @@ paths:
                           message: 'Commits reach the operating system, not the storage device. A power cut can lose the last events.'
                       upstreams: []
                     project: {project: 01MAH21YM0CXA6HMNSRCPSAD66, name: example-review, root: /Users/researcher/example-review}
-                    ledger: {events: 3, bytes: 2295, format: keraia/ledger@1, durability: os}
+                    ledger: {events: 3, bytes: 2299, format: keraia/ledger@1, durability: os}
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -221,12 +221,12 @@ paths:
                     project: 01MAH21YM0CXA6HMNSRCPSAD66
                     name: example-review
                     language: en
-                    cursor: 2.383dabc8dc8f6c87
+                    cursor: 2.3bdfd07989a9299e
                     roles:
                       generator: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}
                       extractor: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}
                       checker: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}
-                      auditor: {method: llm, provider: faux, model: example-auditor-1, family: example/beta, endpoint: remote}
+                      auditor: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote}
                     tools: [propose_plan, search, read, find, write_section, revise, submit, escalate]
                     webSearch: none
                     confirmQueries: false
@@ -298,7 +298,7 @@ paths:
               schema: {$ref: '#/components/schemas/CommandOutcome'}
               examples:
                 commandRecorded:
-                  value: {state: recorded, cursor: 174.5d4d5e9a88e063cd, at: '2026-12-23T09:01:51.170Z'}
+                  value: {state: recorded, cursor: 181.ea82bcbdde8e27d7, at: '2026-12-23T09:02:03.265Z'}
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -345,7 +345,7 @@ paths:
                 glossary:
                   value:
                     changed: true
-                    cursor: 183.d814c7c47514102a
+                    cursor: 190.bb5891a5bd3f32a0
                     glossary: [GPT-4, ResNet-50]
                     affected: {claims: [], more: false}
         '400': {$ref: '#/components/responses/E400b'}
@@ -478,7 +478,7 @@ paths:
                         state: idle
                         startedAt: '2026-12-23T09:00:05.787Z'
                     nextPage: null
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -527,14 +527,14 @@ paths:
                 createSession:
                   value:
                     changed: true
-                    cursor: 4.44128afd03caef65
+                    cursor: 4.ea038b1cfa3192e3
                     session:
                       session: 01MAH2248V0RDRM8501A2Y1VYR
                       document: retrieval-grounding
                       branch: 01MAH2248V0RDRM8501A2Y1VYR
                       state: idle
                       startedAt: '2026-12-23T09:00:05.787Z'
-                      cursor: 4.44128afd03caef65
+                      cursor: 4.ea038b1cfa3192e3
                       steps: {used: 0, limit: 200}
                       autoConfirmPlan: false
                       awaiting: null
@@ -545,7 +545,7 @@ paths:
                         generator: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}
                         extractor: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}
                         checker: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}
-                        auditor: {method: llm, provider: faux, model: example-auditor-1, family: example/beta, endpoint: remote}
+                        auditor: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote}
                       tools: [propose_plan, search, read, find, write_section, revise, submit, escalate]
                       sandbox: {active: true, kind: sandbox-exec, version: '27.0'}
                       usage:
@@ -621,7 +621,7 @@ paths:
                     state: paused
                     pausedFor: plan_confirmation
                     startedAt: '2026-12-23T09:00:05.787Z'
-                    cursor: 12.4442574efd7285ac
+                    cursor: 12.84929b7349cef8b8
                     steps: {used: 1, limit: 200}
                     autoConfirmPlan: false
                     awaiting: {kind: plan, plan: 01MAH224WXNSW2N97RQ4C26Q59}
@@ -632,7 +632,7 @@ paths:
                       generator: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}
                       extractor: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}
                       checker: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}
-                      auditor: {method: llm, provider: faux, model: example-auditor-1, family: example/beta, endpoint: remote}
+                      auditor: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote}
                     tools: [propose_plan, search, read, find, write_section, revise, submit, escalate]
                     sandbox: {active: true, kind: sandbox-exec, version: '27.0'}
                     usage:
@@ -701,9 +701,9 @@ paths:
                   value:
                     items:
                       - kind: agent_message
-                        seq: 144
-                        at: '2026-12-23T09:00:43.753Z'
-                        call: 01MAH238QR0AN6GF83SRDJ8M5F
+                        seq: 151
+                        at: '2026-12-23T09:00:55.848Z'
+                        call: 01MAH23MHQTE41CDZTFTWNGCFY
                         content:
                           channel: work
                           verified: false
@@ -712,61 +712,61 @@ paths:
                           truncated: false
                         final: true
                       - kind: tool_call
-                        invocation: 01MAH238Q4NR3SVMKANK2YYC3B
-                        call: 01MAH2388CMSX375T40Q8F895B
+                        invocation: 01MAH23MH3R5Z1VZ300Y543PWN
+                        call: 01MAH23M2B0AN6GF83SRDJ8M5F
                         tool: submit
                         state: completed
                         summary: {channel: work, verified: false, text: submit the document, marks: [], truncated: false}
                         refs: {}
-                        seq: 138
-                        at: '2026-12-23T09:00:43.111Z'
+                        seq: 145
+                        at: '2026-12-23T09:00:55.206Z'
                         durationMs: 10
                       - kind: tool_call
-                        invocation: 01MAH237XVXNQNMDWRHHJ2PZHN
-                        call: 01MAH237F3ZJNGZNW7NN0HBE54
+                        invocation: 01MAH23KQTQRK5EZ2Z6SHDCB74
+                        call: 01MAH23K921DNR3RVAGCBSV2WK
                         tool: revise
                         state: completed
                         summary: {channel: work, verified: false, text: 'revise c:vv5k5', marks: [], truncated: false}
                         refs: {claims: [{claim: 01MAH22NJRVSKYCJTFJAAF56FW, version: 2}]}
-                        seq: 128
-                        at: '2026-12-23T09:00:42.302Z'
+                        seq: 135
+                        at: '2026-12-23T09:00:54.397Z'
                         durationMs: 15
                       - kind: tool_call
-                        invocation: 01MAH237E5HWST129H06MJ6T7B
-                        call: 01MAH236ZD8EWRRDCERF4QSR00
+                        invocation: 01MAH23K84ZJNGZNW7NN0HBE54
+                        call: 01MAH23JSCVVZ5PAVD56ZN9G0V
                         tool: revise
                         state: completed
                         summary: {channel: work, verified: false, text: 'revise c:4xnrr', marks: [], truncated: false}
                         refs: {claims: [{claim: 01MAH22NJRND97N5YYNHMFCWVD, version: 2}]}
-                        seq: 120
-                        at: '2026-12-23T09:00:41.800Z'
+                        seq: 127
+                        at: '2026-12-23T09:00:53.895Z'
                         durationMs: 20
                       - kind: service_message
-                        seq: 117
-                        at: '2026-12-23T09:00:41.323Z'
-                        input: 01MAH236ZB94B1KEMBYM1132MT
+                        seq: 124
+                        at: '2026-12-23T09:00:53.418Z'
+                        input: 01MAH23JSA8T0W3Z49GRQD3CYG
                         origin: revision_request
                         text: 'revise c:4xnrr (requested by human)'
                       - kind: agent_message
-                        seq: 97
-                        at: '2026-12-23T09:00:25.343Z'
-                        call: 01MAH22PT0R3WE71E59G93GQ3S
+                        seq: 102
+                        at: '2026-12-23T09:00:25.368Z'
+                        call: 01MAH22PTSAQD6YWMWW8FG8RWH
                         content:
                           channel: work
                           verified: false
-                          text: The section is ready for your review. It has 5 claims from 2 sources.
+                          text: The section is ready for your review. It has 6 claims from 2 sources.
                           marks: [{start: 45, end: 46, kind: number}, {start: 59, end: 60, kind: number}]
                           truncated: false
                         final: true
                       - kind: tool_call
-                        invocation: 01MAH22PSCJGD18A3GJ93KR02F
-                        call: 01MAH22PAMTSX5990F5C5GDFFP
+                        invocation: 01MAH22PSV3ADF6448P451RGEF
+                        call: 01MAH22PB3KFD1C5KKPJ33BDBV
                         tool: submit
                         state: completed
                         summary: {channel: work, verified: false, text: submit the document, marks: [], truncated: false}
                         refs: {}
-                        seq: 91
-                        at: '2026-12-23T09:00:24.751Z'
+                        seq: 94
+                        at: '2026-12-23T09:00:24.766Z'
                         durationMs: 10
                       - kind: tool_call
                         invocation: 01MAH22NJK1BVVDJJDCRNSDYAV
@@ -776,7 +776,7 @@ paths:
                         summary:
                           channel: work
                           verified: false
-                          text: 'write section effect-of-retrieval: 5 claims'
+                          text: 'write section effect-of-retrieval: 6 claims'
                           marks: []
                           truncated: false
                         refs:
@@ -786,9 +786,10 @@ paths:
                             - {claim: 01MAH22NJR6XS1YPJYW3TGZVZH, version: 1}
                             - {claim: 01MAH22NJRND97N5YYNHMFCWVD, version: 1}
                             - {claim: 01MAH22NJRVSKYCJTFJAAF56FW, version: 1}
+                            - {claim: 01MAH22NJR2XVC0JR0T9RWM3VE, version: 1}
                         seq: 59
                         at: '2026-12-23T09:00:23.510Z'
-                        durationMs: 115
+                        durationMs: 130
                         diagnostics:
                           - line: 0
                             accepted: true
@@ -820,8 +821,14 @@ paths:
                             version: 1
                             handle: 'c:vv5k5'
                             problems: []
+                          - line: 5
+                            accepted: true
+                            claim: 01MAH22NJR2XVC0JR0T9RWM3VE
+                            version: 1
+                            handle: 'c:jkgwh'
+                            problems: []
                     nextPage: b2xkZXI6MTAw
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -870,7 +877,7 @@ paths:
               schema: {$ref: '#/components/schemas/InputAccepted'}
               examples:
                 input:
-                  value: {changed: true, cursor: 5.87995c069fc0a996, input: 01MAH224AN79ZJ5KSD4VR02HBS, blockedBy: null}
+                  value: {changed: true, cursor: 5.2cf5699ee3f58628, input: 01MAH224AN79ZJ5KSD4VR02HBS, blockedBy: null}
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -913,7 +920,7 @@ paths:
             schema: {$ref: '#/components/schemas/AbortRequest'}
             examples:
               abort:
-                value: {turn: 01MAH25S0H218DWRF7B3TZAMBC}
+                value: {turn: 01MAH264TGQDH8M0SHABZW5YWZ}
       responses:
         '200':
           description: Recorded, or already so.
@@ -929,7 +936,7 @@ paths:
                 abort:
                   value:
                     changed: false
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
                     session:
                       session: 01MAH2248V0RDRM8501A2Y1VYR
                       document: retrieval-grounding
@@ -989,7 +996,7 @@ paths:
                 resume:
                   value:
                     changed: true
-                    cursor: 176.ee77f58c89eacd98
+                    cursor: 183.d814c7c47514102a
                     session:
                       session: 01MAH2248V0RDRM8501A2Y1VYR
                       document: retrieval-grounding
@@ -1049,14 +1056,14 @@ paths:
                 branch:
                   value:
                     changed: true
-                    cursor: 177.b750714e272dd470
+                    cursor: 184.3cce0d13a7bd9ac9
                     session:
-                      session: 01MAH25S316XG0Y7G44VAGFPRS
+                      session: 01MAH264X0ESZC1T10ESGXFDYX
                       document: retrieval-grounding
-                      branch: 01MAH25S310K7BWW994S8WKZ9B
+                      branch: 01MAH264X002SW2QX72P8BNDT0
                       state: idle
                       startedAt: '2026-12-23T09:00:05.787Z'
-                      cursor: 175.55e6d63415ae92b5
+                      cursor: 182.5e7346805bc3e3f7
                       steps: {used: 0, limit: 200}
                       autoConfirmPlan: false
                       awaiting: null
@@ -1067,7 +1074,7 @@ paths:
                         generator: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}
                         extractor: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}
                         checker: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}
-                        auditor: {method: llm, provider: faux, model: example-auditor-1, family: example/beta, endpoint: remote}
+                        auditor: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote}
                       tools: [propose_plan, search, read, find, write_section, revise, submit, escalate]
                       sandbox: {active: true, kind: sandbox-exec, version: '27.0'}
                       usage: []
@@ -1127,7 +1134,7 @@ paths:
                 query:
                   value:
                     changed: true
-                    cursor: 178.4026ba824dcea24c
+                    cursor: 185.1bacbf3beda572e7
                     session:
                       session: 01MAH2248V0RDRM8501A2Y1VYR
                       document: retrieval-grounding
@@ -1188,7 +1195,7 @@ paths:
                 escalation:
                   value:
                     changed: true
-                    cursor: 179.29862558312de88d
+                    cursor: 186.cd050525c7564bd7
                     session:
                       session: 01MAH2248V0RDRM8501A2Y1VYR
                       document: retrieval-grounding
@@ -1236,7 +1243,7 @@ paths:
                     state: proposed
                     proposedBy: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
                     auto: false
-                    cursor: 12.4442574efd7285ac
+                    cursor: 12.84929b7349cef8b8
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -1290,7 +1297,7 @@ paths:
                 confirmPlan:
                   value:
                     changed: true
-                    cursor: 18.7a0790e0123f5787
+                    cursor: 18.b5886da4635d3264
                     plan:
                       plan: 01MAH22DS9PA3W9J5ZHXDGX52F
                       document: retrieval-grounding
@@ -1302,7 +1309,7 @@ paths:
                       proposedBy: {kind: human, username: researcher}
                       auto: false
                       confirmedBy: {kind: human, username: researcher}
-                      cursor: 18.7a0790e0123f5787
+                      cursor: 18.b5886da4635d3264
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -1351,11 +1358,11 @@ paths:
                         language: en
                         branch: 01MAH2248V0RDRM8501A2Y1VYR
                         state: released
-                        labels: {verified: 4, rejected: 0, unverified: 0, accepted_unverified: 0, authorial: 1, pending: 0}
+                        labels: {verified: 4, rejected: 0, unverified: 0, accepted_unverified: 0, authorial: 2, pending: 0}
                         openQueue: 0
-                        updatedAt: '2026-12-23T09:01:51.170Z'
+                        updatedAt: '2026-12-23T09:02:03.265Z'
                     nextPage: null
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
         '304': {description: Nothing the answer depends on has changed since `ETag`.}
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
@@ -1396,11 +1403,11 @@ paths:
                     language: en
                     branch: 01MAH2248V0RDRM8501A2Y1VYR
                     state: released
-                    labels: {verified: 4, rejected: 0, unverified: 0, accepted_unverified: 0, authorial: 1, pending: 0}
+                    labels: {verified: 4, rejected: 0, unverified: 0, accepted_unverified: 0, authorial: 2, pending: 0}
                     openQueue: 0
-                    updatedAt: '2026-12-23T09:01:51.170Z'
-                    cursor: 175.55e6d63415ae92b5
-                    documentHash: 'sha256:38e9cc611df845edf5f3745f35fe3e5bffef3a5fa2ef983373620fa8e69d2023'
+                    updatedAt: '2026-12-23T09:02:03.265Z'
+                    cursor: 182.5e7346805bc3e3f7
+                    documentHash: 'sha256:5101e64287921afc20db850acfeeebd3e8ee73085c228518bc5748f0c74b36f1'
                     plan: 01MAH22DS9PA3W9J5ZHXDGX52F
                     sections:
                       - section: effect-of-retrieval
@@ -1413,7 +1420,7 @@ paths:
                             state: active
                             label: authorial
                             flags: []
-                            basis: 'sha256:dfba590ff5a90a254a239329ae2ac723e0ae0ffc057a9a0b3ba9754b5c21ee25'
+                            basis: 'sha256:3287c317e7f31a9beb75a1d81e247640dfd5fd82bdf6ea4bded43813d9baa775'
                           - claim: 01MAH22NJRR0XKH2QPHG1KJ9QG
                             version: 1
                             handle: 'c:enj9c'
@@ -1422,7 +1429,7 @@ paths:
                             label: verified
                             by: H
                             flags: []
-                            basis: 'sha256:2b687ddc2c50826bc6ffb812df8ff414e7d7e779e8abc36587d920aeb9e483d4'
+                            basis: 'sha256:212752f01038593b21ae4ad3cc59472ae9ed6cdb1ce258d24b0f425feed6e7b1'
                           - claim: 01MAH22NJR6XS1YPJYW3TGZVZH
                             version: 1
                             handle: 'c:4tqtq'
@@ -1431,7 +1438,7 @@ paths:
                             label: verified
                             by: D
                             flags: []
-                            basis: 'sha256:22ed98cbf09934b3e20c02d6497e7239aae1d07216c3024834c55cc27a66822b'
+                            basis: 'sha256:f2cf9c0fac973a5699f15550fea587ab8b642de7385f9e286f7582ea42ce3250'
                           - claim: 01MAH22NJRND97N5YYNHMFCWVD
                             version: 2
                             handle: 'c:4xnrr'
@@ -1440,7 +1447,7 @@ paths:
                             label: verified
                             by: H
                             flags: [post_audit_revision]
-                            basis: 'sha256:05df8e68228b03296e696f955525c1fb6ffd63704dedaf29b69930b46aad49c7'
+                            basis: 'sha256:43483766259b89c0e3b3852aab22772f2e3ec562a91994ad8be2803dd081d17a'
                           - claim: 01MAH22NJRVSKYCJTFJAAF56FW
                             version: 2
                             handle: 'c:vv5k5'
@@ -1449,39 +1456,47 @@ paths:
                             label: verified
                             by: H
                             flags: [post_audit_revision]
-                            basis: 'sha256:8ba4a19ac09ef660d8a3598c781571f870559c6a3a949e8523a84d9a0a5ecd04'
+                            basis: 'sha256:90923f6d203502d4a60f3d50883bd779b12ba77e530d006ee8deaffb4a2a721a'
+                          - claim: 01MAH22NJR2XVC0JR0T9RWM3VE
+                            version: 1
+                            handle: 'c:jkgwh'
+                            kind: authorial
+                            state: active
+                            label: authorial
+                            flags: []
+                            basis: 'sha256:d258b34d4e5b06aaea1a28c31a91eb630da06e23441f989ed780dc5ec1fa2f2f'
                     branches: [{branch: 01MAH2248V0RDRM8501A2Y1VYR, active: true}]
-                    auditor: {method: llm, provider: faux, model: example-auditor-1, family: example/beta, relation: different}
+                    auditor: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, relation: different}
                     releaseBlockers: []
-                    output: {state: current, build: 01MAH24QK8X8MP1KQEEJB540B6, profile: release, modified: [], outdated: []}
+                    output: {state: current, build: 01MAH253D7VTJ35NC0TCB9SZXG, profile: release, modified: [], outdated: []}
                     lastAudit:
-                      audit: 01MAH239D2WVZYPNGTZDHB4M83
+                      audit: 01MAH23N713HJ7YTSGHVGH5SEY
                       document: retrieval-grounding
                       trigger: submit
                       state: completed
-                      startedAt: '2026-12-23T09:00:43.810Z'
-                      endedAt: '2026-12-23T09:00:45.281Z'
-                      auditor: {method: llm, provider: faux, model: example-auditor-1, family: example/beta, relation: different}
+                      startedAt: '2026-12-23T09:00:55.905Z'
+                      endedAt: '2026-12-23T09:00:57.376Z'
+                      auditor: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, relation: different}
                       verdicts: {pass: 1, fail: 0, inconclusive: 0}
                       repeatable: 0
                       probes: {total: 3, caught: 3, rate: '1.0000', low: '0.2924', high: '1.0000'}
                       gap: {checkerPassed: 1, auditorFailed: 0}
                     release:
-                      release: 01MAH24692GM8PD0ABHG3D4914
+                      release: 01MAH24J31QMMTENS1FD65N96Q
                       state: signed
-                      documentHash: 'sha256:38e9cc611df845edf5f3745f35fe3e5bffef3a5fa2ef983373620fa8e69d2023'
-                      gatedAt: '2026-12-23T09:01:31.120Z'
-                      signedAt: '2026-12-23T09:01:51.170Z'
+                      documentHash: 'sha256:5101e64287921afc20db850acfeeebd3e8ee73085c228518bc5748f0c74b36f1'
+                      gatedAt: '2026-12-23T09:01:43.215Z'
+                      signedAt: '2026-12-23T09:02:03.265Z'
                     bundle:
-                      file: bundles/retrieval-grounding-38e9cc.keraia-bundle.zip
+                      file: bundles/retrieval-grounding-5101e6.keraia-bundle.zip
                       sha256: 'sha256:1e6ed65d77d6364eeaed5a745ba5c4985ae2b700dd85d7cf7f027bdf294a33fc'
                       bytes: 48213
                       format: bundle@1.1
                       profile: release
                       document: retrieval-grounding
-                      release: 01MAH24692GM8PD0ABHG3D4914
-                      head: 174.5d4d5e9a88e063cd
-                      at: '2026-12-23T09:01:52.077Z'
+                      release: 01MAH24J31QMMTENS1FD65N96Q
+                      head: 181.ea82bcbdde8e27d7
+                      at: '2026-12-23T09:02:04.172Z'
         '304': {description: Nothing the answer depends on has changed since `ETag`.}
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
@@ -1526,8 +1541,8 @@ paths:
                   value:
                     document: retrieval-grounding
                     branch: 01MAH2248V0RDRM8501A2Y1VYR
-                    documentHash: 'sha256:1d21fba0ef5535989480d217e648684285d10f40914c2e95c7b7c3edc098bb8a'
-                    cursor: 115.dd952c5bed4c783a
+                    documentHash: 'sha256:0559f8a8f49325d28bc0f7fed4cf06f6a3aed4a02001402c048413ae64e3377f'
+                    cursor: 120.a70e487f4fe529df
                     sections:
                       - section: effect-of-retrieval
                         heading:
@@ -1538,7 +1553,7 @@ paths:
                           state: active
                           label: authorial
                           flags: []
-                          basis: 'sha256:dfba590ff5a90a254a239329ae2ac723e0ae0ffc057a9a0b3ba9754b5c21ee25'
+                          basis: 'sha256:8fef4954a9e137e89a06d6cc652a91003e3b9605b431b7faecdd31979d001f32'
                           segments: [{style: model_text, text: Effect of retrieval}]
                         omitted:
                           - claim: 01MAH22NJRND97N5YYNHMFCWVD
@@ -1550,7 +1565,7 @@ paths:
                             by: M
                             reason: partially_supported
                             flags: []
-                            basis: 'sha256:f49436a7cb68d859bdb6a459b0957516c3a59411e15e62a3cf61eb1e743a96ff'
+                            basis: 'sha256:7f1c49cdc7d0adfa0c961083948677cf593eb8ea91c82e6a1138625a4aaf1ab4'
                             paragraph: 0
                           - claim: 01MAH22NJRVSKYCJTFJAAF56FW
                             version: 1
@@ -1561,7 +1576,7 @@ paths:
                             by: D
                             reason: premise_rejected
                             flags: []
-                            basis: 'sha256:9e3dbbb055ae975dc71dc04741ed6338d965081c7af210eac379b06d78690503'
+                            basis: 'sha256:a995977d548798324a5c872ee64a50cedcafd008d533bb417c5325bc2263ce3c'
                             paragraph: 0
                         paragraphs:
                           - claims:
@@ -1573,7 +1588,7 @@ paths:
                                 label: verified
                                 by: M
                                 flags: []
-                                basis: 'sha256:8dfe9fd4b861258507c6270fa97a8a0714248971516bcc212680e6f5c68b8f97'
+                                basis: 'sha256:b1a0c0420ebc5f0b1091c86dbdf9f93b75e096f55ddd36a34e4c167dab59d353'
                                 segments:
                                   - style: model_text
                                     text: 'In study A, grounding lowered the share of unsupported statements from '
@@ -1589,14 +1604,24 @@ paths:
                                 label: verified
                                 by: D
                                 flags: []
-                                basis: 'sha256:22ed98cbf09934b3e20c02d6497e7239aae1d07216c3024834c55cc27a66822b'
+                                basis: 'sha256:f2cf9c0fac973a5699f15550fea587ab8b642de7385f9e286f7582ea42ce3250'
                                 segments:
-                                  - {style: model_text, text: 'Study B reports that '}
                                   - style: quote
-                                    text: the effect of retrieval shrank as answers became longer
+                                    text: 'In this synthetic example, the effect of retrieval shrank as answers became longer, and it vanished for answers above 400 words.'
                                     evidence: 01MAH22NJRB3T2VEH46800JS7R
-                                  - {style: model_text, text: '.'}
+                                  - {style: cite, text: '[placeholder2024synthetic]', evidence: 01MAH22NJRB3T2VEH46800JS7R}
                                   - {style: status, text: 'verified [D]'}
+                              - claim: 01MAH22NJR2XVC0JR0T9RWM3VE
+                                version: 1
+                                handle: 'c:jkgwh'
+                                kind: authorial
+                                state: active
+                                label: authorial
+                                flags: []
+                                basis: 'sha256:5225a9c2150897576971ce87d184b4595d308dcc0ca80e87e5d0ab3cf6269f65'
+                                segments:
+                                  - {style: model_text, text: Whether this also holds for other tasks is left open here.}
+                                  - {style: status, text: authorial}
         '304': {description: Nothing the answer depends on has changed since `ETag`.}
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
@@ -1628,7 +1653,7 @@ paths:
             schema: {$ref: '#/components/schemas/BranchSelection'}
             examples:
               selectBranch:
-                value: {branch: 01MAH25S310K7BWW994S8WKZ9B, expected: 01MAH2248V0RDRM8501A2Y1VYR}
+                value: {branch: 01MAH264X002SW2QX72P8BNDT0, expected: 01MAH2248V0RDRM8501A2Y1VYR}
       responses:
         '200':
           description: Recorded, or already so.
@@ -1644,16 +1669,16 @@ paths:
                 selectBranch:
                   value:
                     changed: true
-                    cursor: 180.286acd3cb7b39bb2
+                    cursor: 187.d664169647556c94
                     document:
                       document: retrieval-grounding
                       title: Effect of retrieval
                       language: en
-                      branch: 01MAH25S310K7BWW994S8WKZ9B
+                      branch: 01MAH264X002SW2QX72P8BNDT0
                       state: draft
-                      labels: {verified: 4, rejected: 0, unverified: 0, accepted_unverified: 0, authorial: 1, pending: 0}
+                      labels: {verified: 4, rejected: 0, unverified: 0, accepted_unverified: 0, authorial: 2, pending: 0}
                       openQueue: 0
-                      updatedAt: '2026-12-23T09:01:51.170Z'
+                      updatedAt: '2026-12-23T09:02:03.265Z'
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -1714,13 +1739,13 @@ paths:
                 audit:
                   value:
                     changed: true
-                    cursor: 184.3cce0d13a7bd9ac9
+                    cursor: 191.4ff02cddcf3a5b2d
                     job:
-                      job: 01MAH263D1JKMGF0ZHNZA8ZHKH
+                      job: 01MAH26F70WD456H2HYDEPWNVR
                       kind: audit
                       state: queued
                       revision: 1
-                      createdAt: '2026-12-23T09:02:15.969Z'
+                      createdAt: '2026-12-23T09:02:28.064Z'
                       cancelRequested: false
                       document: retrieval-grounding
         '400': {$ref: '#/components/responses/E400b'}
@@ -1780,13 +1805,13 @@ paths:
                 build:
                   value:
                     changed: true
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
                     job:
-                      job: 01MAH261EHTRYRGTF396CAY9V6
+                      job: 01MAH26D8GVZ7RZHNQQRFJ2417
                       kind: build
                       state: queued
                       revision: 1
-                      createdAt: '2026-12-23T09:02:13.969Z'
+                      createdAt: '2026-12-23T09:02:26.064Z'
                       cancelRequested: false
                       document: retrieval-grounding
         '400': {$ref: '#/components/responses/E400b'}
@@ -1848,7 +1873,7 @@ paths:
                         label: verified
                         by: H
                         flags: []
-                        basis: 'sha256:2b687ddc2c50826bc6ffb812df8ff414e7d7e779e8abc36587d920aeb9e483d4'
+                        basis: 'sha256:212752f01038593b21ae4ad3cc59472ae9ed6cdb1ce258d24b0f425feed6e7b1'
                         document: retrieval-grounding
                         section: effect-of-retrieval
                         slot: body
@@ -1862,10 +1887,10 @@ paths:
                           - {style: status, text: 'verified [H]'}
                         author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
                         decision:
-                          event: 01MAH24KNWDA7ZJ3MPCZC3CBMQ
+                          event: 01MAH24ZFV8CTBRSP1H811YB1G
                           decision: sign
                           by: {username: researcher}
-                          at: '2026-12-23T09:01:27.100Z'
+                          at: '2026-12-23T09:01:39.195Z'
                       - claim: 01MAH22NJR6XS1YPJYW3TGZVZH
                         version: 1
                         handle: 'c:4tqtq'
@@ -1874,18 +1899,17 @@ paths:
                         label: verified
                         by: D
                         flags: []
-                        basis: 'sha256:22ed98cbf09934b3e20c02d6497e7239aae1d07216c3024834c55cc27a66822b'
+                        basis: 'sha256:f2cf9c0fac973a5699f15550fea587ab8b642de7385f9e286f7582ea42ce3250'
                         document: retrieval-grounding
                         section: effect-of-retrieval
                         slot: body
                         paragraph: 0
                         ord: 1
                         segments:
-                          - {style: model_text, text: 'Study B reports that '}
                           - style: quote
-                            text: the effect of retrieval shrank as answers became longer
+                            text: 'In this synthetic example, the effect of retrieval shrank as answers became longer, and it vanished for answers above 400 words.'
                             evidence: 01MAH22NJRB3T2VEH46800JS7R
-                          - {style: model_text, text: '.'}
+                          - {style: cite, text: '[placeholder2024synthetic]', evidence: 01MAH22NJRB3T2VEH46800JS7R}
                           - {style: status, text: 'verified [D]'}
                         author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
                         decision: null
@@ -1897,7 +1921,7 @@ paths:
                         label: verified
                         by: H
                         flags: [post_audit_revision]
-                        basis: 'sha256:05df8e68228b03296e696f955525c1fb6ffd63704dedaf29b69930b46aad49c7'
+                        basis: 'sha256:43483766259b89c0e3b3852aab22772f2e3ec562a91994ad8be2803dd081d17a'
                         document: retrieval-grounding
                         section: effect-of-retrieval
                         slot: body
@@ -1905,15 +1929,15 @@ paths:
                         ord: 2
                         segments:
                           - {style: model_text, text: 'Retrieval no longer helped once answers exceeded 400 words '}
-                          - {style: cite, text: '[placeholder2024synthetic]', evidence: 01MAH237EAEQRZMNMCN64AQMWN}
+                          - {style: cite, text: '[placeholder2024synthetic]', evidence: 01MAH23K89H0Q5MSKJZ770ASRM}
                           - {style: model_text, text: '.'}
                           - {style: status, text: 'verified [H]'}
                         author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
                         decision:
-                          event: 01MAH242C0PZ8PKSBYY9W8VSK0
+                          event: 01MAH24E5ZKZA4PCMPJY0YG7BJ
                           decision: sign
                           by: {username: researcher}
-                          at: '2026-12-23T09:01:09.376Z'
+                          at: '2026-12-23T09:01:21.471Z'
                       - claim: 01MAH22NJRVSKYCJTFJAAF56FW
                         version: 2
                         handle: 'c:vv5k5'
@@ -1922,7 +1946,7 @@ paths:
                         label: verified
                         by: H
                         flags: [post_audit_revision]
-                        basis: 'sha256:8ba4a19ac09ef660d8a3598c781571f870559c6a3a949e8523a84d9a0a5ecd04'
+                        basis: 'sha256:90923f6d203502d4a60f3d50883bd779b12ba77e530d006ee8deaffb4a2a721a'
                         document: retrieval-grounding
                         section: effect-of-retrieval
                         slot: body
@@ -1933,13 +1957,13 @@ paths:
                           - {style: status, text: 'verified [H]'}
                         author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
                         decision:
-                          event: 01MAH23PMVYEC6FDZGCRAXNDZS
+                          event: 01MAH242ET2RXD2GM5YR3QW7ZA
                           decision: sign
                           by: {username: researcher}
-                          at: '2026-12-23T09:00:57.371Z'
+                          at: '2026-12-23T09:01:09.466Z'
                     nextPage: null
                     total: 4
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
         '304': {description: Nothing the answer depends on has changed since `ETag`.}
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
@@ -1982,7 +2006,7 @@ paths:
                     state: active
                     label: unverified
                     flags: [post_audit_revision]
-                    basis: 'sha256:c1f436ea3f008805e491ce86e6b590033a24218a21f522638ed4d3b15f8f7c4b'
+                    basis: 'sha256:de123de579105d062d751d8a04d772df7ef4df3f65ec83c58ead0c0f8bc6b15c'
                     document: retrieval-grounding
                     section: effect-of-retrieval
                     slot: body
@@ -1993,7 +2017,7 @@ paths:
                       - {style: status, text: unverified}
                     author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
                     decision: null
-                    cursor: 160.75d15c0d76d37ce5
+                    cursor: 167.9b16ee2f6c26da47
                     branch: 01MAH2248V0RDRM8501A2Y1VYR
                     cm: '{i c:enj9c,c:4xnrr} Taken together, retrieval helps most when answers stay below 400 words.'
                     evidence: []
@@ -2016,14 +2040,14 @@ paths:
                         by: M
                         segments:
                           - {style: model_text, text: 'Retrieval no longer helped once answers exceeded 400 words '}
-                          - {style: cite, text: '[placeholder2024synthetic]', evidence: 01MAH237EAEQRZMNMCN64AQMWN}
+                          - {style: cite, text: '[placeholder2024synthetic]', evidence: 01MAH23K89H0Q5MSKJZ770ASRM}
                           - {style: model_text, text: '.'}
                           - {style: status, text: 'verified [M]'}
                     traces: []
                     vector: {binding: {state: pass, problems: []}, source: [], checker: null, auditor: null, human: null}
                     versions:
                       - version: 2
-                        at: '2026-12-23T09:00:42.307Z'
+                        at: '2026-12-23T09:00:54.402Z'
                         author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
                         cm: '{i c:enj9c,c:4xnrr} Taken together, retrieval helps most when answers stay below 400 words.'
                         segments:
@@ -2032,17 +2056,17 @@ paths:
                         label: unverified
                         postAudit: true
                         checks:
-                          - check: 01MAH237Y5N7GKCAKFYM8HSPA5
+                          - check: 01MAH23KR4MSX375T40Q8F895B
                             code: D-NUM
                             verdict: pass
                             flags: []
-                            at: '2026-12-23T09:00:42.312Z'
+                            at: '2026-12-23T09:00:54.407Z'
                             counts: true
-                          - check: 01MAH237YAC8HXNFVVG5MYGBMB
+                          - check: 01MAH23KR93AQS02VN8N46FHNE
                             code: D-LINT-CITE
                             verdict: pass
                             flags: []
-                            at: '2026-12-23T09:00:42.317Z'
+                            at: '2026-12-23T09:00:54.412Z'
                             counts: true
                         decision: null
                       - version: 1
@@ -2057,13 +2081,13 @@ paths:
                         reason: premise_revised
                         postAudit: false
                         checks:
-                          - check: 01MAH22NP139EGGWJHRGKEGZ8S
+                          - check: 01MAH22NP10QX3KF3PWSZMMCZD
                             code: D-NUM
                             verdict: pass
                             flags: []
                             at: '2026-12-23T09:00:23.620Z'
                             counts: true
-                          - check: 01MAH22NP60QX3KF3PWSZMMCZD
+                          - check: 01MAH22NP6XVKGCZXBP37M04JY
                             code: D-LINT-CITE
                             verdict: pass
                             flags: []
@@ -2129,7 +2153,7 @@ paths:
                 editClaim:
                   value:
                     changed: true
-                    cursor: 181.f7ba2f200116a9ea
+                    cursor: 188.1961dbda7858e175
                     claim:
                       claim: 01MAH22NJRR0XKH2QPHG1KJ9QG
                       version: 2
@@ -2154,10 +2178,10 @@ paths:
                       decision: null
                       missing: [M-SUPPORT-CHECK, M-SUPPORT-AUDIT]
                     droppedDecision:
-                      event: 01MAH24KNWDA7ZJ3MPCZC3CBMQ
+                      event: 01MAH24ZFV8CTBRSP1H811YB1G
                       decision: sign
                       by: {username: researcher}
-                      at: '2026-12-23T09:01:27.100Z'
+                      at: '2026-12-23T09:01:39.195Z'
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -2259,7 +2283,7 @@ paths:
                         readAs: 'doi:10.5555/keraia-fixture.a'
                         readVersion: published
                         identity: {state: pass}
-                        integrity: {state: clean, checkedAt: '2026-12-23T09:01:14.188Z', registries: [crossref, openalex]}
+                        integrity: {state: clean, checkedAt: '2026-12-23T09:01:26.283Z', registries: [crossref, openalex]}
                         web: false
                         license: CC-BY-4.0
                         redistributable: true
@@ -2274,7 +2298,7 @@ paths:
                         readAs: 'doi:10.5555/keraia-fixture.b'
                         readVersion: published
                         identity: {state: pass}
-                        integrity: {state: clean, checkedAt: '2026-12-23T09:01:14.990Z', registries: [crossref, openalex]}
+                        integrity: {state: clean, checkedAt: '2026-12-23T09:01:27.085Z', registries: [crossref, openalex]}
                         web: false
                         license: null
                         redistributable: false
@@ -2282,7 +2306,7 @@ paths:
                         citedBy: 2
                     nextPage: null
                     total: 2
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
         '304': {description: Nothing the answer depends on has changed since `ETag`.}
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
@@ -2326,13 +2350,13 @@ paths:
                     readAs: 'doi:10.5555/keraia-fixture.a'
                     readVersion: published
                     identity: {state: pass}
-                    integrity: {state: clean, checkedAt: '2026-12-23T09:01:14.188Z', registries: [crossref, openalex]}
+                    integrity: {state: clean, checkedAt: '2026-12-23T09:01:26.283Z', registries: [crossref, openalex]}
                     web: false
                     license: CC-BY-4.0
                     redistributable: true
                     bibkey: placeholder2023synthetic
                     citedBy: 1
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
                     aliases: []
                     url: 'https://doi.org/10.5555/keraia-fixture.a'
                     host: doi.org
@@ -2353,12 +2377,12 @@ paths:
                         flags: []
                         source: 'doi:10.5555/keraia-fixture.a'
                         at: '2026-12-23T09:00:17.448Z'
-                      - check: 01MAH2469CA6P4Y1377754R64S
+                      - check: 01MAH24J3B7N92RHFB05442W4M
                         code: D-RETRACT
                         verdict: pass
                         flags: []
                         source: 'doi:10.5555/keraia-fixture.a'
-                        at: '2026-12-23T09:01:14.188Z'
+                        at: '2026-12-23T09:01:26.283Z'
                       - check: 01MAH22GYCTRXQJDSJVDX64FYF
                         code: D-SNAPSHOT-ID
                         verdict: pass
@@ -2408,7 +2432,7 @@ paths:
                         web: false
                         opened: 2
                     nextPage: null
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -2444,7 +2468,7 @@ paths:
                       - {registry: crossref, outcome: undetermined, reason: rate_limited}
                     web: false
                     opened: 2
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
                     results:
                       - handle: 's:deg88'
                         source: 'doi:10.5555/keraia-fixture.a'
@@ -2557,13 +2581,13 @@ paths:
                 importLibrary:
                   value:
                     changed: true
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
                     job:
-                      job: 01MAH25VK102SW2QX72P8BNDT0
+                      job: 01MAH267D0FT0V2MCFVVTQ530Y
                       kind: library_import
                       state: queued
                       revision: 1
-                      createdAt: '2026-12-23T09:02:07.969Z'
+                      createdAt: '2026-12-23T09:02:20.064Z'
                       cancelRequested: false
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
@@ -2619,9 +2643,9 @@ paths:
                 webUrls:
                   value:
                     changed: true
-                    cursor: 182.194d9abe1d6f5f54
+                    cursor: 189.b77497d1594825d9
                     results:
-                      - {url: 'https://example.org/standard.html', accepted: true, handle: 's:d7dy0', kind: web}
+                      - {url: 'https://example.org/standard.html', accepted: true, handle: 's:kq7gt', kind: web}
                       - {url: 'http://127.0.0.1:8080/', accepted: false, reason: address_not_public}
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
@@ -2666,7 +2690,67 @@ paths:
                 queue:
                   value:
                     items:
-                      - item: 01MAH22S5H4C63CN7TNCJ6N8M3
+                      - item: 01MAH22PTF80N54KG47J8ZMJG0
+                        document: retrieval-grounding
+                        kind: authorial
+                        priority: 1
+                        sampled: false
+                        claim:
+                          claim: 01MAH22NJR1N4CQY1FXJGBF4BW
+                          version: 1
+                          handle: 'c:gq11r'
+                          kind: authorial
+                          state: active
+                          label: authorial
+                          flags: []
+                          basis: 'sha256:8fef4954a9e137e89a06d6cc652a91003e3b9605b431b7faecdd31979d001f32'
+                          document: retrieval-grounding
+                          section: effect-of-retrieval
+                          slot: heading
+                          paragraph: 0
+                          ord: 0
+                          segments: [{style: model_text, text: Effect of retrieval}]
+                          author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
+                          decision: null
+                        vector: {binding: {state: pass, problems: []}, source: [], checker: null, auditor: null, human: null}
+                        allowedActions:
+                          - {decision: sign, meaning: vouches_for_sentence, reasonRequired: false}
+                          - {decision: reject, reasonRequired: false}
+                          - {decision: request_revision, reasonRequired: false}
+                          - {decision: retract, reasonRequired: false}
+                        createdAt: '2026-12-23T09:00:24.786Z'
+                      - item: 01MAH22PTMNAE2CA9AQKT2GJH6
+                        document: retrieval-grounding
+                        kind: authorial
+                        priority: 1
+                        sampled: false
+                        claim:
+                          claim: 01MAH22NJR2XVC0JR0T9RWM3VE
+                          version: 1
+                          handle: 'c:jkgwh'
+                          kind: authorial
+                          state: active
+                          label: authorial
+                          flags: []
+                          basis: 'sha256:5225a9c2150897576971ce87d184b4595d308dcc0ca80e87e5d0ab3cf6269f65'
+                          document: retrieval-grounding
+                          section: effect-of-retrieval
+                          slot: body
+                          paragraph: 0
+                          ord: 4
+                          segments:
+                            - {style: model_text, text: Whether this also holds for other tasks is left open here.}
+                            - {style: status, text: authorial}
+                          author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
+                          decision: null
+                        vector: {binding: {state: pass, problems: []}, source: [], checker: null, auditor: null, human: null}
+                        allowedActions:
+                          - {decision: sign, meaning: vouches_for_sentence, reasonRequired: false}
+                          - {decision: reject, reasonRequired: false}
+                          - {decision: request_revision, reasonRequired: false}
+                          - {decision: retract, reasonRequired: false}
+                        createdAt: '2026-12-23T09:00:24.791Z'
+                      - item: 01MAH22S6A8DZFHX61S5G6JWYP
                         document: retrieval-grounding
                         kind: auditor_rejected
                         priority: 2
@@ -2681,7 +2765,7 @@ paths:
                           by: M
                           reason: partially_supported
                           flags: []
-                          basis: 'sha256:f49436a7cb68d859bdb6a459b0957516c3a59411e15e62a3cf61eb1e743a96ff'
+                          basis: 'sha256:7f1c49cdc7d0adfa0c961083948677cf593eb8ea91c82e6a1138625a4aaf1ab4'
                           document: retrieval-grounding
                           section: effect-of-retrieval
                           slot: body
@@ -2716,34 +2800,39 @@ paths:
                               source: 'doi:10.5555/keraia-fixture.b'
                               at: '2026-12-23T09:00:21.877Z'
                           checker:
-                            check: 01MAH22PAAPJAZ48632P5RNGTV
+                            check: 01MAH22PASMDCJ1P7CYQKJN8QX
                             state: pass
                             issue: none
                             identity: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, relation: same}
                             current: true
-                            at: '2026-12-23T09:00:24.269Z'
+                            at: '2026-12-23T09:00:24.284Z'
                           auditor:
-                            check: 01MAH22REE0JW2ADM8RFM2AFDK
+                            check: 01MAH22RF7XMGTVXC55FM9RA8Y
                             state: fail
                             reason: partially_supported
                             issue: scope
-                            identity: {method: llm, provider: faux, model: example-auditor-1, family: example/beta, relation: different}
+                            identity:
+                              method: llm
+                              provider: openai-chat
+                              model: gemini-helium
+                              family: google/gemini
+                              relation: different
                             current: true
-                            at: '2026-12-23T09:00:26.449Z'
+                            at: '2026-12-23T09:00:26.474Z'
                           human: null
                         allowedActions:
                           - decision: sign
                             meaning: overrules_auditor
                             reasonRequired: true
-                            against: 01MAH22REE0JW2ADM8RFM2AFDK
+                            against: 01MAH22RF7XMGTVXC55FM9RA8Y
                           - {decision: reject, reasonRequired: false}
                           - {decision: request_revision, reasonRequired: false}
                           - {decision: retract, reasonRequired: false}
-                        createdAt: '2026-12-23T09:00:27.188Z'
+                        createdAt: '2026-12-23T09:00:27.213Z'
                     nextPage: null
-                    total: 1
-                    counts: [{kind: auditor_rejected, count: 1}]
-                    cursor: 115.dd952c5bed4c783a
+                    total: 3
+                    counts: [{kind: authorial, count: 2}, {kind: auditor_rejected, count: 1}]
+                    cursor: 120.a70e487f4fe529df
         '304': {description: Nothing the answer depends on has changed since `ETag`.}
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
@@ -2787,8 +2876,8 @@ paths:
                     - decision: sign
                       claim: 01MAH22NJRVSKYCJTFJAAF56FW
                       version: 2
-                      basis: 'sha256:c1f436ea3f008805e491ce86e6b590033a24218a21f522638ed4d3b15f8f7c4b'
-                      item: 01MAH239BG44QA3D38FEGQEPBA
+                      basis: 'sha256:de123de579105d062d751d8a04d772df7ef4df3f65ec83c58ead0c0f8bc6b15c'
+                      item: 01MAH23N5FQ93ZN6GRXM0HE579
       responses:
         '200':
           description: Recorded, or already so.
@@ -2804,8 +2893,8 @@ paths:
                 decideSign:
                   value:
                     changed: true
-                    cursor: 161.2d7d3fd2c427c57e
-                    results: [{event: 01MAH23PMVYEC6FDZGCRAXNDZS, decision: sign, claim: 01MAH22NJRVSKYCJTFJAAF56FW, version: 2}]
+                    cursor: 168.2447e22d7832210b
+                    results: [{event: 01MAH242ET2RXD2GM5YR3QW7ZA, decision: sign, claim: 01MAH22NJRVSKYCJTFJAAF56FW, version: 2}]
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -2822,7 +2911,7 @@ paths:
                       code: decision_conflict
                       message: 'Nothing was recorded: one decision no longer matches what was shown.'
                       applied: 'no'
-                      requestId: 01MAH23AV8HHMX8TCN32EA42TW
+                      requestId: 01MAH23PN78P0KXEHMSYZ3Q7A4
                       details:
                         conflicts:
                           - index: 0
@@ -2835,7 +2924,7 @@ paths:
                               state: active
                               label: unverified
                               flags: [post_audit_revision]
-                              basis: 'sha256:c1f436ea3f008805e491ce86e6b590033a24218a21f522638ed4d3b15f8f7c4b'
+                              basis: 'sha256:de123de579105d062d751d8a04d772df7ef4df3f65ec83c58ead0c0f8bc6b15c'
         '413': {$ref: '#/components/responses/E413'}
         '415': {$ref: '#/components/responses/E415'}
         '421': {$ref: '#/components/responses/E421'}
@@ -2899,16 +2988,16 @@ paths:
                 startRelease:
                   value:
                     changed: true
-                    cursor: 163.ba3436e04e5cb9d5
-                    release: 01MAH24692GM8PD0ABHG3D4914
+                    cursor: 170.e994b884e87a1e0e
+                    release: 01MAH24J31QMMTENS1FD65N96Q
                     job:
-                      job: 01MAH246959A84S3F6K0DSWAPE
+                      job: 01MAH24J34QXP6X6MW25ADETYG
                       kind: release_gate
                       state: running
                       revision: 1
                       document: retrieval-grounding
-                      createdAt: '2026-12-23T09:01:13.378Z'
-                      startedAt: '2026-12-23T09:01:13.378Z'
+                      createdAt: '2026-12-23T09:01:25.473Z'
+                      startedAt: '2026-12-23T09:01:25.473Z'
                       cancelRequested: false
                       progress: {phase: asking registries about retractions, done: 0, total: 2}
         '400': {$ref: '#/components/responses/E400b'}
@@ -2947,14 +3036,14 @@ paths:
               examples:
                 releaseReady:
                   value:
-                    release: 01MAH24692GM8PD0ABHG3D4914
+                    release: 01MAH24J31QMMTENS1FD65N96Q
                     state: ready
-                    documentHash: 'sha256:38e9cc611df845edf5f3745f35fe3e5bffef3a5fa2ef983373620fa8e69d2023'
-                    gatedAt: '2026-12-23T09:01:31.120Z'
-                    validUntil: '2026-12-24T09:01:31.120Z'
+                    documentHash: 'sha256:5101e64287921afc20db850acfeeebd3e8ee73085c228518bc5748f0c74b36f1'
+                    gatedAt: '2026-12-23T09:01:43.215Z'
+                    validUntil: '2026-12-24T09:01:43.215Z'
                     document: retrieval-grounding
-                    cursor: 173.7d81d9418b30ab03
-                    basis: 'sha256:bafa753fa3d916c638338cd749ec5d5c3b838ecbcdde14da0cd1c626490a223f'
+                    cursor: 180.9c36f784f4638b76
+                    basis: 'sha256:03368329b2a347f8459b8164c40cfcbbdb68d0fec5289eadd8d2ba555a6c725d'
                     obligations: []
                     sample: {population: 1, claims: [{claim: 01MAH22NJRR0XKH2QPHG1KJ9QG, version: 1}], reviewed: 1, errors: 0}
                     statement:
@@ -2974,7 +3063,7 @@ paths:
                           state: active
                           label: authorial
                           flags: []
-                          basis: 'sha256:dfba590ff5a90a254a239329ae2ac723e0ae0ffc057a9a0b3ba9754b5c21ee25'
+                          basis: 'sha256:3287c317e7f31a9beb75a1d81e247640dfd5fd82bdf6ea4bded43813d9baa775'
                           document: retrieval-grounding
                           section: effect-of-retrieval
                           slot: heading
@@ -2982,8 +3071,54 @@ paths:
                           ord: 0
                           segments: [{style: model_text, text: Effect of retrieval}]
                           author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
-                          decision: null
+                          decision:
+                            event: 01MAH236YQ1E1XBRGFJB40EH72
+                            decision: sign
+                            by: {username: researcher}
+                            at: '2026-12-23T09:00:41.303Z'
+                        - claim: 01MAH22NJR2XVC0JR0T9RWM3VE
+                          version: 1
+                          handle: 'c:jkgwh'
+                          kind: authorial
+                          state: active
+                          label: authorial
+                          flags: []
+                          basis: 'sha256:d258b34d4e5b06aaea1a28c31a91eb630da06e23441f989ed780dc5ec1fa2f2f'
+                          document: retrieval-grounding
+                          section: effect-of-retrieval
+                          slot: body
+                          paragraph: 0
+                          ord: 4
+                          segments:
+                            - {style: model_text, text: Whether this also holds for other tasks is left open here.}
+                            - {style: status, text: authorial}
+                          author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
+                          decision:
+                            event: 01MAH236ZG0Z86M06DH8JGGMPT
+                            decision: sign
+                            by: {username: researcher}
+                            at: '2026-12-23T09:00:41.328Z'
                       signed:
+                        - claim: 01MAH22NJR1N4CQY1FXJGBF4BW
+                          version: 1
+                          handle: 'c:gq11r'
+                          kind: authorial
+                          state: active
+                          label: authorial
+                          flags: []
+                          basis: 'sha256:3287c317e7f31a9beb75a1d81e247640dfd5fd82bdf6ea4bded43813d9baa775'
+                          document: retrieval-grounding
+                          section: effect-of-retrieval
+                          slot: heading
+                          paragraph: 0
+                          ord: 0
+                          segments: [{style: model_text, text: Effect of retrieval}]
+                          author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
+                          decision:
+                            event: 01MAH236YQ1E1XBRGFJB40EH72
+                            decision: sign
+                            by: {username: researcher}
+                            at: '2026-12-23T09:00:41.303Z'
                         - claim: 01MAH22NJRR0XKH2QPHG1KJ9QG
                           version: 1
                           handle: 'c:enj9c'
@@ -2992,7 +3127,7 @@ paths:
                           label: verified
                           by: H
                           flags: []
-                          basis: 'sha256:2b687ddc2c50826bc6ffb812df8ff414e7d7e779e8abc36587d920aeb9e483d4'
+                          basis: 'sha256:212752f01038593b21ae4ad3cc59472ae9ed6cdb1ce258d24b0f425feed6e7b1'
                           document: retrieval-grounding
                           section: effect-of-retrieval
                           slot: body
@@ -3006,10 +3141,10 @@ paths:
                             - {style: status, text: 'verified [H]'}
                           author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
                           decision:
-                            event: 01MAH24KNWDA7ZJ3MPCZC3CBMQ
+                            event: 01MAH24ZFV8CTBRSP1H811YB1G
                             decision: sign
                             by: {username: researcher}
-                            at: '2026-12-23T09:01:27.100Z'
+                            at: '2026-12-23T09:01:39.195Z'
                         - claim: 01MAH22NJRND97N5YYNHMFCWVD
                           version: 2
                           handle: 'c:4xnrr'
@@ -3018,7 +3153,7 @@ paths:
                           label: verified
                           by: H
                           flags: [post_audit_revision]
-                          basis: 'sha256:05df8e68228b03296e696f955525c1fb6ffd63704dedaf29b69930b46aad49c7'
+                          basis: 'sha256:43483766259b89c0e3b3852aab22772f2e3ec562a91994ad8be2803dd081d17a'
                           document: retrieval-grounding
                           section: effect-of-retrieval
                           slot: body
@@ -3026,15 +3161,15 @@ paths:
                           ord: 2
                           segments:
                             - {style: model_text, text: 'Retrieval no longer helped once answers exceeded 400 words '}
-                            - {style: cite, text: '[placeholder2024synthetic]', evidence: 01MAH237EAEQRZMNMCN64AQMWN}
+                            - {style: cite, text: '[placeholder2024synthetic]', evidence: 01MAH23K89H0Q5MSKJZ770ASRM}
                             - {style: model_text, text: '.'}
                             - {style: status, text: 'verified [H]'}
                           author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
                           decision:
-                            event: 01MAH242C0PZ8PKSBYY9W8VSK0
+                            event: 01MAH24E5ZKZA4PCMPJY0YG7BJ
                             decision: sign
                             by: {username: researcher}
-                            at: '2026-12-23T09:01:09.376Z'
+                            at: '2026-12-23T09:01:21.471Z'
                         - claim: 01MAH22NJRVSKYCJTFJAAF56FW
                           version: 2
                           handle: 'c:vv5k5'
@@ -3043,7 +3178,7 @@ paths:
                           label: verified
                           by: H
                           flags: [post_audit_revision]
-                          basis: 'sha256:8ba4a19ac09ef660d8a3598c781571f870559c6a3a949e8523a84d9a0a5ecd04'
+                          basis: 'sha256:90923f6d203502d4a60f3d50883bd779b12ba77e530d006ee8deaffb4a2a721a'
                           document: retrieval-grounding
                           section: effect-of-retrieval
                           slot: body
@@ -3054,30 +3189,52 @@ paths:
                             - {style: status, text: 'verified [H]'}
                           author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
                           decision:
-                            event: 01MAH23PMVYEC6FDZGCRAXNDZS
+                            event: 01MAH242ET2RXD2GM5YR3QW7ZA
                             decision: sign
                             by: {username: researcher}
-                            at: '2026-12-23T09:00:57.371Z'
+                            at: '2026-12-23T09:01:09.466Z'
+                        - claim: 01MAH22NJR2XVC0JR0T9RWM3VE
+                          version: 1
+                          handle: 'c:jkgwh'
+                          kind: authorial
+                          state: active
+                          label: authorial
+                          flags: []
+                          basis: 'sha256:d258b34d4e5b06aaea1a28c31a91eb630da06e23441f989ed780dc5ec1fa2f2f'
+                          document: retrieval-grounding
+                          section: effect-of-retrieval
+                          slot: body
+                          paragraph: 0
+                          ord: 4
+                          segments:
+                            - {style: model_text, text: Whether this also holds for other tasks is left open here.}
+                            - {style: status, text: authorial}
+                          author: {kind: model, role: generator, provider: faux, model: example-generator-1, family: example/alpha}
+                          decision:
+                            event: 01MAH236ZG0Z86M06DH8JGGMPT
+                            decision: sign
+                            by: {username: researcher}
+                            at: '2026-12-23T09:00:41.328Z'
                     report:
                       audits:
-                        - audit: 01MAH22QC6MD8KQ7YQNYK022E2
+                        - audit: 01MAH22QCZHTJDHE28XP2KGTJW
                           document: retrieval-grounding
                           trigger: submit
                           state: completed
-                          startedAt: '2026-12-23T09:00:25.350Z'
-                          endedAt: '2026-12-23T09:00:27.183Z'
-                          auditor: {method: llm, provider: faux, model: example-auditor-1, family: example/beta, relation: different}
+                          startedAt: '2026-12-23T09:00:25.375Z'
+                          endedAt: '2026-12-23T09:00:27.208Z'
+                          auditor: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, relation: different}
                           verdicts: {pass: 1, fail: 1, inconclusive: 0}
                           repeatable: 0
                           probes: {total: 3, caught: 3, rate: '1.0000', low: '0.2924', high: '1.0000'}
                           gap: {checkerPassed: 2, auditorFailed: 1}
-                        - audit: 01MAH239D2WVZYPNGTZDHB4M83
+                        - audit: 01MAH23N713HJ7YTSGHVGH5SEY
                           document: retrieval-grounding
                           trigger: submit
                           state: completed
-                          startedAt: '2026-12-23T09:00:43.810Z'
-                          endedAt: '2026-12-23T09:00:45.281Z'
-                          auditor: {method: llm, provider: faux, model: example-auditor-1, family: example/beta, relation: different}
+                          startedAt: '2026-12-23T09:00:55.905Z'
+                          endedAt: '2026-12-23T09:00:57.376Z'
+                          auditor: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, relation: different}
                           verdicts: {pass: 1, fail: 0, inconclusive: 0}
                           repeatable: 0
                           probes: {total: 3, caught: 3, rate: '1.0000', low: '0.2924', high: '1.0000'}
@@ -3085,15 +3242,15 @@ paths:
                       probes: {total: 6, caught: 6, rate: '1.0000', low: '0.5407', high: '1.0000'}
                       residual: {reviewed: 1, errors: 0, bound: '0.9500'}
                       generatorFamilies: [example/alpha]
-                      auditorFamilies: [example/beta]
+                      auditorFamilies: [google/gemini]
                       relation: different
                     files:
                       - path: out/retrieval-grounding/refs.bib
-                        sha256: 'sha256:91382a64f62d5ff4d0ff3840ba424547f676522ec12ced94b68de2dafd7b5f79'
+                        sha256: 'sha256:88deb46dd1deb5d693679ffbd9ef2cb23b28c30903c2089427e7d3729bbc3d35'
                       - path: out/retrieval-grounding/review.tex
-                        sha256: 'sha256:ef02d26bbc043b694346bf3951c57107d61bec67b5cb7b2f0a03461061dc1655'
+                        sha256: 'sha256:61c57325ddaa15d91dbd8e481beb5e50d2d6bad118dd7a0e6d1b5651c8dde888'
                       - path: out/retrieval-grounding/sections/effect-of-retrieval.tex
-                        sha256: 'sha256:5a3c8cba21d4a8b128b52571e030ef7866fc57e56fa6c118ff1ce3ac78a58a7f'
+                        sha256: 'sha256:78f24e45093e955995b9731d3e616c8b6c5458a4997983583475c07a22c85e6b'
                     notices: []
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
@@ -3131,8 +3288,8 @@ paths:
             examples:
               sign:
                 value:
-                  documentHash: 'sha256:38e9cc611df845edf5f3745f35fe3e5bffef3a5fa2ef983373620fa8e69d2023'
-                  basis: 'sha256:bafa753fa3d916c638338cd749ec5d5c3b838ecbcdde14da0cd1c626490a223f'
+                  documentHash: 'sha256:5101e64287921afc20db850acfeeebd3e8ee73085c228518bc5748f0c74b36f1'
+                  basis: 'sha256:03368329b2a347f8459b8164c40cfcbbdb68d0fec5289eadd8d2ba555a6c725d'
       responses:
         '200':
           description: Recorded, or already so.
@@ -3148,21 +3305,21 @@ paths:
                 sign:
                   value:
                     changed: true
-                    cursor: 174.5d4d5e9a88e063cd
+                    cursor: 181.ea82bcbdde8e27d7
                     release:
-                      release: 01MAH24692GM8PD0ABHG3D4914
+                      release: 01MAH24J31QMMTENS1FD65N96Q
                       state: signed
-                      documentHash: 'sha256:38e9cc611df845edf5f3745f35fe3e5bffef3a5fa2ef983373620fa8e69d2023'
-                      gatedAt: '2026-12-23T09:01:31.120Z'
-                      signedAt: '2026-12-23T09:01:51.170Z'
+                      documentHash: 'sha256:5101e64287921afc20db850acfeeebd3e8ee73085c228518bc5748f0c74b36f1'
+                      gatedAt: '2026-12-23T09:01:43.215Z'
+                      signedAt: '2026-12-23T09:02:03.265Z'
                     job:
-                      job: 01MAH25B64KJP0F40XJ7AGQ16N
+                      job: 01MAH25Q031TP7H4H3Y5SWBK0Y
                       kind: release_finish
                       state: running
                       revision: 1
                       document: retrieval-grounding
-                      createdAt: '2026-12-23T09:01:51.172Z'
-                      startedAt: '2026-12-23T09:01:51.172Z'
+                      createdAt: '2026-12-23T09:02:03.267Z'
+                      startedAt: '2026-12-23T09:02:03.267Z'
                       cancelRequested: false
                       progress: {phase: writing files, done: 0, total: 2}
         '400': {$ref: '#/components/responses/E400b'}
@@ -3220,13 +3377,13 @@ paths:
                 bundle:
                   value:
                     changed: true
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
                     job:
-                      job: 01MAH265BHHYAEFVFFM3X54ZE0
+                      job: 01MAH26H5GQMNT1Q0HR60ABX3J
                       kind: export
                       state: queued
                       revision: 1
-                      createdAt: '2026-12-23T09:02:17.969Z'
+                      createdAt: '2026-12-23T09:02:30.064Z'
                       cancelRequested: false
                       document: retrieval-grounding
         '400': {$ref: '#/components/responses/E400b'}
@@ -3266,7 +3423,7 @@ paths:
             schema: {$ref: '#/components/schemas/VerifyRequest'}
             examples:
               verify:
-                value: {file: bundles/retrieval-grounding-38e9cc.keraia-bundle.zip}
+                value: {file: bundles/retrieval-grounding-5101e6.keraia-bundle.zip}
       responses:
         '202':
           description: Recorded, or already so.
@@ -3283,13 +3440,13 @@ paths:
                 verify:
                   value:
                     changed: true
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
                     job:
-                      job: 01MAH25XHHJM2G4M3EK1QGMN1V
+                      job: 01MAH269BGAMAMVN3XJSYY8W4E
                       kind: verify_bundle
                       state: queued
                       revision: 1
-                      createdAt: '2026-12-23T09:02:09.969Z'
+                      createdAt: '2026-12-23T09:02:22.064Z'
                       cancelRequested: false
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
@@ -3349,13 +3506,13 @@ paths:
                 bibliography:
                   value:
                     changed: true
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
                     job:
-                      job: 01MAH25ZG1B3H586QSQDX84WHW
+                      job: 01MAH26BA0YBRQAVRDJYD5FXHQ
                       kind: check_bibliography
                       state: queued
                       revision: 1
-                      createdAt: '2026-12-23T09:02:11.969Z'
+                      createdAt: '2026-12-23T09:02:24.064Z'
                       cancelRequested: false
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
@@ -3388,59 +3545,59 @@ paths:
                 jobs:
                   value:
                     items:
-                      - job: 01MAH267S105EDK3W6XPCQR80M
+                      - job: 01MAH26KK0N926T48XV6YV6891
                         kind: audit
                         state: interrupted
                         revision: 3
-                        createdAt: '2026-12-23T09:02:20.449Z'
-                        startedAt: '2026-12-23T09:02:20.449Z'
-                        endedAt: '2026-12-23T09:02:21.449Z'
+                        createdAt: '2026-12-23T09:02:32.544Z'
+                        startedAt: '2026-12-23T09:02:32.544Z'
+                        endedAt: '2026-12-23T09:02:33.544Z'
                         cancelRequested: false
                         document: retrieval-grounding
-                      - job: 01MAH25B64KJP0F40XJ7AGQ16N
+                      - job: 01MAH25Q031TP7H4H3Y5SWBK0Y
                         kind: release_finish
                         state: succeeded
                         revision: 2
                         document: retrieval-grounding
-                        createdAt: '2026-12-23T09:01:51.172Z'
-                        startedAt: '2026-12-23T09:01:51.172Z'
-                        endedAt: '2026-12-23T09:01:52.079Z'
+                        createdAt: '2026-12-23T09:02:03.267Z'
+                        startedAt: '2026-12-23T09:02:03.267Z'
+                        endedAt: '2026-12-23T09:02:04.174Z'
                         cancelRequested: false
-                      - job: 01MAH24QK1216CX16ZRQJ7KF07
+                      - job: 01MAH253D0MJDHXS30Z742D54M
                         kind: release_gate
                         state: succeeded
                         revision: 2
                         document: retrieval-grounding
-                        createdAt: '2026-12-23T09:01:31.102Z'
-                        startedAt: '2026-12-23T09:01:31.102Z'
-                        endedAt: '2026-12-23T09:01:31.122Z'
+                        createdAt: '2026-12-23T09:01:43.197Z'
+                        startedAt: '2026-12-23T09:01:43.197Z'
+                        endedAt: '2026-12-23T09:01:43.217Z'
                         cancelRequested: false
-                      - job: 01MAH246959A84S3F6K0DSWAPE
+                      - job: 01MAH24J34QXP6X6MW25ADETYG
                         kind: release_gate
                         state: succeeded
                         revision: 2
                         document: retrieval-grounding
-                        createdAt: '2026-12-23T09:01:13.378Z'
-                        startedAt: '2026-12-23T09:01:13.378Z'
-                        endedAt: '2026-12-23T09:01:15.012Z'
+                        createdAt: '2026-12-23T09:01:25.473Z'
+                        startedAt: '2026-12-23T09:01:25.473Z'
+                        endedAt: '2026-12-23T09:01:27.107Z'
                         cancelRequested: false
-                      - job: 01MAH239D5BB8TN9TPGV27H4TH
+                      - job: 01MAH23N74BNH3TJZNVPJWVQS8
                         kind: audit
                         state: succeeded
                         revision: 6
                         document: retrieval-grounding
-                        createdAt: '2026-12-23T09:00:43.810Z'
-                        startedAt: '2026-12-23T09:00:43.810Z'
-                        endedAt: '2026-12-23T09:00:45.283Z'
+                        createdAt: '2026-12-23T09:00:55.905Z'
+                        startedAt: '2026-12-23T09:00:55.905Z'
+                        endedAt: '2026-12-23T09:00:57.378Z'
                         cancelRequested: false
-                      - job: 01MAH22QC9ADKWCYCM8A5YJCPX
+                      - job: 01MAH22QD2267SWRNMK5380WA3
                         kind: audit
                         state: succeeded
                         revision: 7
                         document: retrieval-grounding
-                        createdAt: '2026-12-23T09:00:25.350Z'
-                        startedAt: '2026-12-23T09:00:25.350Z'
-                        endedAt: '2026-12-23T09:00:27.190Z'
+                        createdAt: '2026-12-23T09:00:25.375Z'
+                        startedAt: '2026-12-23T09:00:25.375Z'
+                        endedAt: '2026-12-23T09:00:27.215Z'
                         cancelRequested: false
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
@@ -3468,26 +3625,26 @@ paths:
               examples:
                 job:
                   value:
-                    job: 01MAH25B64KJP0F40XJ7AGQ16N
+                    job: 01MAH25Q031TP7H4H3Y5SWBK0Y
                     kind: release_finish
                     state: succeeded
                     revision: 2
                     document: retrieval-grounding
-                    createdAt: '2026-12-23T09:01:51.172Z'
-                    startedAt: '2026-12-23T09:01:51.172Z'
-                    endedAt: '2026-12-23T09:01:52.079Z'
+                    createdAt: '2026-12-23T09:02:03.267Z'
+                    startedAt: '2026-12-23T09:02:03.267Z'
+                    endedAt: '2026-12-23T09:02:04.174Z'
                     cancelRequested: false
                     result:
                       bundle:
-                        file: bundles/retrieval-grounding-38e9cc.keraia-bundle.zip
+                        file: bundles/retrieval-grounding-5101e6.keraia-bundle.zip
                         sha256: 'sha256:1e6ed65d77d6364eeaed5a745ba5c4985ae2b700dd85d7cf7f027bdf294a33fc'
                         bytes: 48213
                         format: bundle@1.1
                         profile: release
                         document: retrieval-grounding
-                        release: 01MAH24692GM8PD0ABHG3D4914
-                        head: 174.5d4d5e9a88e063cd
-                        at: '2026-12-23T09:01:52.077Z'
+                        release: 01MAH24J31QMMTENS1FD65N96Q
+                        head: 181.ea82bcbdde8e27d7
+                        at: '2026-12-23T09:02:04.172Z'
                       notWritten: []
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
@@ -3539,16 +3696,16 @@ paths:
                 cancelJob:
                   value:
                     changed: false
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
                     job:
-                      job: 01MAH25B64KJP0F40XJ7AGQ16N
+                      job: 01MAH25Q031TP7H4H3Y5SWBK0Y
                       kind: release_finish
                       state: succeeded
                       revision: 2
                       document: retrieval-grounding
-                      createdAt: '2026-12-23T09:01:51.172Z'
-                      startedAt: '2026-12-23T09:01:51.172Z'
-                      endedAt: '2026-12-23T09:01:52.079Z'
+                      createdAt: '2026-12-23T09:02:03.267Z'
+                      startedAt: '2026-12-23T09:02:03.267Z'
+                      endedAt: '2026-12-23T09:02:04.174Z'
                       cancelRequested: false
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
@@ -3599,7 +3756,7 @@ paths:
                         changedBy: shell
                         changedSeq: 66
                     truncated: false
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -3634,15 +3791,15 @@ paths:
                     path: notes.md
                     versions:
                       - seq: 66
-                        at: '2026-12-23T09:02:22.569Z'
+                        at: '2026-12-23T09:02:34.664Z'
                         blob: 'sha256:dc90cf07de907ccc64636ceddb38e552a1a0d984743b1f36a447b73877012c39'
                         by: shell
-                        run: 01MAH268TSAMAMVN3XJSYY8W4E
+                        run: 01MAH26MMR5PKDVD4BBCB3GEPQ
                       - seq: 61
                         at: '2026-12-23T09:00:23.520Z'
                         blob: 'sha256:2bc990059473448e6ebd442aa16bfaa0567ac03dd094876bdb1fd834abe42c1e'
                         by: ws_write
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -3694,14 +3851,14 @@ paths:
                 restore:
                   value:
                     changed: true
-                    cursor: 185.1bacbf3beda572e7
+                    cursor: 192.bd63be38029efd45
                     file:
                       path: notes.md
                       kind: file
                       bytes: 2
                       sha256: 'sha256:0270da4daac514f30bece5788a87ad7b800f59476d0d7e6f70d4b61fbc4f5e9e'
                       changedBy: human
-                      changedSeq: 185
+                      changedSeq: 192
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -3741,11 +3898,11 @@ paths:
                 runs:
                   value:
                     items:
-                      - run: 01MAH268TSAMAMVN3XJSYY8W4E
+                      - run: 01MAH26MMR5PKDVD4BBCB3GEPQ
                         session: 01MAH2248V0RDRM8501A2Y1VYR
                         command: python3 count.py
                         dir: data
-                        startedAt: '2026-12-23T09:02:23.649Z'
+                        startedAt: '2026-12-23T09:02:35.744Z'
                         state: exited
                         exit: 0
                         durationMs: 90
@@ -3754,7 +3911,7 @@ paths:
                         stderr: {blob: 'sha256:ba76992a6079074311285334177ddda598e8d8f9bae4df70875886d5229c26ac', preview: ''}
                         truncated: false
                     nextPage: null
-                    cursor: 175.55e6d63415ae92b5
+                    cursor: 182.5e7346805bc3e3f7
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -4190,7 +4347,9 @@ components:
         - author_names_differ
         - venue_differs
         - other_version_retracted
+        - replaced
       x-keraia-schema: Flag
+      description: '`replaced`: the retracted article has a corrected version in its place.'
     ClaimLabel:
       type: string
       enum: [verified, rejected, unverified, accepted_unverified, authorial, pending]
@@ -4207,6 +4366,7 @@ components:
         - unverified_claim
         - unsigned_inference
         - unsigned_digits
+        - unsigned_authorial
         - unsigned_plan
         - audit_missing
         - sample_unreviewed
@@ -4244,6 +4404,7 @@ components:
       enum:
         - inference
         - authorial_digits
+        - authorial
         - auditor_rejected
         - inconclusive
         - verifier_disagreement
@@ -4254,6 +4415,8 @@ components:
         - source_check
         - sample
       x-keraia-schema: EVENTS['queue.item_created'].kind
+      description: '`authorial`: a sentence or a section title without a source and without a number. `authorial_digits`: one with a number. Each needs the
+        signature of a person before a release, and no setting changes that. There can be many: tui-guide.md section 6.7 says how to show them.'
     ExtractionFailure:
       type: string
       enum: [timeout, crashed, invalid_output, worker_unavailable, unsupported, too_large, out_of_memory]
@@ -5644,10 +5807,11 @@ components:
         decision: {type: string, enum: [sign, reject, accept_unverified, request_revision, retract, override]}
         meaning:
           type: string
-          enum: [confirms_support, accepts_conclusion, overrules_auditor, vouches_for_number]
+          enum: [confirms_support, accepts_conclusion, overrules_auditor, vouches_for_number, vouches_for_sentence]
           description: 'Present for `sign`, which says different things. `confirms_support`: the passage supports the sentence. `accepts_conclusion`: the
             inference follows from its premises. `overrules_auditor`: the sentence stands although the auditor rejected it. `vouches_for_number`: a number
-            without a source is the author''s own. Say it in these words, not as "sign". Treat an unknown value as `overrules_auditor`.'
+            without a source is the author''s own. `vouches_for_sentence`: the author says this sentence, and it states no fact that would need a source.
+            Say it in these words, not as "sign". Treat an unknown value as `overrules_auditor`.'
         reasonRequired: {type: boolean, description: 'The request needs `reason`. True for `override` and for `sign` with `overrules_auditor`.'}
         against:
           $ref: '#/components/schemas/Ulid'
@@ -5672,7 +5836,8 @@ components:
         quote:
           $ref: '#/components/schemas/VerbatimText'
           x-keraia-origin: source
-          description: The characters the kernel cut out of the source, for `quotes` and `value`. Absent when the anchor check did not pass.
+          description: The characters the kernel cut out of the source, for `quotes` and `value`. For `quotes` always whole sentences. Absent when the anchor
+            check did not pass.
         anchor:
           $ref: '#/components/schemas/DisplayText'
           x-keraia-origin: model
@@ -6113,8 +6278,10 @@ components:
             properties:
               term: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: human}
               claims: {type: array, items: {$ref: '#/components/schemas/ClaimRef'}}
-        authorial: {type: array, items: {$ref: '#/components/schemas/ClaimSummary'}, description: 'Sentences without a source, in the name of the author.'}
-        signed: {type: array, items: {$ref: '#/components/schemas/ClaimSummary'}, description: 'Signed without contradicting the auditor: conclusions, supported sentences, numbers of the author.'}
+        authorial: {type: array, items: {$ref: '#/components/schemas/ClaimSummary'}, description: 'Sentences and section titles without a source, in the name of the author. In a
+            `ready` release a person has signed each of them: see `decision`.'}
+        signed: {type: array, items: {$ref: '#/components/schemas/ClaimSummary'}, description: 'Signed without contradicting the auditor: conclusions, supported sentences, and
+            all of `authorial` again.'}
         signedPlan:
           type: object
           required: [plan, decision]
@@ -7443,7 +7610,8 @@ components:
           type: string
           minLength: 1
           maxLength: 8192
-          description: One line of the claim channel. Quotations stay `{q}` lines with an anchor, also for people.
+          description: One line of the claim channel. Quotations stay `{q}` lines with an anchor, also for people. The anchor is one or more whole sentences of
+            the source.
     GlossaryChange:
       type: object
       additionalProperties: false

@@ -433,6 +433,8 @@ export class Mock {
   /** Refusals that follow from the present state, whether or not the story expects the command. */
   #judge(path: string, body: any): Answer | undefined {
     if (path === "/v1/human/decisions") {
+      const single = (body.decisions ?? []).find((d: any) => ["sign", "accept_unverified", "acknowledge"].includes(d.decision));
+      if (single && body.decisions.length > 1) return refuse(422, "single_decision_required", "One approval per request.", { details: { decision: single.decision } });
       const conflicts: any[] = [];
       for (const [index, decision] of (body.decisions ?? []).entries()) {
         const claim = this.#state.get(`/v1/claims/${decision.claim}`);

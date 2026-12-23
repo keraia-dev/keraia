@@ -228,11 +228,27 @@
               "type": "string"
             },
             {
+              "const": "other_passage",
+              "type": "string"
+            },
+            {
               "const": "number_swap",
               "type": "string"
             },
             {
               "const": "antonym",
+              "type": "string"
+            },
+            {
+              "const": "comparison_swap",
+              "type": "string"
+            },
+            {
+              "const": "overstatement",
+              "type": "string"
+            },
+            {
+              "const": "opposite",
               "type": "string"
             }
           ]

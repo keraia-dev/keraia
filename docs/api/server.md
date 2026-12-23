@@ -152,6 +152,12 @@ After a restart all clients return at once. The random wait of `README.md`, sect
 
 **Signing against the auditor** (`README.md`, section 6.7). Compare `against` with the verdict that counts under the same lock that appends the decision. `packages/schema/EVENTS.md` has the rule that `verify` checks afterwards.
 
+**Sentences without a source.** An agent could get a fact past the labels by writing it as a sentence of the author. So every claim of the kind `authorial`, section titles included, needs a `sign` for its present version before a release:
+
+- It gets a queue item, `authorial_digits` if it has the flag `digits` and otherwise `authorial`, with priority 1 like conclusions. A new version gets a new item.
+- While the signature is missing, the gate reports `unsigned_digits` or `unsigned_authorial`, one obligation for each claim. It can only be met by a decision on the claim, never by `acknowledge`. This belongs to the floor of the kernel: no setting of the policy switches it off.
+- The label does not change. It stays `authorial`, signed or not, and the signature is in `decision` and in the basis.
+
 **The sample.** `sample.errors` counts the claims a person answered with `reject`, `retract` or `request_revision` while they were in the sample. A correction later does not lower it, because the number stands for how often the auditor had passed something wrong.
 
 ## 6. Providers and registries
@@ -227,6 +233,7 @@ The design specification (section 10) lists routes and leaves details open. This
 | `POST /v1/releases` answers with obligations | It returns a job and the ID of a release | It takes minutes |
 | `POST /v1/sources/{id}/confirm` | `recordDecisions` with `override` for the claims that cite it | The route records one decision per citing claim, so for a source nobody cites yet it would answer "done" and record nothing |
 | The client header on commands in TCP mode | On every request, on both transports | Section 1.3 |
+| Authorial sentences are covered by the signature under the release; only those with a number need one of their own (its section 9.5) | Each needs its own | Section 5: otherwise a fact without a source passes in a long list |
 | No authentication | None on the socket, a token on TCP | Section 1.3 |
 | Batch export flags in snake_case | camelCase, like every other field | One style |
 | Every changing method records an event with the human as actor | `cancelJob`, `verifyBundle` and `checkBibliography` record nothing themselves; the events of jobs have the kernel or a model as actor | They change nothing in the project, or the human only started the work |

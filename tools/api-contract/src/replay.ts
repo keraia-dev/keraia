@@ -178,6 +178,23 @@ async function open(client: Client, { item, claim }: any): Promise<any> {
   return { shown, action, sign: { decision: "sign", claim: shown.claim, version: shown.version, basis: shown.basis, item } };
 }
 
+/** The screen of tui-guide.md 6.7: all sentences without a source at once, each in its place in the text, one request for each. */
+async function signOwnSentences(client: Client): Promise<number> {
+  const items = await queue(client, "&kind=authorial");
+  const { sections } = await client.get(`/v1/documents/${DOCUMENT}/render?view=terminal`);
+  const text: string[] = sections.flatMap((s: any) => [s.heading, ...s.paragraphs.flatMap((p: any) => p.claims)]).map((c: any) => c.claim);
+  const marked = items.toSorted((a, b) => text.indexOf(a.claim.claim) - text.indexOf(b.claim.claim)).map(({ item, claim, allowedActions }) => {
+    must(text.includes(claim.claim) && claim.segments.length > 0, "a sentence cannot be shown in its place");
+    must(allowedActions.find((a: any) => a.decision === "sign")?.meaning === "vouches_for_sentence", "a sentence without a source is signed like something else");
+    return { decision: "sign", claim: claim.claim, version: claim.version, basis: claim.basis, item };
+  });
+  const together = await client.call("POST", "/v1/human/decisions", { decisions: marked });
+  must(together.body.error?.code === "single_decision_required", "several approvals went in one request");
+  for (const decision of marked) must((await client.decide(decision)).status === 200, "a sentence without a source was not signed");
+  must((await queue(client, "&kind=authorial")).length === 0, "signed sentences are still in the queue");
+  return marked.length;
+}
+
 /** Plays the person of the recorded session. Every ID comes from an answer or a frame. */
 async function person(client: Client, before: (moment: "plan" | "signature") => Promise<void> = async () => {}): Promise<void> {
   const { session, plan } = await ask(client);
@@ -186,6 +203,8 @@ async function person(client: Client, before: (moment: "plan" | "signature") => 
   await inQueue(client, "auditor_rejected");
   await client.wait("the state after the audit", () => client.live);
 
+  const own = await signOwnSentences(client);
+  must(own === 2, "the title or the sentence without a source is not in the queue");
   const [rejected] = await queue(client);
   must(rejected.kind === "auditor_rejected", "the rejected claim is not the first item");
   const render = await client.get(`/v1/documents/${DOCUMENT}/render?view=terminal`);
@@ -225,7 +244,8 @@ async function person(client: Client, before: (moment: "plan" | "signature") => 
   for (const item of sample) must((await client.decide((await open(client, item)).sign)).status === 200, "the sample was not reviewed");
   const ready = await gate();
   must(ready.release === blocked.release && ready.state === "ready", "the second gate is not ready");
-  must(ready.statement.signed.length === 3 && ready.statement.signedAgainstAuditor.length === 0, "the statement does not list what was signed");
+  must(ready.statement.signed.length === 5 && ready.statement.signedAgainstAuditor.length === 0, "the statement does not list what was signed");
+  must(ready.statement.authorial.length === own && ready.statement.authorial.every((c: any) => c.decision?.decision === "sign"), "a sentence without a source is in the release unsigned");
   const { job } = await client.command(`/v1/releases/${ready.release}/sign`, { documentHash: ready.documentHash, basis: ready.basis });
   must((await client.job(job)).result.bundle.profile === "release", "no release bundle");
   const { output } = await client.get(`/v1/documents/${DOCUMENT}`);
@@ -237,7 +257,8 @@ async function person(client: Client, before: (moment: "plan" | "signature") => 
 async function withMock(options: Partial<Options>, play: (client: Client, mock: Mock) => Promise<string>): Promise<string> {
   const root = mkdtempSync(join(tmpdir(), "keraia-"));
   writeFileSync(join(root, "keraia.toml"), "");
-  const mock = new Mock({ root, speed: 40, ...options });
+  // Long enough for the two questions below on a busy machine: 60 ms were not.
+  const mock = new Mock({ root, speed: 40, startMs: 1_000, ...options });
   await mock.listen();
   const client = new Client(root);
   try {
@@ -264,7 +285,7 @@ async function withMock(options: Partial<Options>, play: (client: Client, mock: 
 
 /** The story as recorded: the connection breaks once, the client falls behind once. */
 export const replayStory = (): Promise<string> =>
-  withMock({ startMs: 60 }, async (client) => {
+  withMock({}, async (client) => {
     await person(client);
     must(client.connections === 2 && client.gaps === 0, `${client.connections} connections, ${client.gaps} gaps`);
     must(client.frames.some((f) => f.event === "behind"), "the client never fell behind");
@@ -273,7 +294,7 @@ export const replayStory = (): Promise<string> =>
 
 /** Two frames are left out: one in the middle of work, one after which nothing follows but heartbeats. */
 export const replayWithGaps = (): Promise<string> =>
-  withMock({ startMs: 60, smooth: true, heartbeatMs: 60 }, async (client, mock) => {
+  withMock({ smooth: true, heartbeatMs: 60 }, async (client, mock) => {
     await person(client, () => mock.fault("drop"));
     must(client.gaps === 2, `${client.gaps} gaps noticed`);
     return "two missing events noticed and repaired, story finished";
@@ -281,7 +302,7 @@ export const replayWithGaps = (): Promise<string> =>
 
 /** Answers get lost, the server is busy, writing fails, the server is started again and updated. */
 export const replayWithTrouble = (): Promise<string> =>
-  withMock({ startMs: 60, smooth: true }, async (client, mock) => {
+  withMock({ smooth: true }, async (client, mock) => {
     const session = (await client.command("/v1/sessions", { document: DOCUMENT })).session.session;
     const path = `/v1/sessions/${session}/input`;
     const outcome = async (key: string) => (await client.get(`/v1/commands/${key}`)).state;
@@ -330,6 +351,7 @@ export const replayWithTrouble = (): Promise<string> =>
     await inQueue(client, "auditor_rejected");
 
     // The other outcome of a failed write: it is not in the file, and a signature waits for the person.
+    await signOwnSentences(client);
     const [rejected] = await queue(client);
     const revision = { decisions: [{ decision: "request_revision", claim: rejected.claim.claim, version: rejected.claim.version, item: rejected.item, comment: "The passage is about long answers, not long questions." }] };
     const forgotten = crypto.randomUUID();

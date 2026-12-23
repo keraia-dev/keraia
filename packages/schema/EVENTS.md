@@ -96,7 +96,7 @@ JCS sorts keys by UTF-16 code units. Numbers are integers up to 2^53−1; probab
 
 - `project.initialized` is always event 0. `kind: "check-bib"` marks the separate ledger of a bibliography check.
 - `config.recorded.hash` and `policy.recorded.hash` are the SHA-256 of the JCS of the object next to them. The kernel writes them when a project is opened with settings that differ from the last recorded ones. They bind sessions started afterwards.
-- `glossary.updated` applies to the whole project. The effective glossary is `policy.numbers.glossary` plus all additions minus all removals, in ledger order.
+- `glossary.updated` applies to the whole project. The effective glossary is `policy.numbers.glossary` plus all additions minus all removals, in ledger order. Only changes by a person count, and a term without a letter exempts nothing.
 - **Plan.** `plan.recorded` holds one version of a plan. A human who edits a proposal records a new version (`actor: human`), and `plan.confirmed` then names it; confirmation itself never carries content. `auto: true` means `--auto-confirm-plan`.
 - `document.created` follows the first confirmed plan. Until then the slug in `session.started` and `plan.recorded` is a reservation.
 - `document.branch_selected.branch` is the ID of the session at the head of the branch.
@@ -214,7 +214,7 @@ A `check.recorded` about a claim names a session: the one in whose history the v
 
 `H-SIGN-RELEASE` is how reports show `release.signed` in a list of checks; it is not recorded as `check.recorded`.
 
-Flags of D-ID on a pass say what is not quite as registered: `title_variant`, `title_missing`, `year_differs`, `authors_incomplete`, `author_names_differ`, `venue_differs`. D-RETRACT adds `concern`, `correction` and `other_version_retracted`, where the notice is on the article of a cited preprint or the other way round. D-VERSION is advice about a cited preprint: its `fail` never fails the entry or the source.
+Flags of D-ID on a pass say what is not quite as registered: `title_variant`, `title_missing`, `year_differs`, `authors_incomplete`, `author_names_differ`, `venue_differs`. D-RETRACT adds `concern`, `correction` and `other_version_retracted`, where the notice is on the article of a cited preprint or the other way round. A D-RETRACT that failed with `retracted` can have `replaced`: the journal put a corrected version in the place of the article, under the same DOI or a new one. D-VERSION is advice about a cited preprint: its `fail` never fails the entry or the source.
 
 `target` says what was checked: a claim version, a source (with the snapshot, if one was involved), a snapshot, a document (by the hash of its IR), a file offered for import, or an entry of a bibliography. `resolved` is the work that D-ID found.
 
@@ -225,7 +225,7 @@ Flags of D-ID on a pass say what is not quite as registered: `title_variant`, `t
 - A build follows from the events before its `document.built`. New citation keys and D-PREMISES results are therefore recorded in an earlier append.
 - `release` is created by the first `release.started`; repeated runs of the gate keep it until the document changes. A `release.started` without a later `release.gated` is a run that was interrupted or cancelled.
 - **Sample.** `population` lists the claims a sample was drawn from, in the order the draw used, so that `verify` can repeat the draw with `seed`. The labels change with every decision on the sample, so the population cannot be found out later by its label. The sample of a release is the union of `claims` of all its `release.sampled`; nothing is ever removed from it.
-- **Obligations.** An obligation contains whatever a person has to know to accept it. For a weak auditor that is `probes {caught, total}`. `release.gated` lists those that are neither met nor acknowledged; `ready` has none.
+- **Obligations.** An obligation contains whatever a person has to know to accept it. For a weak auditor that is `probes {caught, total}`. `release.gated` lists those that are neither met nor acknowledged; `ready` has none. Every authorial claim, section titles included, needs a `sign` before a release: with digits it is queued as `authorial_digits` and missing as `unsigned_digits`, without them as `authorial` and `unsigned_authorial`.
 - `release.signed` signs `ir`, `build` and `statement` together. The signer is the `actor`. `build` is the `document.built` of the last run of the gate; the published files are written from its blobs, never built again.
 - `bundle.exported.head` is the last event inside the bundle.
 
@@ -241,7 +241,7 @@ Spec 9.5 has `authorial`, `acceptedUnverified`, `overrides`, `rejected` and `web
 |---|---|
 | `authorial` | Claims in the document with the label `authorial`. |
 | `acceptedUnverified` | Claims in the document with the label `accepted_unverified`. |
-| `signed` | Claims in the document with a `sign` without `against` in force, whether or not the label needed it: inferences, paraphrases that the auditor passed or could not decide, authorial claims with digits. The last kind is in `authorial`, too. |
+| `signed` | Claims in the document with a `sign` without `against` in force, whether or not the label needed it: inferences, paraphrases that the auditor passed or could not decide, authorial claims. The last kind is in `authorial`, too. |
 | `signedAgainstAuditor` | Claims in the document with a `sign` with `against` in force; `against` and `reason` repeat the decision. Such a claim is not in `signed`. |
 | `overrides` | The overrides that lift a result of a claim in the document. |
 | `acknowledged` | The obligations that the last run of the gate found and an `acknowledge` of this release covers. `obligation` repeats the decision. An acknowledgement whose obligation was not found again has no effect and is not listed. |
@@ -278,7 +278,7 @@ Every `fail` of the auditor that counts against a claim in a signed document is 
 
 ## Service
 
-- `ledger.lock_recovered`: a stale lock was taken over: the process `pid` had died while it held the ledger. `pid: 0` means the lock file was unreadable. Every takeover is recorded at least once. If the next owner dies too before it could record the first takeover, a later one records both. If it dies right after recording, the same `pid` and `startedAt` appear twice and mean one death.
+- `ledger.lock_recovered`: a stale lock was taken over: the process `pid` had died while it held the ledger. `pid: 0` means the lock file was empty. Every takeover is recorded at least once. If the next owner dies too before it could record the first takeover, a later one records both. If it dies right after recording, the same `pid` and `startedAt` appear twice and mean one death.
 - `ledger.recovered`: an interrupted write of `removedBytes` was replaced by this event: an incomplete last line, an incomplete last command, or both.
 - `ledger.recovered` with `lost`: **acknowledged events are gone.** The ledger once ended at `lost.head`, and events `lost.from` to `lost.head.seq` are missing; this event and later ones reuse their numbers. The `actor` is the person who accepted that. Whoever kept an old head finds it here. After a crash during the recovery itself there may be two such events with the same `lost.head`. A report shows every `lost`.
 - `ledger.recovered` with `unprovenEnd`: **nothing proves that the ledger was complete at this point.** The head file, which names the last recorded event, was `missing` or `damaged`. All events before this one were verified as always; events after them may have existed. The `actor` is the person who accepted that. From this event on the end is protected again. A report shows every `unprovenEnd`, and `verify` cannot call such a ledger complete up to there.

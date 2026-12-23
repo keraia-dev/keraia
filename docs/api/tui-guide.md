@@ -152,6 +152,7 @@ r  send back to the agent: c:4xnrr v1, with your comment. The agent starts worki
 - Mark as permanent: every decision, `signRelease`, `selectBranch`, and `importLibrary` with consent, because what was sent to a registry cannot be called back.
 - Where the person types a text and ends it with `Enter`, such as a message, an answer or a reason, that `Enter` is the second key.
 - **Without a second key:** stopping (`abortTurn`, `cancelJob`). To stop must be easy.
+- One `Enter` for several objects exists in two places only: for refusals that were marked together (section 6.5), and for sentences without a source (section 6.7).
 - The second key counts only when it was pressed after the line was drawn. A key that is held down repeats itself, and it must not confirm anything: ignore repetitions of the first key, and throw away what was typed before the line appeared.
 
 ## 4. Text
@@ -300,7 +301,7 @@ The numbers are those of the design specification, section 10.4. Keys are sugges
 - `output.profile: "release"` says that `out/` has the signed files. `startBuild` would put a draft in their place. Do not offer it while `output.state` is `current` or a `release_finish` job runs; if the person asks for it, say first what it replaces. The signed files are also in the bundle.
 - `output.state: "modified"` needs a warning: somebody changed files in `out/`, and their text is bound to nothing. `startBuild` then answers `output_modified`; replace them only after a clear yes. The edited files are moved aside, not deleted.
 - `startAudit` costs money. The line before `Enter` says so.
-- Edits are lines of the claim channel (`cm`). On `claim_checks_failed` keep the text in the editor and list the `problems`.
+- Edits are lines of the claim channel (`cm`). A quotation is a `{q}` line with whole sentences of the source. On `claim_checks_failed` keep the text in the editor and list the `problems`.
 - `releaseBlockers` in `getDocument` names what already makes a release impossible, for example a session that ran without a sandbox. Show it here, long before anybody starts a gate.
 
 ### 5.3. Queue
@@ -337,9 +338,9 @@ Section 6 describes it. Operations: `listQueue`, `getClaim`, `getFragment`, `rec
 | Sign | `signRelease` |
 | Bundle, and check it again | `exportBundle`, `verifyBundle` |
 
-**Obligations.** Number first, then one line each. `resolve` says what to offer: `decide` opens the claim in the queue, `acknowledge` asks for a reason (`recordDecisions` with `acknowledge`), `rerun` offers the gate, `configure` explains that this document cannot be released in the present setup. With `session` it names the session that is the cause.
+**Obligations.** Number first, then one line each. `resolve` says what to offer: `decide` opens the claim in the queue, `acknowledge` asks for a reason (`recordDecisions` with `acknowledge`), `rerun` offers the gate, `configure` explains that this document cannot be released in the present setup. `unsigned_authorial` can be there forty times: draw one line with the number, and lead to the screen of section 6.7. With `session` it names the session that is the cause.
 
-**Statement.** All eleven parts of README 6.7, completely, before the field for the signature. The order is that of the risk: what was signed against the auditor, accepted unverified, overridden and acknowledged comes first, each with its reason; then what was left out or taken out, web sources, glossary terms, authorial claims, everything else that was signed, and the signed plan. An empty list is shown as "none". For `signedAgainstAuditor` show the claim, the verdict in `auditor` and the reason together: "The auditor says: only partially supported (scope). You signed: …". For `acknowledged` show the facts of the obligation, such as "the auditor caught 7 of 10 planted errors".
+**Statement.** All eleven parts of README 6.7, completely, before the field for the signature. The order is that of the risk: what was signed against the auditor, accepted unverified, overridden and acknowledged comes first, each with its reason; then what was left out or taken out, web sources, glossary terms, authorial claims, what else was signed, and the signed plan. Draw the sentences of `authorial` once, although `signed` has them again. The title of the document stands above everything. An empty list is shown as "none". For `signedAgainstAuditor` show the claim, the verdict in `auditor` and the reason together: "The auditor says: only partially supported (scope). You signed: …". For `acknowledged` show the facts of the obligation, such as "the auditor caught 7 of 10 planted errors".
 
 **Report.** Probes caught of total, with the interval and the words "sensitivity to synthetic distortions, not an error rate". The gap between checker and auditor. The bound from the sample, or "nothing reviewed yet". The families of both models.
 
@@ -390,7 +391,7 @@ List on the left, one line per item: label, kind, first words. On the right the 
 
 ### 6.2. Signing has several meanings
 
-`sign` is one decision in the ledger and four different statements by a person. `meaning` in `allowedActions` says which one it is here. A screen that calls all of them "sign" teaches people to press the key without reading. Use these words, or others that are just as different:
+`sign` is one decision in the ledger and five different statements by a person. `meaning` in `allowedActions` says which one it is here. A screen that calls all of them "sign" teaches people to press the key without reading. Use these words, or others that are just as different:
 
 | `meaning` | The question above the item | The line before `Enter` |
 |---|---|---|
@@ -398,10 +399,11 @@ List on the left, one line per item: label, kind, first words. On the right the 
 | `accepts_conclusion` | Does this follow from the premises? | s  This follows from the premises above. I accept it as a conclusion. |
 | `overrules_auditor` | The auditor rejected this. Is it wrong? | s  I overrule the auditor, because: <reason>. This will be listed in every release. |
 | `vouches_for_number` | No source confirms this number. Is it right? | s  I vouch for this number myself. |
+| `vouches_for_sentence` | No source stands behind this. Do you say it yourself, and is it no fact that needs a source? | s  I say this myself. |
 
 - For `overrules_auditor` the verdict stands directly above the question: reason, issue and what it was about, and the model that gave it. The colour is that of a warning. The reason is typed anew each time; do not offer the last one. Then send `against` from the action together with the reason (README 6.7).
 - Treat an unknown `meaning` like `overrules_auditor`: with a warning, the word itself, and a reason if `reasonRequired`.
-- The list of keys at the bottom of the screen shows these words, too: "s it supports this", "s it follows", "s overrule the auditor". Never "s sign".
+- The list of keys at the bottom of the screen shows these words, too: "s it supports this", "s it follows", "s I say this", "s overrule the auditor". Never "s sign".
 
 ### 6.3. Keys
 
@@ -443,8 +445,8 @@ Approvals go one per request, with `version`, `basis` and, if the action has it,
       "decision": "sign",
       "claim": "01MAH22NJRVSKYCJTFJAAF56FW",
       "version": 2,
-      "basis": "sha256:c1f436ea3f008805e491ce86e6b590033a24218a21f522638ed4d3b15f8f7c4b",
-      "item": "01MAH239BG44QA3D38FEGQEPBA"
+      "basis": "sha256:de123de579105d062d751d8a04d772df7ef4df3f65ec83c58ead0c0f8bc6b15c",
+      "item": "01MAH23N5FQ93ZN6GRXM0HE579"
     }
   ]
 }
@@ -468,6 +470,32 @@ Approvals go one per request, with `version`, `basis` and, if the action has it,
 | `decision_not_allowed` | Load it, draw the new `allowedActions` |
 
 Nothing of the request was recorded in any of these cases.
+
+### 6.7. Sentences without a source
+
+Every sentence and every section title without a source needs a signature before a release. This is the place where a fact could slip into the text unchecked, simply because the agent wrote it in the name of the author. A long text has forty of them. Opened one by one they bury the queue, and after the tenth nobody reads. So they get a screen of their own, on which reading is the only work:
+
+```text
+No source stands behind these sentences. Do you say them yourself?            2 of 38 marked
+
+  Effect of retrieval
+    … shrank as answers became longer, and it vanished for answers above 400 words. [D]
+    Taken together, retrieval helps most when answers are short.
+▶ authorial    │ Whether this also holds for other tasks is left open here.
+
+s  I say this myself      r  needs a source, send back      d  take out      e  edit      Enter  sign the marked
+```
+
+- **In the list of the queue** the items of the kind `authorial` are one line: "38 sentences without a source". `Enter` on it opens this screen. `authorial_digits` items stay single, because `runs` in `getClaim` shows where the number appeared in the output of commands, and that needs a look.
+- **Two reads fill it:** `listQueue` with `kind=authorial`, to its last page, and `renderDocument` for the sentences around each one. Show them in the order of the text (`section`, `paragraph`, `ord`), the title first. The neighbours are dim but readable: whether a sentence claims a fact often shows only there. An item has the text, `version`, `basis` and `item`, so nothing else has to be loaded.
+- **One key for each sentence.** `s` marks the sentence under the cursor and goes to the next. It works only when that sentence was on the screen completely, and only for a key that was pressed after the cursor had arrived there. Holding `s` down marks one. `s` on a marked sentence takes the mark away. There is no key for "all", and no way to mark a sentence the cursor was not on.
+- **One `Enter` for all marks.** The line before it says "I say these 36 sentences myself. 2 are left open." This is the one place where a single `Enter` carries out several approvals. It may do so because each of them had a key of its own while its sentence was on the screen.
+- **One request for each sentence**, one after the other, each with a key of its own: several in one request are `single_decision_required`. A `decision_conflict` concerns only that sentence. Go on with the others, then show what was not recorded, with its present text and without a mark.
+- **If an answer is lost or the connection breaks, stop.** Ask `getCommand` about the one that is unclear (section 3.3). The sentences not sent yet keep their marks and wait for another `Enter`. Say all three numbers: "17 recorded, 1 unclear, 20 not sent".
+- **If a sentence changes while the screen is open**, its mark is gone, and it says "changed" (section 6.4). A signature holds for one version: what the agent rewrites later comes back here. It saves work to do this when the agent stands still.
+- `r`, `d` and `e` do what they do in section 6.3, for the sentence under the cursor, each with its own `Enter`. "Needs a source" is the right answer to every sentence that states a fact.
+
+The title of the document is not among them. It comes from the plan and is no claim, so it has no item. Show it above the statement of a release (section 5.5): whoever signs the release signs it, too.
 
 ## 7. Errors and offline
 
@@ -526,7 +554,8 @@ The client is finished when all of these can be shown, with the mock or a real s
 
 - [ ] Every command except stopping needs a second key, and the line before it names the action, its object, and what it costs or changes for good.
 - [ ] Holding down any key of section 6.3 sends nothing.
-- [ ] The three claims of the mock that can be signed show three different questions: against the auditor, a conclusion, a sample.
+- [ ] The claims of the mock that can be signed show four different questions: own words, against the auditor, a conclusion, a sample.
+- [ ] Forty sentences without a source take forty times `s` and one `Enter`. One that was never completely on the screen cannot be marked, and nothing marks several at once.
 - [ ] Signing against the auditor is impossible without the verdict on the screen and a reason.
 - [ ] The field for the digits cannot be reached before the end of the statement. Digits that still arrive after a change of the release do nothing.
 - [ ] A foreign project is trusted only after every value has been on the screen, and `Enter` alone does not trust it.

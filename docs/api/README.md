@@ -195,7 +195,7 @@ The server handles a command in this order: admission (host, token, client heade
 
 <!-- generated: response body inputReplayed -->
 ```json
-{"changed": true, "cursor": "5.87995c069fc0a996", "input": "01MAH224AN79ZJ5KSD4VR02HBS", "blockedBy": null}
+{"changed": true, "cursor": "5.2cf5699ee3f58628", "input": "01MAH224AN79ZJ5KSD4VR02HBS", "blockedBy": null}
 ```
 <!-- end of generated -->
 
@@ -451,7 +451,7 @@ HTTP/1.1 200
     "name": "example-review",
     "root": "/Users/researcher/example-review"
   },
-  "ledger": {"events": 3, "bytes": 2295, "format": "keraia/ledger@1", "durability": "os"}
+  "ledger": {"events": 3, "bytes": 2299, "format": "keraia/ledger@1", "durability": "os"}
 }
 ```
 <!-- end of generated -->
@@ -466,7 +466,7 @@ HTTP/1.1 200
 
 {
   "name": "example-review",
-  "cursor": "2.383dabc8dc8f6c87",
+  "cursor": "2.3bdfd07989a9299e",
   "documents": 0,
   "sessions": [],
   "queue": {"open": 0, "urgent": 0}
@@ -480,7 +480,7 @@ HTTP/1.1 200
 ```http
 POST /v1/sessions
 Idempotency-Key: 01MAH2248VVKV8FQXF8CK8E75C
-X-Keraia-Seen: 2.383dabc8dc8f6c87
+X-Keraia-Seen: 2.3bdfd07989a9299e
 
 {"document": "retrieval-grounding"}
 
@@ -488,7 +488,7 @@ HTTP/1.1 201
 
 {
   "changed": true,
-  "cursor": "4.44128afd03caef65",
+  "cursor": "4.ea038b1cfa3192e3",
   "session": {"session": "01MAH2248V0RDRM8501A2Y1VYR", "document": "retrieval-grounding", "state": "idle"}
 }
 ```
@@ -500,13 +500,13 @@ HTTP/1.1 201
 ```http
 POST /v1/sessions/01MAH2248V0RDRM8501A2Y1VYR/input
 Idempotency-Key: 01MAH224AJZSDST01EWBMQ3750
-X-Keraia-Seen: 4.44128afd03caef65
+X-Keraia-Seen: 4.ea038b1cfa3192e3
 
 {"text": "How does retrieval grounding affect unsupported statements in question answering?", "mode": "queue"}
 
 HTTP/1.1 202
 
-{"changed": true, "cursor": "5.87995c069fc0a996", "input": "01MAH224AN79ZJ5KSD4VR02HBS", "blockedBy": null}
+{"changed": true, "cursor": "5.2cf5699ee3f58628", "input": "01MAH224AN79ZJ5KSD4VR02HBS", "blockedBy": null}
 ```
 <!-- end of generated -->
 
@@ -535,7 +535,7 @@ Show the plan (`getPlan`) with its fields open for editing. `{}` confirms it as 
 ```http
 POST /v1/plans/01MAH224WXNSW2N97RQ4C26Q59/confirm
 Idempotency-Key: 01MAH22DS90VEDSZQMMTMCQMTP
-X-Keraia-Seen: 12.4442574efd7285ac
+X-Keraia-Seen: 12.84929b7349cef8b8
 
 {
   "scope": {"registries": ["openalex", "crossref"], "yearFrom": 2022, "include": ["question answering"], "exclude": []}
@@ -545,7 +545,7 @@ HTTP/1.1 200
 
 {
   "changed": true,
-  "cursor": "18.7a0790e0123f5787",
+  "cursor": "18.b5886da4635d3264",
   "plan": {
     "plan": "01MAH22DS9PA3W9J5ZHXDGX52F",
     "version": 2,
@@ -567,14 +567,14 @@ The edited plan is a new version by the human with a new ID. To decline, tell th
 <!-- generated: exchange declinePlan -->
 ```http
 POST /v1/sessions/01MAH2248V0RDRM8501A2Y1VYR/input
-Idempotency-Key: 01MAH26BEHXBAXA4C77WGTJH9J
-X-Keraia-Seen: 175.55e6d63415ae92b5
+Idempotency-Key: 01MAH26Q8GGZ9QJTDDADA320CB
+X-Keraia-Seen: 182.5e7346805bc3e3f7
 
 {"text": "Two sections, please: one on long answers.", "mode": "queue"}
 
 HTTP/1.1 202
 
-{"changed": true, "cursor": "186.cd050525c7564bd7", "input": "01MAH26BD9JTFRY9H66WHFGN3B", "blockedBy": null}
+{"changed": true, "cursor": "193.08264bcebfa04ca4", "input": "01MAH26Q78WPDW66F3FBX2Y82E", "blockedBy": null}
 ```
 <!-- end of generated -->
 
@@ -582,7 +582,7 @@ The agent then proposes a new version. Until it does, the old one can still be c
 
 **Watch.** The agent searches, reads and writes. Each step is a `tool.called` and a `tool.completed`; what it produced is in `refs`. New claims appear with `affected`. Nobody needs to poll.
 
-**Review.** After `submit` the auditor runs as a job. What it rejects and conclusions that no model may approve land in the queue:
+**Review.** After `submit` the auditor runs as a job. What it rejects lands in the queue, and what no model may approve: conclusions, and every sentence or section title without a source:
 
 <!-- generated: exchange queue | total, counts -->
 ```http
@@ -590,17 +590,17 @@ GET /v1/queue?document=retrieval-grounding
 
 HTTP/1.1 200
 
-{"total": 1, "counts": [{"kind": "auditor_rejected", "count": 1}]}
+{"total": 3, "counts": [{"kind": "authorial", "count": 2}, {"kind": "auditor_rejected", "count": 1}]}
 ```
 <!-- end of generated -->
 
-Each item has the claim, its status vector and `allowedActions`. The passage behind it comes from `getFragment`. A rejected claim is left out of the text; `omitted` in `renderDocument` says which and where, so that the document can say that something is missing. The human sends the claim back:
+Each item has the claim, its status vector and `allowedActions`. The passage behind it comes from `getFragment`. A sentence without a source (`authorial`, with a number `authorial_digits`) has none: nothing but the person stands behind it, so each needs a signature before a release. The item has all that such a decision repeats, and `tui-guide.md`, section 6.7, makes many of them quick. A rejected claim is left out of the text; `omitted` in `renderDocument` says which and where, so that the document can say that something is missing. The human sends the claim back:
 
 <!-- generated: exchange requestRevision -->
 ```http
 POST /v1/human/decisions
-Idempotency-Key: 01MAH236Z3D62BFKEW1K1DXPR3
-X-Keraia-Seen: 115.dd952c5bed4c783a
+Idempotency-Key: 01MAH23JS2RQG65RKS72GMJW7C
+X-Keraia-Seen: 122.4e87aef1d34bbc08
 
 {
   "decisions": [
@@ -608,7 +608,7 @@ X-Keraia-Seen: 115.dd952c5bed4c783a
       "decision": "request_revision",
       "claim": "01MAH22NJRND97N5YYNHMFCWVD",
       "version": 1,
-      "item": "01MAH22S5H4C63CN7TNCJ6N8M3",
+      "item": "01MAH22S6A8DZFHX61S5G6JWYP",
       "comment": "The passage is about long answers, not long questions."
     }
   ]
@@ -618,10 +618,10 @@ HTTP/1.1 200
 
 {
   "changed": true,
-  "cursor": "117.d6579edc4b49b1d9",
+  "cursor": "124.67e391771fb3c96e",
   "results": [
     {
-      "event": "01MAH236Z6FZXCJRN9NSA8QMSX",
+      "event": "01MAH23JS5Z7VZ7SSF2CH1VFG9",
       "decision": "request_revision",
       "claim": "01MAH22NJRND97N5YYNHMFCWVD",
       "version": 1
@@ -639,8 +639,8 @@ The comment stays in the ledger. The agent learns only that the human wants a re
 <!-- generated: exchange decideSign -->
 ```http
 POST /v1/human/decisions
-Idempotency-Key: 01MAH23PMRWZ9WR38X94ZBTAPP
-X-Keraia-Seen: 160.75d15c0d76d37ce5
+Idempotency-Key: 01MAH242EQ7E0N4E0NEXTNKJJC
+X-Keraia-Seen: 167.9b16ee2f6c26da47
 
 {
   "decisions": [
@@ -648,8 +648,8 @@ X-Keraia-Seen: 160.75d15c0d76d37ce5
       "decision": "sign",
       "claim": "01MAH22NJRVSKYCJTFJAAF56FW",
       "version": 2,
-      "basis": "sha256:c1f436ea3f008805e491ce86e6b590033a24218a21f522638ed4d3b15f8f7c4b",
-      "item": "01MAH239BG44QA3D38FEGQEPBA"
+      "basis": "sha256:de123de579105d062d751d8a04d772df7ef4df3f65ec83c58ead0c0f8bc6b15c",
+      "item": "01MAH23N5FQ93ZN6GRXM0HE579"
     }
   ]
 }
@@ -658,10 +658,10 @@ HTTP/1.1 200
 
 {
   "changed": true,
-  "cursor": "161.2d7d3fd2c427c57e",
+  "cursor": "168.2447e22d7832210b",
   "results": [
     {
-      "event": "01MAH23PMVYEC6FDZGCRAXNDZS",
+      "event": "01MAH242ET2RXD2GM5YR3QW7ZA",
       "decision": "sign",
       "claim": "01MAH22NJRVSKYCJTFJAAF56FW",
       "version": 2
@@ -671,13 +671,13 @@ HTTP/1.1 200
 ```
 <!-- end of generated -->
 
-**Run the gate.** A job of minutes: it audits what has no verdict that counts, asks the registries about retractions again, draws a random sample and builds twice. `job.job` is the ID of the event `release.started`, which is recorded before the answer.
+**Run the gate.** A job of minutes: it audits what has no verdict that counts, asks the registries about retractions again, draws a random sample and builds twice. Whatever is missing becomes an obligation, for example `unsigned_inference`, `unsigned_digits` and `unsigned_authorial` for a missing signature. `job.job` is the ID of the event `release.started`, which is recorded before the answer.
 
 <!-- generated: exchange startRelease | changed, cursor, release, job.job, job.kind, job.state, job.progress -->
 ```http
 POST /v1/releases
-Idempotency-Key: 01MAH24692BX75Y64TEZFSNQ04
-X-Keraia-Seen: 162.855b99379e1a5498
+Idempotency-Key: 01MAH24J31AA1NHSCVC1CHC676
+X-Keraia-Seen: 169.1bf3c86f36eca5da
 
 {"document": "retrieval-grounding"}
 
@@ -685,10 +685,10 @@ HTTP/1.1 202
 
 {
   "changed": true,
-  "cursor": "163.ba3436e04e5cb9d5",
-  "release": "01MAH24692GM8PD0ABHG3D4914",
+  "cursor": "170.e994b884e87a1e0e",
+  "release": "01MAH24J31QMMTENS1FD65N96Q",
   "job": {
-    "job": "01MAH246959A84S3F6K0DSWAPE",
+    "job": "01MAH24J34QXP6X6MW25ADETYG",
     "kind": "release_gate",
     "state": "running",
     "progress": {"phase": "asking registries about retractions", "done": 0, "total": 2}
@@ -699,7 +699,7 @@ HTTP/1.1 202
 
 <!-- generated: exchange releaseBlocked | state, obligations, sample -->
 ```http
-GET /v1/releases/01MAH24692GM8PD0ABHG3D4914
+GET /v1/releases/01MAH24J31QMMTENS1FD65N96Q
 
 HTTP/1.1 200
 
@@ -728,28 +728,28 @@ The sample is in the queue as `kind: "sample"`. After it is reviewed, start the 
 
 <!-- generated: exchange sign | changed, cursor, release, job.job, job.kind, job.state -->
 ```http
-POST /v1/releases/01MAH24692GM8PD0ABHG3D4914/sign
-Idempotency-Key: 01MAH25B5ZRRA5V9WHWTX63EAC
-X-Keraia-Seen: 173.7d81d9418b30ab03
+POST /v1/releases/01MAH24J31QMMTENS1FD65N96Q/sign
+Idempotency-Key: 01MAH25PZY7D4QK873GB0K6MCF
+X-Keraia-Seen: 180.9c36f784f4638b76
 
 {
-  "documentHash": "sha256:38e9cc611df845edf5f3745f35fe3e5bffef3a5fa2ef983373620fa8e69d2023",
-  "basis": "sha256:bafa753fa3d916c638338cd749ec5d5c3b838ecbcdde14da0cd1c626490a223f"
+  "documentHash": "sha256:5101e64287921afc20db850acfeeebd3e8ee73085c228518bc5748f0c74b36f1",
+  "basis": "sha256:03368329b2a347f8459b8164c40cfcbbdb68d0fec5289eadd8d2ba555a6c725d"
 }
 
 HTTP/1.1 200
 
 {
   "changed": true,
-  "cursor": "174.5d4d5e9a88e063cd",
+  "cursor": "181.ea82bcbdde8e27d7",
   "release": {
-    "release": "01MAH24692GM8PD0ABHG3D4914",
+    "release": "01MAH24J31QMMTENS1FD65N96Q",
     "state": "signed",
-    "documentHash": "sha256:38e9cc611df845edf5f3745f35fe3e5bffef3a5fa2ef983373620fa8e69d2023",
-    "gatedAt": "2026-12-23T09:01:31.120Z",
-    "signedAt": "2026-12-23T09:01:51.170Z"
+    "documentHash": "sha256:5101e64287921afc20db850acfeeebd3e8ee73085c228518bc5748f0c74b36f1",
+    "gatedAt": "2026-12-23T09:01:43.215Z",
+    "signedAt": "2026-12-23T09:02:03.265Z"
   },
-  "job": {"job": "01MAH25B64KJP0F40XJ7AGQ16N", "kind": "release_finish", "state": "running"}
+  "job": {"job": "01MAH25Q031TP7H4H3Y5SWBK0Y", "kind": "release_finish", "state": "running"}
 }
 ```
 <!-- end of generated -->
@@ -758,7 +758,7 @@ The signature is durable now. It covers the build the gate has stored, so nothin
 
 <!-- generated: exchange job | kind, state, result.bundle.file, result.bundle.sha256, result.bundle.profile -->
 ```http
-GET /v1/jobs/01MAH25B64KJP0F40XJ7AGQ16N
+GET /v1/jobs/01MAH25Q031TP7H4H3Y5SWBK0Y
 
 HTTP/1.1 200
 
@@ -767,7 +767,7 @@ HTTP/1.1 200
   "state": "succeeded",
   "result": {
     "bundle": {
-      "file": "bundles/retrieval-grounding-38e9cc.keraia-bundle.zip",
+      "file": "bundles/retrieval-grounding-5101e6.keraia-bundle.zip",
       "sha256": "sha256:1e6ed65d77d6364eeaed5a745ba5c4985ae2b700dd85d7cf7f027bdf294a33fc",
       "profile": "release"
     }
@@ -803,8 +803,8 @@ The person looks at the new version of the inference. Meanwhile an audit finishe
 <!-- generated: exchange conflict -->
 ```http
 POST /v1/human/decisions
-Idempotency-Key: 01MAH23AWGVHXMYB7FGF3R2A8T
-X-Keraia-Seen: 146.b082de0c8c148409
+Idempotency-Key: 01MAH23PPFSDD7H36J7YNT25MT
+X-Keraia-Seen: 153.ec7605d16a386970
 
 {
   "decisions": [
@@ -812,8 +812,8 @@ X-Keraia-Seen: 146.b082de0c8c148409
       "decision": "sign",
       "claim": "01MAH22NJRVSKYCJTFJAAF56FW",
       "version": 2,
-      "basis": "sha256:9946f73e1dd2e71ca26655edf097f814669f2b9021818b6011a9b4f9f55a124c",
-      "item": "01MAH239BG44QA3D38FEGQEPBA"
+      "basis": "sha256:4b96be6e2711bdc714a65f139416bb06692c0077ec8388b9a163282672c8db9f",
+      "item": "01MAH23N5FQ93ZN6GRXM0HE579"
     }
   ]
 }
@@ -825,7 +825,7 @@ HTTP/1.1 409
     "code": "decision_conflict",
     "message": "Nothing was recorded: one decision no longer matches what was shown.",
     "applied": "no",
-    "requestId": "01MAH23AV8HHMX8TCN32EA42TW",
+    "requestId": "01MAH23PN78P0KXEHMSYZ3Q7A4",
     "details": {
       "conflicts": [
         {
@@ -839,7 +839,7 @@ HTTP/1.1 409
             "state": "active",
             "label": "unverified",
             "flags": ["post_audit_revision"],
-            "basis": "sha256:c1f436ea3f008805e491ce86e6b590033a24218a21f522638ed4d3b15f8f7c4b"
+            "basis": "sha256:de123de579105d062d751d8a04d772df7ef4df3f65ec83c58ead0c0f8bc6b15c"
           }
         }
       ]
@@ -860,8 +860,8 @@ The server has a fixed number of slots for requests (section 8.1). When they are
 <!-- generated: exchange overloaded -->
 ```http
 POST /v1/sessions/01MAH2248V0RDRM8501A2Y1VYR/input
-Idempotency-Key: 01MAH26B0SVZ7RZHNQQRFJ2417
-X-Keraia-Seen: 175.55e6d63415ae92b5
+Idempotency-Key: 01MAH26PTRXBAXA4C77WGTJH9J
+X-Keraia-Seen: 182.5e7346805bc3e3f7
 
 {"text": "Add one more study.", "mode": "queue"}
 
@@ -872,7 +872,7 @@ HTTP/1.1 503
     "code": "overloaded",
     "message": "Too many requests are waiting. This attempt was not started.",
     "applied": "not_by_this_attempt",
-    "requestId": "01MAH26AZHHQQVK2CZPZ9FM3EP",
+    "requestId": "01MAH26PSGJTFRY9H66WHFGN3B",
     "retryAfterMs": 1000
   }
 }
@@ -895,11 +895,11 @@ The client sent a message, and the connection broke before the answer. It cannot
 
 <!-- generated: exchange commandRecorded -->
 ```http
-GET /v1/commands/01MAH25B5ZRRA5V9WHWTX63EAC
+GET /v1/commands/01MAH25PZY7D4QK873GB0K6MCF
 
 HTTP/1.1 200
 
-{"state": "recorded", "cursor": "174.5d4d5e9a88e063cd", "at": "2026-12-23T09:01:51.170Z"}
+{"state": "recorded", "cursor": "181.ea82bcbdde8e27d7", "at": "2026-12-23T09:02:03.265Z"}
 ```
 <!-- end of generated -->
 
@@ -909,14 +909,14 @@ It then reads the conversation and shows the message as sent. Because a message 
 ```http
 POST /v1/sessions/01MAH2248V0RDRM8501A2Y1VYR/input
 Idempotency-Key: 01MAH224AJZSDST01EWBMQ3750
-X-Keraia-Seen: 175.55e6d63415ae92b5
+X-Keraia-Seen: 182.5e7346805bc3e3f7
 
 {"text": "How does retrieval grounding affect unsupported statements in question answering?", "mode": "queue"}
 
 HTTP/1.1 202
 Idempotency-Replayed: true
 
-{"changed": true, "cursor": "5.87995c069fc0a996", "input": "01MAH224AN79ZJ5KSD4VR02HBS", "blockedBy": null}
+{"changed": true, "cursor": "5.2cf5699ee3f58628", "input": "01MAH224AN79ZJ5KSD4VR02HBS", "blockedBy": null}
 ```
 <!-- end of generated -->
 
@@ -925,8 +925,8 @@ It is different when a write failed. The server then cannot know what is in the 
 <!-- generated: exchange unknownOutcome -->
 ```http
 POST /v1/sessions/01MAH2248V0RDRM8501A2Y1VYR/input
-Idempotency-Key: 01MAH26B39Q7PP7HW7VDFEBH50
-X-Keraia-Seen: 175.55e6d63415ae92b5
+Idempotency-Key: 01MAH26PX8RY8BW00BGAJESGYD
+X-Keraia-Seen: 182.5e7346805bc3e3f7
 
 {"text": "Add one more study.", "mode": "queue"}
 
@@ -937,7 +937,7 @@ HTTP/1.1 503
     "code": "outcome_unknown",
     "message": "Writing to the ledger failed. The command may have been recorded.",
     "applied": "unknown",
-    "requestId": "01MAH26B21TDY5VHSJSDM26810"
+    "requestId": "01MAH26PW0XQB97QWSVG505GCM"
   }
 }
 ```
@@ -960,8 +960,8 @@ The auditor is a model and can be wrong. A person who has read the passage may o
 <!-- generated: exchange signAgainstAuditor -->
 ```http
 POST /v1/human/decisions
-Idempotency-Key: 01MAH26BFSVQT4F9R5HMGYTQCG
-X-Keraia-Seen: 175.55e6d63415ae92b5
+Idempotency-Key: 01MAH26Q9R42RB89RV6XJYHWDB
+X-Keraia-Seen: 182.5e7346805bc3e3f7
 
 {
   "decisions": [
@@ -969,8 +969,8 @@ X-Keraia-Seen: 175.55e6d63415ae92b5
       "decision": "sign",
       "claim": "01MAH22NJRND97N5YYNHMFCWVD",
       "version": 1,
-      "basis": "sha256:f49436a7cb68d859bdb6a459b0957516c3a59411e15e62a3cf61eb1e743a96ff",
-      "against": "01MAH22REE0JW2ADM8RFM2AFDK",
+      "basis": "sha256:7f1c49cdc7d0adfa0c961083948677cf593eb8ea91c82e6a1138625a4aaf1ab4",
+      "against": "01MAH22RF7XMGTVXC55FM9RA8Y",
       "reason": "The passage calls answers above 400 words long; the sentence means the same."
     }
   ]
@@ -980,10 +980,10 @@ HTTP/1.1 200
 
 {
   "changed": true,
-  "cursor": "187.d664169647556c94",
+  "cursor": "194.97afe9f8a6a0fd23",
   "results": [
     {
-      "event": "01MAH26BEHK687MHZT452ZGSZJ",
+      "event": "01MAH26Q8GFQEEKHHGH98FBSFS",
       "decision": "sign",
       "claim": "01MAH22NJRND97N5YYNHMFCWVD",
       "version": 1
@@ -999,8 +999,8 @@ HTTP/1.1 200
 <!-- generated: exchange againstMismatch | error.code, error.applied, error.details.conflicts -->
 ```http
 POST /v1/human/decisions
-Idempotency-Key: 01MAH26BH1RY8BW00BGAJESGYD
-X-Keraia-Seen: 175.55e6d63415ae92b5
+Idempotency-Key: 01MAH26QB0GE1M5BMDG931CV3Q
+X-Keraia-Seen: 182.5e7346805bc3e3f7
 
 {
   "decisions": [
@@ -1008,7 +1008,7 @@ X-Keraia-Seen: 175.55e6d63415ae92b5
       "decision": "sign",
       "claim": "01MAH22NJRND97N5YYNHMFCWVD",
       "version": 1,
-      "basis": "sha256:f49436a7cb68d859bdb6a459b0957516c3a59411e15e62a3cf61eb1e743a96ff"
+      "basis": "sha256:7f1c49cdc7d0adfa0c961083948677cf593eb8ea91c82e6a1138625a4aaf1ab4"
     }
   ]
 }
@@ -1034,7 +1034,7 @@ HTTP/1.1 409
             "by": "M",
             "reason": "partially_supported",
             "flags": [],
-            "basis": "sha256:f49436a7cb68d859bdb6a459b0957516c3a59411e15e62a3cf61eb1e743a96ff"
+            "basis": "sha256:7f1c49cdc7d0adfa0c961083948677cf593eb8ea91c82e6a1138625a4aaf1ab4"
           }
         }
       ]
@@ -1058,8 +1058,8 @@ HTTP/1.1 409
 | `retracted` | Claims a person took out |
 | `webSources` | Web pages the text rests on |
 | `glossaryTerms` | Terms that spared a number the comparison with its source, and the claims where they did |
-| `authorial` | Sentences without a source, in the name of the author |
-| `signed` | Everything else a person signed |
+| `authorial` | Sentences and section titles without a source, in the name of the author. In a `ready` release each is signed |
+| `signed` | What a person signed without contradicting the auditor. The sentences of `authorial` are here again |
 | `signedPlan` | The signature under the plan, if the policy asks for one |
 
 What was acknowledged is no longer among the `obligations`: these are only the ones neither met nor accepted.
@@ -1140,8 +1140,8 @@ One format for all. Only the runtime, which refuses some requests before the ser
     "code": "history_diverged",
     "message": "This ledger does not have the event at that position.",
     "applied": "no",
-    "requestId": "01MAH26B3940PQ46CCDGXQWTQJ",
-    "details": {"head": "175.55e6d63415ae92b5"}
+    "requestId": "01MAH26PX88RS1E28H0S3SPKP5",
+    "details": {"head": "182.5e7346805bc3e3f7"}
   }
 }
 ```
@@ -1226,7 +1226,7 @@ Raw bytes come only from `getBlob`, always as `application/octet-stream` and as 
 
 `x-keraia-acts-as: human` in the contract. The server takes the identity from the account its process runs under, not from the request and not from an environment variable. No request has a field for an actor, a time or an automatic mode, except `autoConfirmPlan`, which removes the human from the record instead of adding one.
 
-A client must ask for a deliberate key press for each operation marked `x-keraia-approval`, must never repeat one by itself (section 4.2), and must not offer "sign all". The contract has no request that means it.
+A client must ask for a deliberate key press for each operation marked `x-keraia-approval`, must never repeat one by itself (section 4.2), and must not offer "sign all". The contract has no request that means it. Where many sentences without a source wait, each still gets a key press of its own while it is on the screen (`tui-guide.md`, section 6.7).
 
 Whoever can speak to the socket is the human, as far as the server can tell. An agent that read a verdict in a message could write its text to please the auditor. So a client never puts an answer marked `x-keraia-exposes` into a message.
 
@@ -1239,3 +1239,11 @@ Whoever can speak to the socket is the human, as far as the server can tell. An 
 - A client with a higher `major` than the server, or the other way round, says so and stops. Server and terminal client are shipped together, so this happens only when an old server is still running: offer to restart it.
 - The format of the ledger has its own version (`health.ledger.format`) and changes independently.
 
+### 11.1. Changes
+
+Since the version of commit d60f698 (2026-12-23). All additions; a client of that version goes on working, if it treats unknown values as section 4.4 says.
+
+- **Every sentence without a source needs a signature**, section titles included, not only those with a number. New values: the queue kind `authorial`, the obligation `unsigned_authorial`, and the `meaning` `vouches_for_sentence` of a `sign`. In the statement of a `ready` release every sentence of `authorial` is now signed, and `signed` repeats them. New in the guide: section 6.7, how to sign many of them quickly.
+- **Quotations are whole sentences** of the source. A `{q}` line in `editClaim` whose anchor is a part of a sentence is refused.
+- New flag `replaced`: a retracted article has a corrected version in its place.
+- The recorded session has a second sentence without a source, two more decisions (signing both), and other IDs. Its auditor is called `gemini-helium`, like the default. The mock refuses several approvals in one request with `single_decision_required`, as a server does.

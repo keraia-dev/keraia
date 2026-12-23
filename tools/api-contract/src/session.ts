@@ -74,7 +74,7 @@ const KERNEL = { kind: "kernel", version: "0.1.0" },
   HUMAN = { kind: "human", username: "researcher" };
 const model = (role: string) =>
   role === "auditor"
-    ? { kind: "model", role, provider: "faux", model: "example-auditor-1", family: "example/beta" }
+    ? { kind: "model", role, provider: "openai-chat", model: "gemini-helium", family: "google/gemini" }
     : { kind: "model", role, provider: "faux", model: "example-generator-1", family: "example/alpha" };
 let behind = false;
 const EPHEMERAL = new Set(["session", "job", "status", "delta", "progress"]);
@@ -177,6 +177,7 @@ function command(name: string, method: string, path: string, body: any, status: 
 export const DOC = "retrieval-grounding";
 const SEC = "effect-of-retrieval";
 const TITLE = "Effect of retrieval";
+const OWN = "Whether this also holds for other tasks is left open here.";
 const QUESTION = "How does retrieval grounding affect unsupported statements in question answering?";
 const srcs: any = {
   a: {
@@ -301,7 +302,7 @@ const line = (k: string) => {
     web: false,
   });
 };
-const auditorId = { method: "llm", provider: "faux", model: "example-auditor-1", family: "example/beta", relation: "different" },
+const auditorId = { method: "llm", provider: "openai-chat", model: "gemini-helium", family: "google/gemini", relation: "different" },
   checkerId = { method: "llm", provider: "faux", model: "example-generator-1", family: "example/alpha", relation: "same" };
 const verifier = (r: any, identity: any) => (r ? clean({ check: r.check, state: r.verdict, reason: r.reason, issue: r.issue, identity, current: true, at: r.at }) : null);
 const vector = (c: any) =>
@@ -317,11 +318,12 @@ const actions = (c: any) => {
   const a: any[] = [];
   const add = (d: string) => a.push({ decision: d, reasonRequired: false });
   const against = c.auditor?.verdict === "fail" ? c.auditor.check : undefined;
-  if (c.kind !== "authorial" && l.by !== "D" && !c.decision)
+  const meaning: Record<string, string> = { inference: "accepts_conclusion", authorial: "vouches_for_sentence" };
+  if (l.by !== "D" && !c.decision)
     a.push(
       against
         ? { decision: "sign", meaning: "overrules_auditor", reasonRequired: true, against }
-        : { decision: "sign", meaning: c.kind === "inference" ? "accepts_conclusion" : "confirms_support", reasonRequired: false },
+        : { decision: "sign", meaning: meaning[c.kind] ?? "confirms_support", reasonRequired: false },
     );
   if (c.decision?.decision !== "reject") add("reject");
   if (l.label === "unverified") add("accept_unverified");
@@ -494,7 +496,7 @@ const roles = {
   generator: { method: "llm", provider: "faux", model: "example-generator-1", family: "example/alpha", endpoint: "remote" },
   extractor: { method: "llm", provider: "faux", model: "example-generator-1", family: "example/alpha", endpoint: "remote" },
   checker: { method: "llm", provider: "faux", model: "example-generator-1", family: "example/alpha", endpoint: "remote" },
-  auditor: { method: "llm", provider: "faux", model: "example-auditor-1", family: "example/beta", endpoint: "remote" },
+  auditor: { method: "llm", provider: "openai-chat", model: "gemini-helium", family: "google/gemini", endpoint: "remote" },
 };
 const TOOLS = ["propose_plan", "search", "read", "find", "write_section", "revise", "submit", "escalate"];
 const sandbox = { active: true, kind: "sandbox-exec", version: "27.0" };
@@ -1035,7 +1037,7 @@ const CONFIG = {
   project: { name: "example-review", language: "en" },
   models: {
     gen: { provider: "faux", model: "example-generator-1", family: "example/alpha", endpoint: "remote" },
-    audit: { provider: "faux", model: "example-auditor-1", family: "example/beta", endpoint: "remote" },
+    audit: { provider: "openai-chat", model: "gemini-helium", family: "google/gemini", endpoint: "remote" },
   },
   roles: { generator: "gen", extractor: "gen", checker: "gen", auditor: "audit" },
   sources: { registries: ["openalex", "crossref"], contact: false, library: ["library/"], zotero: { enabled: false } },
@@ -1423,12 +1425,12 @@ live = false;
 read("b"); // connection 1 is lost here
 connect("streamResumed", dropAt);
 const A_ANCHOR = "31% to 12%",
-  B_ANCHOR = "the effect of retrieval shrank as answers became longer",
+  B_ANCHOR = srcs.b.text, // a quotation is made of whole sentences
   B2 = "it vanished for answers above 400 words";
-let c0: any, c1: any, c2: any, c3: any, c4: any;
+let c0: any, c1: any, c2: any, c3: any, c4: any, c5: any;
 tool(
   "write_section",
-  "write section effect-of-retrieval: 5 claims",
+  "write section effect-of-retrieval: 6 claims",
   () => {
     c0 = mkClaim({ slot: "heading", kind: "authorial", ord: 0, cm: TITLE, parts: [{ t: "text", text: TITLE }] });
     c1 = mkClaim({
@@ -1446,11 +1448,10 @@ tool(
     c2 = mkClaim({
       kind: "quote",
       ord: 1,
-      cm: `{q} Study B reports that [[${srcs.b.e} "${B_ANCHOR}"]].`,
+      cm: `{q} [[${srcs.b.e} "${B_ANCHOR}"]]`,
       parts: [
-        { t: "text", text: "Study B reports that " },
         { t: "quote", text: B_ANCHOR },
-        { t: "text", text: "." },
+        { t: "cite", s: "b" },
       ],
       ev: [["b", B_ANCHOR]],
     });
@@ -1472,7 +1473,8 @@ tool(
       cm: `{i ${c1.handle},${c3.handle}} Taken together, retrieval helps most when answers are short.`,
       parts: [{ t: "text", text: "Taken together, retrieval helps most when answers are short." }],
     });
-    for (const c of [c0, c1, c2, c3, c4]) {
+    c5 = mkClaim({ kind: "authorial", ord: 4, cm: `{a} ${OWN}`, parts: [{ t: "text", text: OWN }] });
+    for (const c of [c0, c1, c2, c3, c4, c5]) {
       if (c === c3) fallBehind();
       assertClaim(c);
     }
@@ -1485,25 +1487,14 @@ checker(c1);
 checker(c3);
 activity();
 submit();
-call("generator", "end", "The section is ready for your review. It has 5 claims from 2 sources.");
+for (const c of [c0, c5]) enqueue("authorial", 1, c);
+call("generator", "end", "The section is ready for your review. It has 6 claims from 2 sources.");
 idle();
 {
   const done = audit("submit", [c1, c3], c3);
   enqueue("auditor_rejected", 2, c3);
   done();
 }
-http("render", "GET", `/v1/documents/${DOC}/render?view=terminal`, undefined, 200, render(), { headers: { ETag: `W/"${head()}"` } });
-http("queue", "GET", `/v1/queue?document=${DOC}`, undefined, 200, queuePage(), { think: 2000 });
-http("claimRejected", "GET", `/v1/claims/${c3.claim}`, undefined, 200, claimFull(c3));
-http(
-  "fragment",
-  "GET",
-  `/v1/fragments/${srcs.b.fragment}?context=1`,
-  undefined,
-  200,
-  fragmentView("b"),
-  { headers: { "Cache-Control": "private, max-age=31536000, immutable" } },
-);
 const settle = (c: any) => queue.filter((q) => q.claim === c.claim).forEach((q) => (q.done = true));
 const decide = (name: string, d: any, c: any, after?: (e: any) => void, think = 12000) =>
   command(
@@ -1536,6 +1527,22 @@ const decide = (name: string, d: any, c: any, after?: (e: any) => void, think = 
     { think },
   );
 const item = (c: any, kind?: string) => queue.find((q) => q.claim === c.claim && !q.done && (!kind || q.kind === kind))?.item;
+http("render", "GET", `/v1/documents/${DOC}/render?view=terminal`, undefined, 200, render(), { headers: { ETag: `W/"${head()}"` } });
+http("queue", "GET", `/v1/queue?document=${DOC}`, undefined, 200, queuePage(), { think: 2000 });
+http("queueAuthorial", "GET", `/v1/queue?document=${DOC}&kind=authorial`, undefined, 200, queuePage("authorial"));
+// Both were marked on one screen and carried out with one Enter: one request each, right after each other.
+decide("signTitle", { decision: "sign", claim: c0.claim, version: 1, basis: basis(c0), item: item(c0) }, c0);
+decide("signSentence", { decision: "sign", claim: c5.claim, version: 1, basis: basis(c5), item: item(c5) }, c5, undefined, 20);
+http("claimRejected", "GET", `/v1/claims/${c3.claim}`, undefined, 200, claimFull(c3));
+http(
+  "fragment",
+  "GET",
+  `/v1/fragments/${srcs.b.fragment}?context=1`,
+  undefined,
+  200,
+  fragmentView("b"),
+  { headers: { "Cache-Control": "private, max-age=31536000, immutable" } },
+);
 decide(
   "requestRevision",
   { decision: "request_revision", claim: c3.claim, version: 1, item: item(c3), comment: "The passage is about long answers, not long questions." },
@@ -1655,7 +1662,7 @@ const statement = () => ({
   retracted: [],
   webSources: [],
   glossaryTerms: [],
-  authorial: [claimSummary(c0)],
+  authorial: claims.filter((c) => c.kind === "authorial").map(claimSummary),
   signed: claims.filter((c) => c.decision?.decision === "sign").map(claimSummary),
 });
 const pooled = { total: 6, caught: 6, rate: "1.0000", low: "0.5407", high: "1.0000" };
@@ -1676,7 +1683,7 @@ const relFull = (r: any) => {
       probes: pooled,
       residual: { reviewed: rev, errors: 0, bound: bound(rev) },
       generatorFamilies: ["example/alpha"],
-      auditorFamilies: ["example/beta"],
+      auditorFamilies: ["google/gemini"],
       relation: "different",
     },
     files: r.obligations ? files() : [],
@@ -2201,6 +2208,12 @@ http(
       },
     }),
   );
+  // A gate that found the two sentences without a source unsigned.
+  const blocked = exchanges.find((x) => x.name === "releaseBlocked");
+  http("releaseUnsigned", "GET", blocked.request.path, undefined, 200, {
+    ...blocked.response.body,
+    obligations: [c0, c5].map((c) => ({ code: "unsigned_authorial", claim: { claim: c.claim, version: 1 }, resolve: "decide" })),
+  });
   // A statement in which every list has something. No release of the story looks like this.
   const by = { username: "researcher" };
   const view = Object.fromEntries(Object.keys(claimSummary(c1)).concat("reason").filter((key) => rejected[key] !== undefined).map((key) => [key, rejected[key]]));
@@ -2226,8 +2239,8 @@ http(
       retracted: [{ ...claimSummary(c1), state: "retracted", label: "rejected", by: "H", decision: { event: ulid(), decision: "retract", by, at: now() } }],
       webSources: [{ source: "url:https://example.org/standard.html", title: "Example standard", url: "https://example.org/standard.html", host: "example.org", fetchedAt: now() }],
       glossaryTerms: [{ term: "GPT-4", claims: [cref(c1)] }],
-      authorial: [claimSummary(c0)],
-      signed: [claimSummary(c3)],
+      authorial: [c0, c5].map(claimSummary),
+      signed: [c0, c3, c5].map(claimSummary),
       signedPlan: { plan: plan.plan, decision: settled() },
     },
   });

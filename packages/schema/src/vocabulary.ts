@@ -62,7 +62,7 @@ export type SupportIssue = Static<typeof SupportIssue>;
 export const Flag = OneOf(
   "digits", "secondary_citation", "intro_or_related", "abstract_only", "metadata_only", "web_source", "hidden_text", "glyph_fallback",
   "numerals_unchecked", "concern", "correction", "newer_version", "published_version", "post_audit_revision",
-  "title_variant", "title_missing", "year_differs", "authors_incomplete", "author_names_differ", "venue_differs", "other_version_retracted",
+  "title_variant", "title_missing", "year_differs", "authors_incomplete", "author_names_differ", "venue_differs", "other_version_retracted", "replaced",
 );
 export type Flag = Static<typeof Flag>;
 
@@ -71,7 +71,7 @@ export type Label = Static<typeof Label>;
 
 /** What still stands between a document and its release (spec 10.5). */
 export const ObligationCode = OneOf(
-  "pending_check", "unverified_claim", "unsigned_inference", "unsigned_digits", "unsigned_plan", "audit_missing", "sample_unreviewed", "weak_auditor", "same_family_auditor",
+  "pending_check", "unverified_claim", "unsigned_inference", "unsigned_digits", "unsigned_authorial", "unsigned_plan", "audit_missing", "sample_unreviewed", "weak_auditor", "same_family_auditor",
   "flag_unresolved", "retraction_unchecked", "sandbox_missing", "build_not_deterministic", "check_inconclusive",
 );
 export type ObligationCode = Static<typeof ObligationCode>;

@@ -1106,6 +1106,10 @@
                   {
                     "const": "other_version_retracted",
                     "type": "string"
+                  },
+                  {
+                    "const": "replaced",
+                    "type": "string"
                   }
                 ]
               }
@@ -2118,6 +2122,10 @@
                   },
                   {
                     "const": "other_version_retracted",
+                    "type": "string"
+                  },
+                  {
+                    "const": "replaced",
                     "type": "string"
                   }
                 ]

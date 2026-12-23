@@ -381,6 +381,14 @@
                   {
                     "const": "missing_file",
                     "type": "string"
+                  },
+                  {
+                    "const": "encoding",
+                    "type": "string"
+                  },
+                  {
+                    "const": "no_entries",
+                    "type": "string"
                   }
                 ]
               }

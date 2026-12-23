@@ -261,7 +261,12 @@ export const EVENTS = {
   "probe.recorded": Strict({
     probe: Ulid,
     audit: Ulid,
-    kind: OneOf("fragment_swap", "number_swap", "antonym"),
+    /**
+     * How the claim was altered. `other_passage`: shown with another passage of the same source, which lacks a number or
+     * name of the claim. `opposite` measures nothing and is in no count: a verifier that passed the claim was asked about
+     * its opposite, and one that passes both has understood neither, so the claim is `cannot_determine`.
+     */
+    kind: OneOf("fragment_swap", "other_passage", "number_swap", "antonym", "comparison_swap", "overstatement", "opposite"),
     of: ClaimRef,
     /** The altered statement and the fragments it was shown with. The expected verdict is always `fail`. */
     statement: Text,
@@ -284,6 +289,10 @@ export const EVENTS = {
     audit: Ulid,
     outcome: OneOf("completed", "aborted"),
     verdicts: Strict({ pass: Count, fail: Count, inconclusive: Count }),
+    /**
+     * `total`: all planned probes, or those with an answer if the audit was aborted. `caught`: those that got a `fail`.
+     * `low` and `high` are the 95% interval of Clopper and Pearson, four decimals, rounded outwards; 0 and 1 without probes.
+     */
     probes: Strict({ total: Count, caught: Count, low: Probability, high: Probability }),
     /** Verifier gap: of the claims the checker passed, how many the auditor failed. */
     gap: Strict({ checkerPassed: Count, auditorFailed: Count }),
@@ -331,7 +340,7 @@ export const EVENTS = {
     document: Slug,
     /** 1 is the most urgent; the order of spec 9.5. */
     priority: Type.Integer({ minimum: 1, maximum: 8 }),
-    kind: OneOf("inference", "authorial_digits", "auditor_rejected", "inconclusive", "verifier_disagreement", "parked", "retried", "post_audit_revision", "flag", "source_check", "sample"),
+    kind: OneOf("inference", "authorial_digits", "authorial", "auditor_rejected", "inconclusive", "verifier_disagreement", "parked", "retried", "post_audit_revision", "flag", "source_check", "sample"),
     claim: Type.Optional(ClaimRef),
     source: Type.Optional(SourceId),
     check: Type.Optional(Ulid),
@@ -362,7 +371,7 @@ export const EVENTS = {
     count: Count,
     citeKeys: Type.Optional(Type.Array(Type.String())),
     /** What the parser could not read. Without this a dropped entry would look like one that was never there. */
-    problems: Type.Optional(Type.Array(Strict({ line: Version, code: OneOf("malformed", "unclosed", "undefined_macro", "too_long", "invalid_json", "invalid_item", "missing_file") }))),
+    problems: Type.Optional(Type.Array(Strict({ line: Version, code: OneOf("malformed", "unclosed", "undefined_macro", "too_long", "invalid_json", "invalid_item", "missing_file", "encoding", "no_entries") }))),
   }),
 } satisfies Record<string, TSchema>;
 

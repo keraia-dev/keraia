@@ -269,6 +269,10 @@
                     "type": "string"
                   },
                   {
+                    "const": "unsigned_authorial",
+                    "type": "string"
+                  },
+                  {
                     "const": "unsigned_plan",
                     "type": "string"
                   },
@@ -422,6 +426,10 @@
                   },
                   {
                     "const": "other_version_retracted",
+                    "type": "string"
+                  },
+                  {
+                    "const": "replaced",
                     "type": "string"
                   }
                 ]

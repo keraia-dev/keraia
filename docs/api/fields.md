@@ -341,7 +341,7 @@ AgentMessage
 
 AllowedAction
   decision: "sign" | "reject" | "accept_unverified" | "request_revision" | "retract" | "override"
-  meaning?: "confirms_support" | "accepts_conclusion" | "overrules_auditor" | "vouches_for_number"
+  meaning?: "confirms_support" | "accepts_conclusion" | "overrules_auditor" | "vouches_for_number" | "vouches_for_sentence"
   reasonRequired: boolean
   against?: Ulid
   check?: SourceCheckCode
@@ -679,7 +679,7 @@ ExtractionFailure = "timeout" | "crashed" | "invalid_output" | "worker_unavailab
 
 FileRef = {path: ProjectPath, sha256: Sha256}
 
-Flag = "digits" | "secondary_citation" | "intro_or_related" | "abstract_only" | "metadata_only" | "web_source" | "hidden_text" | "glyph_fallback" | "numerals_unchecked" | "concern" | "correction" | "newer_version" | "published_version" | "post_audit_revision" | "title_variant" | "title_missing" | "year_differs" | "authors_incomplete" | "author_names_differ" | "venue_differs" | "other_version_retracted"
+Flag = "digits" | "secondary_citation" | "intro_or_related" | "abstract_only" | "metadata_only" | "web_source" | "hidden_text" | "glyph_fallback" | "numerals_unchecked" | "concern" | "correction" | "newer_version" | "published_version" | "post_audit_revision" | "title_variant" | "title_missing" | "year_differs" | "authors_incomplete" | "author_names_differ" | "venue_differs" | "other_version_retracted" | "replaced"
 
 Fragment
   fragment: Ulid
@@ -981,7 +981,7 @@ Obligation =
     resolve: "decide" | "acknowledge" | "rerun" | "configure"
     basis?: Sha256
 
-ObligationCode = "pending_check" | "unverified_claim" | "unsigned_inference" | "unsigned_digits" | "unsigned_plan" | "audit_missing" | "sample_unreviewed" | "weak_auditor" | "same_family_auditor" | "flag_unresolved" | "retraction_unchecked" | "sandbox_missing" | "build_not_deterministic" | "check_inconclusive"
+ObligationCode = "pending_check" | "unverified_claim" | "unsigned_inference" | "unsigned_digits" | "unsigned_authorial" | "unsigned_plan" | "audit_missing" | "sample_unreviewed" | "weak_auditor" | "same_family_auditor" | "flag_unresolved" | "retraction_unchecked" | "sandbox_missing" | "build_not_deterministic" | "check_inconclusive"
 
 ObligationFacts
   code: ObligationCode
@@ -1091,7 +1091,7 @@ QueueItem
   allowedActions: AllowedAction[]
   createdAt: Timestamp
 
-QueueKind = "inference" | "authorial_digits" | "auditor_rejected" | "inconclusive" | "verifier_disagreement" | "parked" | "retried" | "post_audit_revision" | "flag" | "source_check" | "sample"
+QueueKind = "inference" | "authorial_digits" | "authorial" | "auditor_rejected" | "inconclusive" | "verifier_disagreement" | "parked" | "retried" | "post_audit_revision" | "flag" | "source_check" | "sample"
 
 QueuePage
   items: QueueItem[]

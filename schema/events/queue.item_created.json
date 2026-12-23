@@ -235,6 +235,10 @@
               "type": "string"
             },
             {
+              "const": "authorial",
+              "type": "string"
+            },
+            {
               "const": "auditor_rejected",
               "type": "string"
             },

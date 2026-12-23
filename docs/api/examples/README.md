@@ -1,6 +1,6 @@
 # Recorded session
 
-**Synthetic.** Nothing here was recorded from a real server, model, registry or paper. A script simulated one session: works, authors, passages, model names, hashes and times are invented. The DOIs use the prefix `10.5555`, which is reserved for examples and resolves to nothing. Do not quote any sentence from these files as a finding.
+**Synthetic.** Nothing here was recorded from a real server, model, registry or paper. A script simulated one session: works, authors, passages, model names, hashes and times are invented. The DOIs use the prefix `10.5555`, which is reserved for examples and resolves to nothing. Do not quote any sentence from these files as a finding. The auditor has the name of the real default model, `gemini-helium`. It was never asked: its verdicts, probe counts, times and tokens are invented like everything else and say nothing about that model.
 
 What is real is the form. Every ledger event was written by the ledger of the kernel, which checks each one against `packages/schema` and chains the hashes. Every body and every frame is valid against [openapi.yaml](../openapi.yaml), with undocumented fields treated as errors.
 
@@ -9,18 +9,18 @@ It is simpler than a real session in two ways. A real claim has about a dozen ru
 <!-- generated: fixture files -->
 | File | One line is | Lines |
 |---|---|---|
-| `session.http.jsonl` | One request with its response, in order | 32 |
-| `session.sse.jsonl` | One frame that the server published, in order | 231 |
-| `session.state.jsonl` | A change of the answer to one query | 461 |
-| `more.http.jsonl` | One request with its response, for operations and errors the session does not touch | 54 |
+| `session.http.jsonl` | One request with its response, in order | 35 |
+| `session.sse.jsonl` | One frame that the server published, in order | 238 |
+| `session.state.jsonl` | A change of the answer to one query | 489 |
+| `more.http.jsonl` | One request with its response, for operations and errors the session does not touch | 55 |
 | `events.sse.jsonl` | One `ledger` frame for each event type, then one of each other kind | 66 |
 <!-- end of generated -->
 
 ## The story
 
-A person asks how retrieval affects unsupported statements. The agent proposes a plan; the person narrows the years and confirms. The agent searches (one of two registries does not answer), reads two works, and writes a section of five claims. While it reads the second work, the stream breaks, and the client resumes. During the audit the client falls behind for a moment (`behind`, then another `caught_up`).
+A person asks how retrieval affects unsupported statements. The agent proposes a plan; the person narrows the years and confirms. The agent searches (one of two registries does not answer), reads two works, and writes a section of six claims. Two of them have no source: the title and the last sentence. While it reads the second work, the stream breaks, and the client resumes. During the audit the client falls behind for a moment (`behind`, then another `caught_up`).
 
-The auditor rejects one paraphrase, and the inference built on it falls with it. The person sends the paraphrase back. The agent corrects it and writes the inference anew, and a second audit accepts the paraphrase. Meanwhile the person tries to sign the new inference with what was on the screen before that audit: a conflict, nothing recorded. After another look they sign it, and then the corrected paraphrase, which nobody else has to approve but which was changed after an audit.
+The auditor rejects one paraphrase, and the inference built on it falls with it. The person signs the title and the sentence without a source: marked on one screen, one request each. Then they send the paraphrase back. The agent corrects it and writes the inference anew, and a second audit accepts the paraphrase. Meanwhile the person tries to sign the new inference with what was on the screen before that audit: a conflict, nothing recorded. After another look they sign it, and then the corrected paraphrase, which nobody else has to approve but which was changed after an audit.
 
 The release gate asks for a review of its random sample. The person reviews it, the gate passes, the person signs, and files and bundle are written. At every moment the queue has the next step of the story as its first item.
 
@@ -42,23 +42,26 @@ The release gate asks for a review of its random sample. The person reviews it, 
 | 13 | `GET /v1/events` | 200 |
 | 14 | `GET /v1/documents/retrieval-grounding/render` | 200 |
 | 15 | `GET /v1/queue` | 200 |
-| 16 | `GET /v1/claims/…` | 200 |
-| 17 | `GET /v1/fragments/…` | 200 |
+| 16 | `GET /v1/queue` | 200 |
+| 17 | `POST /v1/human/decisions` | 200 |
 | 18 | `POST /v1/human/decisions` | 200 |
 | 19 | `GET /v1/claims/…` | 200 |
-| 20 | `POST /v1/human/decisions` | 409 `decision_conflict` |
-| 21 | `GET /v1/claims/…` | 200 |
-| 22 | `POST /v1/human/decisions` | 200 |
-| 23 | `POST /v1/human/decisions` | 200 |
-| 24 | `POST /v1/releases` | 202 |
-| 25 | `GET /v1/releases/…` | 200 |
-| 26 | `GET /v1/queue` | 200 |
-| 27 | `POST /v1/human/decisions` | 200 |
-| 28 | `POST /v1/releases` | 202 |
-| 29 | `GET /v1/releases/…` | 200 |
-| 30 | `POST /v1/releases/…/sign` | 200 |
-| 31 | `GET /v1/jobs/…` | 200 |
-| 32 | `GET /v1/documents/retrieval-grounding` | 200 |
+| 20 | `GET /v1/fragments/…` | 200 |
+| 21 | `POST /v1/human/decisions` | 200 |
+| 22 | `GET /v1/claims/…` | 200 |
+| 23 | `POST /v1/human/decisions` | 409 `decision_conflict` |
+| 24 | `GET /v1/claims/…` | 200 |
+| 25 | `POST /v1/human/decisions` | 200 |
+| 26 | `POST /v1/human/decisions` | 200 |
+| 27 | `POST /v1/releases` | 202 |
+| 28 | `GET /v1/releases/…` | 200 |
+| 29 | `GET /v1/queue` | 200 |
+| 30 | `POST /v1/human/decisions` | 200 |
+| 31 | `POST /v1/releases` | 202 |
+| 32 | `GET /v1/releases/…` | 200 |
+| 33 | `POST /v1/releases/…/sign` | 200 |
+| 34 | `GET /v1/jobs/…` | 200 |
+| 35 | `GET /v1/documents/retrieval-grounding` | 200 |
 <!-- end of generated -->
 
 ## The mock
