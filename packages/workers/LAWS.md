@@ -23,6 +23,7 @@ The list of attacks runs outside the sandbox first and has to succeed there. Onl
 | S13. Several searches for the sandbox at once do not end each other's test. | `test/sandbox.test.ts`: "two searches for the sandbox at once do not end each other's test" |
 | S14. Without a Python that has the workers there is a refusal that says why. | `test/python.test.ts`: "without a Python that has the workers there is a clear refusal" |
 | S15. If that Python is gone later, there is no sandbox and no text, and nothing runs unprotected instead. | `test/python.test.ts`: "a Python that is gone later means no sandbox and no text, and never an unprotected run" |
+| S16. A Python that is reached through links works in the sandbox. The links may be followed, and what lies beside them stays closed. | `test/python.test.ts`: "a Python of uv is reached through a link beside its folder, and the sandbox starts with it" |
 
 ## Shell commands
 

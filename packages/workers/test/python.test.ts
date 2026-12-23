@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { test } from "node:test";
-import { PythonError, WorkerExtractor, detectSandbox, findPython } from "../src/index.ts";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { after, test } from "node:test";
+import { newUlid, systemRuntime } from "@keraia/kernel/core";
+import { PythonError, WorkerExtractor, detectSandbox, findPython, shellConfinement } from "../src/index.ts";
 import { tempDir, tempProject, testPython } from "./support/env.ts";
 
 const script = (text: string) => {
@@ -22,6 +24,30 @@ test("without a Python that has the workers there is a clear refusal", async () 
     ["an answer without facts", script("echo '{}'"), /does not run keraia-workers/],
   ];
   for (const [name, executable, says] of cases) await assert.rejects(findPython(executable), (error) => error instanceof PythonError && says.test(error.message), name);
+});
+
+test("a Python of uv is reached through a link beside its folder, and the sandbox starts with it", { timeout: 120_000 }, async () => {
+  const { executable, roots } = await testPython();
+  const real = realpathSync(executable);
+  // As uv lays it out: .venv/bin/python -> <store>/cpython-3.13-<system>/bin/python3.13, and the folder of that is a link to the one of 3.13.x.
+  const [store, venv] = [join(tempDir(), "store"), join(tempDir(), "venv")];
+  mkdirSync(store);
+  symlinkSync(dirname(dirname(real)), join(store, "cpython-3"));
+  execFileSync(join(store, "cpython-3/bin", basename(real)), ["-I", "-m", "venv", "--without-pip", "--symlinks", venv]);
+  const [version] = readdirSync(join(venv, "lib"));
+  writeFileSync(join(venv, "lib", version!, "site-packages/workers.pth"), roots.filter((root) => root !== executable).flatMap((root) => [root, join(root, "lib", version!, "site-packages")]).join("\n"));
+  // venv itself would write where the link leads to.
+  rmSync(join(venv, "bin/python"));
+  symlinkSync(join(store, "cpython-3/bin", basename(real)), join(venv, "bin/python"));
+  const python = await findPython(join(venv, "bin/python"));
+  const status = await detectSandbox(python);
+  assert.ok(status.active, JSON.stringify(status));
+  after(() => status.sandbox.close());
+  writeFileSync(join(store, "beside"), "x");
+  const program = { command: ["/bin/sh", "-c", `cat '${join(store, "beside")}' || ls '${store}'`], env: {}, tag: newUlid(systemRuntime), memoryBytes: 2 ** 28, stdin: "ignore" as const, confinement: shellConfinement(tempProject(), [], python) };
+  const { child } = await status.sandbox.start(program);
+  await new Promise((resolve) => child.once("close", resolve));
+  assert.notEqual(child.exitCode, 0, "what lies beside the link is open");
 });
 
 test("a Python that is gone later means no sandbox and no text, and never an unprotected run", { timeout: 60_000 }, async () => {

@@ -274,7 +274,7 @@ describe("rules", () => {
   });
 
   test("what is protected stays closed under a folder that is open", { skip: macOS ? false : "only seatbelt has rules for what is not named" }, () => {
-    const text = profileText({ read: 1, write: 1, protect: 1, programs: "any" });
+    const text = profileText({ read: 1, write: 1, protect: 1, links: 1, programs: "any" });
     const order = ['(allow file-read* (subpath "/bin")', "(deny file* (subpath (param \"PROTECT0\")))", "(allow file-read* (subpath (param \"READ0\"))", "(allow file-write* (require-all"].map((rule) => text.indexOf(rule));
     assert.deepEqual(order, [...order].sort((a, b) => a - b));
     assert.ok(order.every((at) => at > 0) && text.includes("(deny default)") && text.includes("(deny process-info*)") && !/network|allow default/.test(text));
