@@ -34,12 +34,13 @@ export function checkBuild(state: DocumentState, { seq, session, data }: Built, 
     if (!isSame) differs("the document is not that of the ledger");
 
     const { files, report } = render(model, data.targets);
-    const [made, listed] = [new Map(files.map(({ path, text }) => [path, text])), new Map(data.files.map(({ path, content }) => [path, content.sha256]))];
-    for (const [path, text] of made) {
-      const hash = listed.get(path);
-      if (hash === undefined) builds(`${path} is missing`);
-      else if (hash !== sha256(text)) builds(`${path} is not what the ledger gives`);
-      else texts.repeated.add(hash);
+    const [made, listed] = [new Map(files.map((file) => [file.path, file])), new Map(data.files.map(({ path, content }) => [path, content]))];
+    for (const [path, { text, sources }] of made) {
+      const content = listed.get(path);
+      if (content === undefined) builds(`${path} is missing`);
+      else if (content.sha256 !== sha256(text)) builds(`${path} is not what the ledger gives`);
+      else if (jcs(content) !== jcs({ sha256: content.sha256, ...(sources.length > 0 ? { class: "source_text", sources } : { class: "public" }) })) builds(`${path} has another class or other sources`);
+      else texts.repeated.add(content.sha256);
     }
     if (listed.size !== data.files.length || data.files.some(({ path }, i) => i > 0 && path < data.files[i - 1]!.path)) builds("the files of the build are not in order, or one stands there twice");
     for (const path of listed.keys()) {

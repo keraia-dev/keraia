@@ -103,6 +103,11 @@ class Build:
         return list(dict.fromkeys(self.source(self.fragment(name)) for name in self.numbers))
 
     @cached_property
+    def filed(self) -> list:
+        """What the quoted texts are filed under. A merge gives the work another ID and leaves its texts where they are."""
+        return sorted({self.fragment(name).facts["source"] for name in self.numbers}, key=lambda name: name.encode("utf-16-be"))
+
+    @cached_property
     def keys(self) -> dict:
         return {event["data"]["source"]: event["data"]["key"] for event in self.history.anywhere("bibkey.assigned")}
 

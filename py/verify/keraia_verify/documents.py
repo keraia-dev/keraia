@@ -76,9 +76,9 @@ class DocumentStep:
         self._report(build, about, sizes, unknown, seq)
 
     def _reference(self, build: Build, path: str, sha256: str) -> dict:
-        if path != "review.tex" or not build.cited:
+        if path != "review.tex" or not build.filed:
             return {"class": "public", "sha256": sha256}
-        return {"class": "source_text", "sha256": sha256, "sources": sorted(build.cited, key=lambda name: name.encode("utf-16-be"))}
+        return {"class": "source_text", "sha256": sha256, "sources": build.filed}
 
     def _report(self, build: Build, about: dict, sizes: list, unknown: bool, seq: int) -> None:
         report = build.report(sizes)

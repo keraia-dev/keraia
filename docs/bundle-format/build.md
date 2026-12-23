@@ -11,7 +11,7 @@ The history is that of the session `document.built.branch`, up to the event befo
 
 | Path | Target | Class of the blob |
 |---|---|---|
-| `review.tex` | review | `source_text` with the sources whose text it has; `public` if there are none |
+| `review.tex` | review | `source_text` with the sources whose text it has, each by the ID under which its snapshot is stored, also after a merge, and in the order of code units; `public` if there are none |
 | `review-redacted.tex` | review | `public` |
 | `sections/‹slug›.tex`, one for each section of the IR | clean | `public` |
 | `refs.bib` | clean | `public` |

@@ -11,7 +11,7 @@ import type { Job, Ok, Release } from "../../src/contract/index.ts";
 import { answerTo } from "../review/support.ts";
 import { accepted, pathOf } from "../bundle/support.ts";
 import { type Request, calls, said, test, text } from "../sessions/support.ts";
-import { openCopies, pdf, registries } from "../sources/support.ts";
+import { type Site, json, openCopies, pdf, registries } from "../sources/support.ts";
 import { newProject } from "../support/project.ts";
 import { COPY, DOI, TEXT, type World, world, writer } from "./world.ts";
 
@@ -69,8 +69,24 @@ test("BUNDLE-02 a document that was written, checked and signed here ends as a b
 const WORK: FakeWork = { title: "Dense retrieval for open questions", authors: ["Ada Doe"], year: 2020, venue: "Journal of Tests", doi: DOI, openalex: { published: true } };
 const CLOSED: FakeWork = { title: "Dense retrieval behind a paywall", authors: ["Cy Poe"], year: 2021, venue: "Journal of Fees", doi: "10.1000/closed", openalex: { published: true } };
 const AGAIN = "Look at the paper once more.";
-const siteOf = (registry: FakeRegistries, copies: readonly string[]) => registries(registry, (url) =>
-  (url.includes("select=") && url.includes("openalex") ? openCopies(decodeURIComponent(url).includes(CLOSED.doi!) ? CLOSED.doi! : DOI, ...(decodeURIComponent(url).includes(CLOSED.doi!) ? [] : copies)) : url === COPY ? pdf(TEXT) : undefined));
+const LICENSE = "http://creativecommons.org/licenses/by/4.0/";
+/** The first work has this text, if any. One that may be passed on is in the bundle, so a verifier builds the review from it again. */
+const siteOf = (registry: FakeRegistries, has: "no text" | "a text" | "an open text"): Site => {
+  const site = registries(registry, (url) => {
+    const [isFirst, isClosed] = [DOI, CLOSED.doi!].map((doi) => decodeURIComponent(url).includes(doi));
+    if (url.includes("select=DOI,license")) return json({ message: { items: [{ DOI, license: has === "an open text" && isFirst ? [{ "content-version": "vor", URL: LICENSE }] : [] }] } });
+    if (url.includes("select=") && url.includes("openalex")) {
+      const { body } = openCopies(isClosed ? CLOSED.doi! : DOI, ...(has !== "no text" && isFirst ? [COPY] : []));
+      return { body: has === "an open text" ? (body as string).replace('"license":null', '"license":"cc-by"') : body! };
+    }
+    if (url.includes("arxiv.org/html")) return { status: 404, type: "text/html", body: "none" };
+    return url === COPY || url.includes("arxiv.org/pdf") ? pdf(TEXT) : undefined;
+  });
+  return async (url) => {
+    const reply = await site(url);
+    return reply && url.includes("oaipmh") && has === "an open text" ? { ...reply, type: "text/xml", body: new TextDecoder().decode(reply.body as Uint8Array).replace("</authors>", `</authors><license>${LICENSE}</license>`) } : reply;
+  };
+};
 /** Reads the work behind the paywall as well, and the first one again if it is asked to. */
 const curious = () => {
   let hasOpened = false;
@@ -85,10 +101,15 @@ const curious = () => {
   };
 };
 
-for (const [change, corrected] of [["year", { year: 2021 }], ["title", { title: "Dense retrieval for open and closed questions" }]] as const) {
-  test(`BUNDLE-02 so does one whose source was read again after its registry had corrected the ${change}`, async () => {
-    const registry = new FakeRegistries(structuredClone(WORK), CLOSED);
-    const run = await world({ script: curious(), site: siteOf(registry, [COPY]) });
+const PREPRINT: FakeWork = { title: WORK.title, authors: WORK.authors, year: 2019, arxiv: "1901.00001" };
+for (const [change, before, corrected, has] of [
+  ["corrected the year", WORK, { year: 2021 }, "a text"],
+  ["corrected the title", WORK, { title: "Dense retrieval for open and closed questions" }, "an open text"],
+  ["heard of its publication", PREPRINT, { ...WORK, publishedDoi: DOI }, "an open text"],
+] as const) {
+  test(`BUNDLE-02 so does one whose source was read again after its registry had ${change}`, async () => {
+    const registry = new FakeRegistries(structuredClone(before), CLOSED);
+    const run = await world({ script: curious(), site: siteOf(registry, has) });
     await run.finish();
     assert.ok(run.of("snapshot.stored").some(({ data }) => data.origin === "registry:metadata"), "a work of which nobody has a text was read, too");
     run.seams.clock.advance(31 * 24 * 3_600_000);
@@ -99,6 +120,8 @@ for (const [change, corrected] of [["year", { year: 2021 }], ["title", { title: 
     for (let i = 0; i < 4_000 && !isRead(); i++) await new Promise((resolve) => { setTimeout(resolve, 5); });
     assert.ok(isRead(), "nobody has read it again, so this test would prove nothing");
     await run.quiet();
+    assert.equal(run.of("source.merged").length, before === PREPRINT ? 1 : 0);
+    assert.equal(run.of("snapshot.stored").some(({ data }) => data.access === "full_text" && data.redistributable), has === "an open text");
     await handedOver(run);
   });
 }
@@ -108,7 +131,7 @@ for (const isKnown of [true, false]) {
     const root = newProject();
     mkdirSync(join(root, "library"), { recursive: true });
     writeFileSync(join(root, "library", "10.1000_dense.pdf"), `%PDF-1.7\n${TEXT}`);
-    const run = await world({ root, script: curious(), site: siteOf(new FakeRegistries(structuredClone(WORK), CLOSED), []) });
+    const run = await world({ root, script: curious(), site: siteOf(new FakeRegistries(structuredClone(WORK), CLOSED), "no text") });
     const take = async (more = {}) => ended(run, (await run.client.call("importLibrary", { body: { from: "folder", ...more } })).ok());
     const { result } = await take();
     if (isKnown) await take({ consent: result!.import!.outbound.consent });

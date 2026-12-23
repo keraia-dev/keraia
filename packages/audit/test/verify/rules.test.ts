@@ -42,6 +42,9 @@ const RULES: readonly Rule[] = [
   ["an answer that belongs to no question", "registries/check_differs breaks", (f) => { f.one("check.recorded", ({ data }) => data.code === "D-ID" && data.verdict === "pass").data.responses![0]!.fetch.url = "https://example.org/anything"; return f.history().verify(); }],
   ["a page that is not the one that was fetched", "registries/check_differs breaks", (f) => { turn(f.last("check.recorded", ({ data }) => data.code === "D-WEB-ID"), "fail"); return f.history().verify(); }],
   ["a file that is another paper", "registries/check_differs breaks", (f) => { turn(f.one("check.recorded", (event) => aboutSnapshot(event) && "source" in event.data.target && event.data.target.source === DENSE), "fail"); return f.history().verify(); }],
+  ["a file of a build that is said to have the text of a source", "document/build_differs breaks", (f) => f.history({ patch: (event) => {
+    if (event.type === "document.built") for (const file of event.data.files) if (file.path === "review.bib") file.content = { sha256: file.content.sha256, class: "source_text", sources: [DENSE] };
+  } }).verify()],
   ["a check of a claim by a later rule", "claims/other_algorithm opens", (f) => { f.one("check.recorded", ({ data }) => data.code === "D-NUM" && data.verdict === "pass").data.algorithm = "D-NUM@9"; return f.history().verify(); }],
   ["a handle that stands for two things", "claims/content_differs breaks", (f) => {
     const [first, second] = f.all("handle.issued", ({ data }) => data.handle.startsWith("e:"));
