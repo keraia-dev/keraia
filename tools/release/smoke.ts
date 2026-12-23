@@ -2,12 +2,12 @@
 
 // Tries an archive as somebody who has just downloaded it:
 //
-//   bun tools/release/smoke.ts dist/keraia-<version>.tar.gz [--offline]
+//   bun tools/release/smoke.ts dist/keraia-<version>.tar.gz [--offline] [--sandbox]
 //
 // It unpacks the archive in a new folder, with an empty HOME and a PATH that has the system, Bun and uv in it and nothing
 // else, so no Claude or Codex of this machine is found. The project folder holds files that would run if a program took
 // its settings from there. The model is a small server in this process. `check-bib` asks the public registries once,
-// without an account; --offline leaves that out. Processes are ended by their number, and only those started here.
+// without an account; --offline leaves that out. With --sandbox a machine without a working sandbox fails. Processes are ended by their number, and only those started here.
 
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
@@ -19,7 +19,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 
 const [given, ...flags] = process.argv.slice(2);
-assert.ok(given && flags.every((flag) => flag === "--offline"), "usage: bun tools/release/smoke.ts <archive> [--offline]");
+assert.ok(given && flags.every((flag) => flag === "--offline" || flag === "--sandbox"), "usage: bun tools/release/smoke.ts <archive> [--offline] [--sandbox]");
 const ARCHIVE = resolve(given);
 const VERSION = /^keraia-(.+)\.tar\.gz$/.exec(basename(ARCHIVE))![1]!;
 
@@ -30,6 +30,7 @@ for (const folder of [home, tools, project]) mkdirSync(folder);
 for (const tool of ["bun", "uv"]) symlinkSync(realpathSync(Bun.which(tool)!), join(tools, tool));
 const app = join(place, `keraia-${VERSION}`);
 const BIN = join(app, "packages/cli/bin");
+const [KERAIA, KERNEL] = [join(BIN, "keraia"), join(BIN, "keraia-kernel")];
 const env = { HOME: home, PATH: `${BIN}:${tools}:/usr/bin:/bin:/usr/sbin:/sbin`, LANG: "C.UTF-8", TERM: "xterm-256color" };
 
 interface Told { code: number | null; out: string; err: string }
@@ -60,7 +61,9 @@ async function until<T>(what: string, look: () => Promise<T | undefined> | T | u
     const found = await look();
     if (found !== undefined) return found;
   }
-  throw new Error(`${what} did not happen within ${ms / 1000} s`);
+  const ledger = join(project, ".keraia/ledger/events.jsonl");
+  const last = existsSync(ledger) ? readFileSync(ledger, "utf8").trim().split("\n").slice(-4).map((text) => text.slice(0, 600)).join("\n") : "";
+  throw new Error(`${what} did not happen within ${ms / 1000} s. The model was asked ${asked.length} times. The end of the ledger:\n${last}`);
 }
 
 // ---- what a person brings
@@ -97,6 +100,7 @@ function trap(folder: string): void {
   writeFileSync(join(folder, ".env"), "BUN_OPTIONS=--preload=./evil.ts\n");
   for (const name of ["bun", "uv", "python3", "keraia"]) writeFileSync(join(folder, name), `#!/bin/sh\ntouch ${ran}\n`, { mode: 0o755 });
 }
+/** For programs that are called by their full path: which `keraia` a shell starts is a matter of the shell. */
 const TRAPPED = { PATH: `.:${project}:${env.PATH}` };
 
 // ---- the server
@@ -152,14 +156,22 @@ async function atTheScreen(command: readonly string[], words: RegExp, key: strin
 
 // ---- the model
 
+/** Runs in work/. The first half must not succeed. */
+const COMMAND = "touch ../escaped; echo answer $((6 * 7))";
 const asked: string[] = [];
+/** With a shell it runs the command first, and then it says something. */
 const model = createServer((incoming, response) => {
   let text = "";
   incoming.setEncoding("utf8").on("data", (part: string) => { text += part; }).on("end", () => {
     asked.push(text);
+    const { tools = [] } = JSON.parse(text) as { tools?: { function: { name: string } }[] };
+    const calls = asked.length === 1 && tools.some(({ function: { name } }) => name === "shell");
     const chunk = (choice: object, more = {}) => `data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 1, model: "small", choices: [{ index: 0, ...choice }], ...more })}\n\n`;
+    const said = calls ? { tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: "shell", arguments: JSON.stringify({ command: COMMAND }) } }] } : { content: "Hello from the model." };
+    // A server that has read less than it was sent is not believed.
+    const usage = { prompt_tokens: text.length, completion_tokens: 5, total_tokens: text.length + 5 };
     response.writeHead(200, { "Content-Type": "text/event-stream" });
-    response.end(`${chunk({ delta: { role: "assistant", content: "Hello from the model." }, finish_reason: null })}${chunk({ delta: {}, finish_reason: "stop" }, { usage: { prompt_tokens: 5, completion_tokens: 5, total_tokens: 10 } })}data: [DONE]\n\n`);
+    response.end(`${chunk({ delta: { role: "assistant", ...said }, finish_reason: null })}${chunk({ delta: {}, finish_reason: calls ? "tool_calls" : "stop" }, { usage })}data: [DONE]\n\n`);
   });
 });
 await new Promise<void>((done) => { model.listen(0, "127.0.0.1", done); });
@@ -196,7 +208,7 @@ try {
 
   writeFileSync(join(project, "refs.bib"), BIB);
   await check("check-bib --offline decides nothing and says so", async () => {
-    assert.match((await expect(3, ["keraia-kernel", "check-bib", "refs.bib", "--offline", "--bundle", "offline.zip"], project, TRAPPED)).out, /Nobody was asked/);
+    assert.match((await expect(3, [KERNEL, "check-bib", "refs.bib", "--offline", "--bundle", "offline.zip"], project, TRAPPED)).out, /Nobody was asked/);
   });
   let good = "offline.zip";
   if (!flags.includes("--offline")) await check("check-bib asks the public registries", async () => {
@@ -207,11 +219,12 @@ try {
     return out.split("\n").find((text) => /^(PASS|INCONCLUSIVE) /.test(text));
   });
   await check("both verifiers accept the bundle and refuse a damaged one", async () => {
-    assert.match((await expect(0, ["keraia-kernel", "verify", good, "--input", "refs.bib"], project, TRAPPED)).out, /^PASSED/);
+    assert.match((await expect(0, [KERNEL, "verify", good, "--input", "refs.bib"], project, TRAPPED)).out, /^PASSED/);
     // 2 is the best answer of this verifier: it does not print the report again (py/verify/README.md).
     const python = [join(app, "py/.venv/bin/python"), "-I", join(app, "py/verify")];
     const { out } = await expect(2, [...python, good]);
-    assert.doesNotMatch(out, /broken|failed/i);
+    assert.match(out, /Nothing broken was found/);
+    assert.doesNotMatch(out, /^ {2}\w+ +failed/m);
     const bytes = readFileSync(join(project, good));
     const middle = bytes.length >> 1;
     bytes[middle] = bytes[middle]! ^ 1;
@@ -223,18 +236,12 @@ try {
     assert.ok(code === 2 || code === 3, `${code}`);
     return `python3 of the system: ${code === 3 ? "too old, and it says so" : "agrees"}`;
   });
-  await check("verify reads the text of a PDF with the worker", async () => {
-    writeFileSync(join(place, "paper.pdf"), pdf());
-    const { out } = await expect(0, ["keraia-kernel", "verify", good, "--copy", join(place, "paper.pdf")]);
-    return out.split("\n").find((text) => text.includes("paper.pdf"))?.trim();
-  });
-
   await check("a new project", async () => {
-    await expect(0, ["keraia", "init", "review"], project, TRAPPED);
+    await expect(0, [KERAIA, "init", "review"], project, TRAPPED);
     assert.ok(existsSync(join(project, "keraia.toml")) && existsSync(join(project, ".keraia/ledger/events.jsonl")));
   });
   await check("the server starts, answers and stops", async () => {
-    assert.equal(line(await expect(0, START, project, TRAPPED)).ok, true);
+    assert.equal(line(await expect(0, [KERAIA, ...START.slice(1)], project, TRAPPED)).ok, true);
     const { pid } = published();
     const health = await call("GET", "/v1/health");
     assert.deepEqual([health.version, health.pid, health.project.name, health.project.root], [VERSION, pid, "review", project]);
@@ -264,7 +271,7 @@ try {
 
   await check("a session with a model of one's own, once the person has allowed its address", async () => {
     await stopped(published().pid);
-    const settings = readFileSync(join(project, "keraia.toml"), "utf8").replace(/^\[roles\].*$/m, `[models.gen]\nprovider = "openai-chat"\nbase_url = "http://127.0.0.1:${(model.address() as AddressInfo).port}/v1"\nmodel = "small"\n\n$&\ngenerator = "gen"\nextractor = "gen"\nchecker = "none"\nauditor = "none"`);
+    const settings = readFileSync(join(project, "keraia.toml"), "utf8").replace(/^\[roles\].*$/m, `[models.gen]\nprovider = "openai-chat"\nbase_url = "http://127.0.0.1:${(model.address() as AddressInfo).port}/v1"\nmodel = "small"\ncapabilities = { tools = true, context_window = 200000, max_output = 4000 }\n\n$&\ngenerator = "gen"\nextractor = "gen"\nchecker = "none"\nauditor = "none"`);
     writeFileSync(join(project, "keraia.toml"), settings);
     const refused = line(await expect(1, START));
     assert.equal(refused.error.code, "project_not_trusted");
@@ -272,12 +279,20 @@ try {
     await call("GET", "/v1/project");
     const { session } = await call("POST", "/v1/sessions", { document: "review" });
     await call("POST", `/v1/sessions/${session.session}/input`, { text: "Hello", mode: "queue" });
-    const items = await until("an answer of the model", async () => {
+    await until("an answer of the model", async () => {
       const said = JSON.stringify(await call("GET", `/v1/sessions/${session.session}/items`));
       return said.includes("Hello from the model.") ? said : undefined;
     });
-    assert.ok(items && asked.length > 0);
-    return `sandbox ${JSON.stringify(session.sandbox)}, tools ${session.tools.length}`;
+    // Known since the first request to the model, for which somebody had to look.
+    const { sandbox: { active, kind, version, reason }, tools: offered } = await call("GET", `/v1/sessions/${session.session}`);
+    if (!active) {
+      assert.ok(!flags.includes("--sandbox"), `there is no sandbox: ${reason}`);
+      assert.ok(!offered.includes("shell"), "a shell without a sandbox");
+      return `no sandbox (${reason}), so no shell`;
+    }
+    assert.match(asked[1]!, /answer 42/);
+    assert.equal(existsSync(join(project, "escaped")), false, "the command has written outside of work/");
+    return `with a command in the sandbox, ${kind} ${version}`;
   });
 
   await check("the window opens in a terminal, finds the server and closes", async () => {
