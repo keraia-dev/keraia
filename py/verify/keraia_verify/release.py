@@ -120,7 +120,8 @@ class Release:
                 continue
             about, state = event["data"], State(self.bundle, self.state.ir["branch"], event["seq"])
             population = [version.ref for version in state.with_label("verified", "M") if version.key not in before]
-            audit = next((other["hash"] for other in reversed(state.history.of("audit.completed")) if other["doc"] == event["doc"]), None)
+            begun = {other["data"]["audit"] for other in state.history.of("audit.started") if other["data"]["document"] == state.history.document}
+            audit = next((other["hash"] for other in reversed(state.history.of("audit.completed")) if other["data"]["audit"] in begun), None)
             seed = audit and statistics.seed_of(audit, jcs.digest(state.ir))
             size = statistics.size_of(len(population), wanted, first)
             too_early = Obligations(self, state, [_time(event), _time(self.gate)]).waits

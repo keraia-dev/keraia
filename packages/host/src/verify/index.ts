@@ -12,7 +12,7 @@ import { verifyState } from "./facts.ts";
 
 export { AUDITS_PER_GATE, type AuditPorts, type Begun, type Planned, type Trigger, Audits } from "./audits.ts";
 export { pendingChecks } from "./checks.ts";
-export { activeView, verifyState } from "./facts.ts";
+export { activeView, submissionIn, verifyState } from "./facts.ts";
 export { VERIFIER_PROMPT } from "./prompt.ts";
 export { unaudited, unchecked } from "./select.ts";
 export { type AuditSummary, type Rate, type Sensitivity, type VerifierIdentity, auditSummary, generatorFamilies, relationOf, sensitivity } from "./summary.ts";

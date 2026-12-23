@@ -232,7 +232,7 @@ function drawFrom(input: ReleaseInput, position: Position, open: readonly Obliga
   const population = ir.sections.flatMap(({ heading, paragraphs }) => [heading, ...paragraphs.flatMap(({ claims }) => claims)]).filter((ref) => isRelied(labels.get(ref.claim)!) && !known.has(jcs(ref)));
   if (population.length === 0) return null;
   // Nobody can choose the seed without another audit, which leaves a trace.
-  const audit = [...view.state.auditEnds.values()].findLast((end) => view.has(end) && view.state.audits.some(({ data }) => data.audit === end.data.audit && data.document === view.document))!;
+  const audit = [...view.state.auditEnds.values()].findLast((end) => view.has(end) && view.state.audits.some((start) => start.data.audit === end.data.audit && start.data.document === view.document && view.has(start)))!;
   const seed = hashJson([audit.hash, hashJson(ir)]);
   const [first] = earlier;
   const size = first ? Math.ceil((population.length * first.claims.length) / first.population.length) : releaseRules(view.policy).sampleSize;

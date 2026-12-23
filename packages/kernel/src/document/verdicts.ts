@@ -40,9 +40,9 @@ function identity(binding: RoleBinding): string {
   return jcs(who);
 }
 
-/** Whether an audit was one of this branch, which had all its claims, by the auditor of this session, with the prompt of this session. */
+/** Whether an audit was one of this document by the auditor of this session, with the prompt of this session. */
 export const isAuditFor = (view: DocumentView, event: LedgerEvent<"audit.started">): boolean =>
-  event.data.claims.every(({ claim, version }) => view.claims.get(claim)?.versions.some((known) => known.version === version && known.seq < event.seq)) && view.has(event) && event.data.document === view.document && identity(event.data.auditor) === identity(view.auditor) && event.data.prompt === view.auditorPrompt;
+  view.has(event) && event.data.document === view.document && identity(event.data.auditor) === identity(view.auditor) && event.data.prompt === view.auditorPrompt;
 
 function auditsOf(view: DocumentView): { from: number; to: number; completed: boolean }[] {
   if (view.auditor.method === "none") return [];

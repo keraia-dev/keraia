@@ -9,6 +9,7 @@ import { hashJson } from "@keraia/kernel/core";
 import type { FauxTurn } from "@keraia/providers";
 import { FakeRegistries, type FakeWork } from "../../../kernel/test/support/registry.ts";
 import type { Job, Ok, Release } from "../../src/contract/index.ts";
+import { answer, readQuestion } from "../audit/support.ts";
 import { answerTo } from "../review/support.ts";
 import { accepted, pathOf } from "../bundle/support.ts";
 import { PLAN, type Request, STATEMENT, calls, said, test, text } from "../sessions/support.ts";
@@ -94,19 +95,30 @@ test("BUNDLE-02 so does a second version that a person has had written from the 
 });
 
 /** The auditor and the reader of papers are one model here, and only the auditor is asked a question. */
-const reads = (request: Request): FauxTurn => { try { return judges(request); } catch { return extracts(request); } };
-/** No question to the auditor gets an answer until the test lets it. */
-function heldAuditor({ models }: World): { release(): void } {
-  const { promise, resolve } = Promise.withResolvers<void>();
+const asked = ({ messages }: Pick<Request, "messages">): string => readQuestion(messages.map((message) => ("text" in message ? message.text : "")).join("\n")).statement;
+function reads(request: Request): FauxTurn {
+  let statement: string;
+  try { statement = asked(request); } catch { return extracts(request); }
+  // Whoever accepts the opposite as well has judged nothing.
+  return /(?:improves|raises) recall by/.test(statement) ? judges(request) : answer({ anchor: "", strength: "stronger", issue: "direction", verdict: "not_supported" });
+}
+/** Before each answer of a model the test may let something else happen first. */
+function delayed({ models }: World, before: (model: string, request: Pick<Request, "messages">) => Promise<void>): void {
   const open = models.open.bind(models);
   models.open = (name) => {
     const provider = open(name);
-    return name !== "second" ? provider : { ...provider, async *stream(...asked) { await promise; yield* provider.stream(...asked); } };
+    return { ...provider, async *stream(request, ...rest) { await before(name, request); yield* provider.stream(request, ...rest); } };
   };
+}
+/** No question to the auditor gets an answer until the test lets it. */
+function heldAuditor(run: World): { release(): void } {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  delayed(run, async (name) => { if (name === "second") await promise; });
   return { release: resolve };
 }
+const audited = (extra: object = {}) => world({ extracting: reads, settings: (config) => ({ ...config, roles: { ...config.roles, auditor: "second" } }), ...extra });
 test("BUNDLE-02 so does a branch from the last words of the agent, which come while the auditor is still at work", async () => {
-  const run = await world({ extracting: reads, settings: (config) => ({ ...config, roles: { ...config.roles, auditor: "second" } }) });
+  const run = await audited();
   const auditor = heldAuditor(run);
   await run.finish();
   auditor.release();
@@ -133,7 +145,7 @@ const twice = (body: (all: string) => string) => (request: Request): FauxTurn =>
 test("BUNDLE-02 so does a branch from any point of the writing, and the one that was left while the auditor was at work", async () => {
   // Both sections rest on a source, so one audit is about both, and between them there are points that have one of its two claims.
   const again = (all: string): string => { const [, handle, n] = /^(e:[0-9a-z]{5})[^\n]*\n(?: {2}gist:[^\n]*\n)? {2}\| Finding (\d+) says/m.exec(all)!; return `Elsewhere, too, it raises recall by ${n}% [[${handle} "improves recall by ${n}% on the public questions"]].`; };
-  const run = await world({ script: twice(again), extracting: reads, settings: (config) => ({ ...config, roles: { ...config.roles, auditor: "second" } }) });
+  const run = await audited({ script: twice(again) });
   const { client } = run;
   const auditor = heldAuditor(run);
   await run.finish();
@@ -172,6 +184,54 @@ test("BUNDLE-02 so does a branch from any point of the writing, and the one that
     await select(parent);
   }
   assert.ok(between > 0, "no branch had one claim of the two, so this test would prove nothing");
+});
+
+test("BUNDLE-02 so does a later version whose support check came after the auditor, and then the version before it", async () => {
+  const again = "Hand it in again.";
+  const isAsked = (all: string) => all.lastIndexOf(again) > all.lastIndexOf("The document is submitted");
+  const run = await audited({ script: (request: Request) => (isAsked(said(request).join("\n")) ? calls(["submit", {}]) : writer(request)) });
+  const { client } = run;
+  await run.finish();
+  await run.quiet();
+  const results = (code: string) => run.of("check.recorded").filter(({ data }) => data.code === code);
+  const [earlier] = results("M-SUPPORT-AUDIT");
+
+  const [verdicts, checks] = [results("M-SUPPORT-AUDIT").length, results("M-SUPPORT-CHECK").length];
+  const until = async (holds: () => boolean) => {
+    for (let left = 10_000; !holds(); left--) {
+      assert.ok(left > 0, `it does not come to that: ${run.types().slice(-20).join(" ")}`);
+      await new Promise((resolve) => { setTimeout(resolve, 2); });
+    }
+  };
+  const { claim } = earlier!.data.target as { claim: string };
+  const { version, versions } = (await client.call("getClaim", { params: { claim } })).ok();
+  const cm = versions[0]!.cm.replace("improves recall by", "raises recall by");
+  // The checker waits for the verdict on the new wording, and one question about another statement for the checker.
+  let isHeld = false;
+  delayed(run, async (name, request) => {
+    if (name === "check") await until(() => results("M-SUPPORT-AUDIT").length > verdicts);
+    if (name !== "second" || isHeld || asked(request) === cm.replace(/ \[\[.*\]\]/, "")) return;
+    isHeld = true;
+    await until(() => results("M-SUPPORT-CHECK").length > checks);
+  });
+  (await client.call("editClaim", { params: { claim }, body: { version, cm } })).ok();
+  const parent = earlier!.session!;
+  (await client.call("startAudit", { params: { document: "review" }, body: {} })).ok();
+  await until(() => run.of("audit.completed").length === 2);
+  await run.quiet();
+  const [verdict, check, end] = [results("M-SUPPORT-AUDIT").at(-1)!.seq, results("M-SUPPORT-CHECK").at(-1)!.seq, run.of("audit.completed").at(-1)!.seq];
+  assert.ok(verdict < check && check < end, `the check came at ${check} and not between ${verdict} and ${end}, so this test would prove nothing`);
+  (await client.call("sendInput", { params: { session: parent }, body: { text: again, mode: "queue" } })).ok();
+  await until(() => run.of("document.submitted").length === 2);
+  await run.quiet();
+  await handedOver(run);
+
+  // The last audit of the document is not one of this version, and neither is the last time it was handed in.
+  const branch = (await client.call("branchSession", { params: { session: parent }, body: { from: earlier!.seq } })).ok().session.session;
+  (await client.call("selectBranch", { params: { document: "review" }, body: { branch, expected: parent } })).ok();
+  await run.quiet();
+  assert.equal((await client.call("getClaim", { params: { claim } })).ok().by, "M", "nothing would be drawn, so this test would prove nothing");
+  await handedOver(run);
 });
 
 test("BUNDLE-02 so does one whose second heading a person has rejected, and its text gets a number for a title", async () => {

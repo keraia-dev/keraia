@@ -8,7 +8,7 @@ import type { DocumentId, LedgerEvent } from "@keraia/schema";
 import { jcs } from "@keraia/kernel/core";
 import { DocumentView } from "@keraia/kernel/document";
 import { BundleError } from "./error.ts";
-import { type Thing, definitionsOf, isShared, keyOf, referencesOf, subjectsOf, textsIn, versionOf } from "./refs.ts";
+import { type Thing, definitionsOf, isShared, keyOf, referencesOf, subjectsOf, textsIn } from "./refs.ts";
 
 const ALWAYS: ReadonlySet<LedgerEvent["type"]> = new Set(["glossary.updated", "ledger.recovered", "ledger.lock_recovered"]);
 const OF_DOCUMENT: ReadonlySet<LedgerEvent["type"]> = new Set(["document.created", "document.branch_selected"]);
@@ -37,10 +37,6 @@ export function visibleEvents(events: readonly LedgerEvent[], doc: DocumentId, h
     return before.findLast((event) => visible.has(event.seq)) ?? before.at(-1);
   };
 
-  /** Whether the history had all claims of an audit when it began. If not, it was one of another branch (A.9). */
-  const isOwn = ({ seq, data }: LedgerEvent<"audit.started">): boolean =>
-    data.claims.every(({ claim, version }) => (definers.get(keyOf(versionOf(claim, version))) ?? []).some((definer) => definer.seq < seq && history.has(definer)));
-
   /**
    * What the numbers of an audit are counted from (8.1): its verdicts, the sessions they stand in, and what the support
    * check has said there. This history may have left such a session while the audit ran, or never have been in it.
@@ -56,8 +52,9 @@ export function visibleEvents(events: readonly LedgerEvent[], doc: DocumentId, h
 
   const isHidden = (event: LedgerEvent): boolean => {
     const things = referencesOf(event);
-    const audit = event.type === "audit.started" ? event : things.filter(({ kind }) => kind === "audit").map((thing) => definerOf(thing, event.seq))[0];
-    if (audit?.type === "audit.started") return !isOwn(audit);
+    const [audit] = things.filter(({ kind }) => kind === "audit").map((thing) => definerOf(thing, event.seq));
+    // Its beginning has a session, but its probes and its end have none.
+    if (audit) return !visible.has(audit.seq);
     const claims = things.filter(({ kind }) => kind === "claim" || kind === "revision");
     return claims.length > 0 && claims.every((thing) => (definers.get(keyOf(thing)) ?? []).every((definer) => !visible.has(definer.seq)));
   };

@@ -419,7 +419,7 @@ class History:
 
     @cached_property
     def audits(self) -> list:
-        """The audits of this branch, which had all their claims, by the auditor in office: (start, end or None)."""
+        """The audits by the auditor in office: (start, end or None)."""
         if self.auditor["method"] == "none":
             return []
         wanted = _without_endpoint(self.auditor)
@@ -427,12 +427,7 @@ class History:
         for event in self.of("audit.completed"):
             ended.setdefault(event["data"]["audit"], event)
         return [(event, ended.get(event["data"]["audit"])) for event in self.of("audit.started")
-                if event["data"]["document"] == self.document and _without_endpoint(event["data"]["auditor"]) == wanted and event["data"].get("prompt") == self.auditor_prompt
-                and all(self._had(ref, event["seq"]) for ref in event["data"]["claims"])]
-
-    def _had(self, ref: dict, seq: int) -> bool:
-        claim = self.claims.get(ref["claim"])
-        return claim is not None and any(version.number == ref["version"] and version.event["seq"] < seq for version in claim.versions)
+                if event["data"]["document"] == self.document and _without_endpoint(event["data"]["auditor"]) == wanted and event["data"].get("prompt") == self.auditor_prompt]
 
     @cached_property
     def _verdicts(self) -> list:
