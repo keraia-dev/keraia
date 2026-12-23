@@ -221,12 +221,12 @@ For the profile `check-bib` all. For the others:
 
 1. Event 0, `glossary.updated`, `ledger.recovered`, `ledger.lock_recovered`.
 2. All events of the sessions in the history of the document, each session up to its limit (A.2), and all events of the conversations that this history asked for. A conversation is a session whose `session.branched` has `asked`; the history asked for it if the `tool.called` with this invocation is in the history. Its own events have no limit.
-3. All events with the `doc` of this document and without a session, except those that are only about claims of a hidden session.
+3. All events with the `doc` of this document and without a session, except the audits of another branch, with their probes and their end, and other events that are only about claims of a hidden session. An audit is one of this branch if the history had every version in `audit.started.claims` before it (A.9).
 4. `document.created` and `document.branch_selected` of this document.
 5. `config.recorded` and `policy.recorded` that a full event names.
 6. **Everything that is known about the sources of the document**, whoever caused it. A source belongs to the document if a full event names it, or if it is an alias or a merge of such a source. For these sources: `source.registered`, `source.merged`, `snapshot.stored`, `snapshot.extracted`, `fragments.segmented`, `bibkey.assigned`, and `check.recorded` about the source, its snapshots or the file.
 7. Everything a full event refers to (6.2).
-8. **What the numbers of a full audit are counted from** (8.1): the `M-SUPPORT-AUDIT` results between `audit.started` and `audit.completed` about its claims, and the `M-SUPPORT-CHECK` results about the same versions in the history of the session of such a result. *Why:* the audit has no session, but its results have one, and a branch may have left it while the audit ran. For a branch that does not have them in its history they decide nothing (A.9).
+8. **What the numbers of a full audit are counted from** (8.1): the `M-SUPPORT-AUDIT` results between `audit.started` and `audit.completed` about its claims, and from the history of the session of each such result (A.2) the `session.started` and `session.branched` and the `M-SUPPORT-CHECK` results about the same version. *Why:* the audit has no session, but its results have one. A branch may have left that session while the audit ran, and if somebody switched to another branch, the results stand in a session of that one. Where they are not in the history, they decide nothing (A.9).
 
 Rules 5 to 8 are applied until nothing is added.
 
@@ -236,7 +236,7 @@ All others are stubs. The glossary belongs to the project and decides checks of 
 
 - a stub in a bundle of the profile `check-bib`;
 - a stub of `project.initialized`, `glossary.updated`, `ledger.recovered`, `ledger.lock_recovered`, `document.created` or `document.branch_selected` of this document;
-- a stub with the `doc` of this document, unless a stub of `session.started` or `session.branched` with the same `doc` stands before it or is it, or the history has left a session before it. That is so if a session of the lineage (A.2), other than the branch itself, has full events and no `session.ended` in the history, and the stub stands behind the last event that the history has of it. *Why:* only the events of another branch of this document have a reason to be hidden.
+- a stub with the `doc` of this document, unless the beginning of another branch stands before it or is it, or the history has left a session before it. That is so if a session of the lineage (A.2), other than the branch itself, has full events and no `session.ended` in the history, and the stub stands behind the last event that the history has of it. The beginning of another branch is a `session.started` or `session.branched` with the same `doc` that is a stub, or whose session is neither in the lineage nor a conversation that the history asked for. *Why:* only the events of another branch of this document have a reason to be hidden.
 
 It counts all stubs by type and by document (this one, another one, none), gives these numbers in its answer, and the report prints them (`hidden_events`).
 

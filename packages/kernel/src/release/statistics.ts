@@ -72,7 +72,7 @@ export function catchRate(events: Iterable<LedgerEvent>, view: DocumentView): Ca
       if (!audit || !view.has(event)) continue;
       if (event.data.verdict !== "inconclusive") audit.first ??= { by: event.actor, call: event.data.call };
       audit.probes.push(event);
-    } else if (event.type === "check.recorded" && event.data.code === "M-SUPPORT-AUDIT" && view.has(event) && !isTechnical(event)) {
+    } else if (event.type === "check.recorded" && event.data.code === "M-SUPPORT-AUDIT" && !isTechnical(event)) {
       const target = jcs(event.data.target);
       for (const audit of audits.values()) {
         if (audit.done || !audit.claims.has(target)) continue;

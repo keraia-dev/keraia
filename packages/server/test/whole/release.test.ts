@@ -95,9 +95,19 @@ test("BUNDLE-02 so does a second version that a person has had written from the 
 
 /** The auditor and the reader of papers are one model here, and only the auditor is asked a question. */
 const reads = (request: Request): FauxTurn => { try { return judges(request); } catch { return extracts(request); } };
+/** No question to the auditor gets an answer until the test lets it. */
+function heldAuditor({ models }: World): { release(): void } {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const open = models.open.bind(models);
+  models.open = (name) => {
+    const provider = open(name);
+    return name !== "second" ? provider : { ...provider, async *stream(...asked) { await promise; yield* provider.stream(...asked); } };
+  };
+  return { release: resolve };
+}
 test("BUNDLE-02 so does a branch from the last words of the agent, which come while the auditor is still at work", async () => {
   const run = await world({ extracting: reads, settings: (config) => ({ ...config, roles: { ...config.roles, auditor: "second" } }) });
-  const auditor = run.models.hold("second");
+  const auditor = heldAuditor(run);
   await run.finish();
   auditor.release();
   await run.quiet();
@@ -112,15 +122,60 @@ test("BUNDLE-02 so does a branch from the last words of the agent, which come wh
   await handedOver(run);
 });
 
-/** Plans and writes a second section, too. */
-function twice(request: Request): FauxTurn {
+/** Plans and writes a second section, too, with the body that the test makes of the requests so far. */
+const twice = (body: (all: string) => string) => (request: Request): FauxTurn => {
   if (request.toolChoice !== "none" && request.system.includes("No plan is confirmed yet")) return calls(["propose_plan", { ...PLAN, outline: [...PLAN.outline, { section: "limits", title: "Limits" }] }]);
   const all = said(request).join("\n");
   const isLeft = all.includes("Section results is recorded") && !all.includes("Section limits is recorded");
-  return isLeft && request.toolChoice !== "none" ? calls(["write_section", { section: "limits", title: "Limits", body: STATEMENT }]) : writer(request);
-}
+  return isLeft && request.toolChoice !== "none" ? calls(["write_section", { section: "limits", title: "Limits", body: body(all) }]) : writer(request);
+};
+
+test("BUNDLE-02 so does a branch from any point of the writing, and the one that was left while the auditor was at work", async () => {
+  // Both sections rest on a source, so one audit is about both, and between them there are points that have one of its two claims.
+  const again = (all: string): string => { const [, handle, n] = /^(e:[0-9a-z]{5})[^\n]*\n(?: {2}gist:[^\n]*\n)? {2}\| Finding (\d+) says/m.exec(all)!; return `Elsewhere, too, it raises recall by ${n}% [[${handle} "improves recall by ${n}% on the public questions"]].`; };
+  const run = await world({ script: twice(again), extracting: reads, settings: (config) => ({ ...config, roles: { ...config.roles, auditor: "second" } }) });
+  const { client } = run;
+  const auditor = heldAuditor(run);
+  await run.finish();
+  const [audit] = run.of("audit.started");
+  assert.equal(audit!.data.claims.length, 2);
+  const parent = run.of("assistant.visible").at(-1)!.session!;
+  const [first, second] = audit!.data.claims.map(({ claim }) => run.of("claim.asserted").find(({ data }) => data.claim === claim)!.seq).sort((a, b) => a - b) as [number, number];
+  let active = parent;
+  const select = async (branch: string) => { (await client.call("selectBranch", { params: { document: "review" }, body: { branch, expected: active } })).ok(); active = branch; await run.quiet(); };
+  const branchFrom = async (from: number) => { const made = await client.call("branchSession", { params: { session: parent }, body: { from } }); return made.status < 300 ? made.ok().session.session : undefined; };
+  const exported = async (what: string) => {
+    const { state, result } = await ended(run, (await client.call("exportBundle", { body: { document: "review" } })).ok() as Ok<"exportBundle">);
+    assert.equal(state, "succeeded", `${what}: ${JSON.stringify(run.seams.log.entries)}`);
+    await accepted(pathOf(run, result!.bundle!));
+  };
+
+  // The verdicts come while a branch that has both claims is the active one, so they are recorded there.
+  const other = (await branchFrom(run.of("assistant.visible").at(-1)!.seq))!;
+  (await client.call("selectBranch", { params: { document: "review" }, body: { branch: other, expected: parent } })).ok();
+  active = other;
+  auditor.release();
+  await run.quiet();
+  assert.ok(run.of("check.recorded").some(({ session, data }) => data.code === "M-SUPPORT-AUDIT" && session === other), "nothing was recorded on the branch, so this test would prove nothing");
+  await exported("the branch that has the verdicts");
+  await select(parent);
+  await exported("the branch that was left");
+
+  const points = run.of("tool.completed").filter(({ session, seq }) => session === parent && seq > first).map(({ seq }) => seq);
+  let between = 0;
+  for (const from of [first, ...points]) {
+    const branch = await branchFrom(from);
+    if (branch === undefined) continue;
+    if (from < second) between++;
+    await select(branch);
+    await exported(`from ${from}, with claims at ${first} and ${second}`);
+    await select(parent);
+  }
+  assert.ok(between > 0, "no branch had one claim of the two, so this test would prove nothing");
+});
+
 test("BUNDLE-02 so does one whose second heading a person has rejected, and its text gets a number for a title", async () => {
-  const run = await world({ script: twice });
+  const run = await world({ script: twice(() => STATEMENT) });
   await run.finish();
   const heading = run.of("claim.asserted").find(({ data }) => data.section === "limits" && data.slot === "heading")!.data.claim;
   const view = (await run.client.call("getClaim", { params: { claim: heading } })).ok();

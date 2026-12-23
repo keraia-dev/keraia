@@ -80,10 +80,12 @@ export function activeView(state: State, document: Slug, read?: ReadText): Docum
 
 /**
  * The session under which a result about a version is recorded. A session that goes on with an earlier one sees of it only
- * what came before, so a result that arrives later belongs to the head of the active branch, if that has the version.
+ * what came before, so a result that arrives later belongs to the head of the active branch, if that has the version. A
+ * verdict belongs there only if the branch has every version of the audit, because otherwise it is an audit of another one.
  */
-export function homeOf(state: State, session: Ulid, { claim, version }: ClaimRef, hash: Sha256): Ulid {
+export function homeOf(state: State, session: Ulid, versions: readonly { of: ClaimRef; hash: Sha256 }[]): Ulid {
   const head = state.of(verifyState).heads.get(state.of(documentState).sessions.get(session)!.document)!;
   if (head === session) return session;
-  return viewIn(state, head).claims.get(claim)?.versions.some((known) => known.version === version && known.hash === hash) ? head : session;
+  const { claims } = viewIn(state, head);
+  return versions.every(({ of: { claim, version }, hash }) => claims.get(claim)?.versions.some((known) => known.version === version && known.hash === hash)) ? head : session;
 }

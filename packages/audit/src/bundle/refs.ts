@@ -23,7 +23,7 @@ export interface Thing { readonly kind: ThingKind; readonly id: string }
 export const keyOf = ({ kind, id }: Thing): string => `${kind} ${id}`;
 
 /** A version of a claim. Only version 1 is asserted. */
-const versionOf = (claim: string, version: number): Thing => (version === 1 ? { kind: "claim", id: claim } : { kind: "revision", id: `${claim} ${version}` });
+export const versionOf = (claim: string, version: number): Thing => (version === 1 ? { kind: "claim", id: claim } : { kind: "revision", id: `${claim} ${version}` });
 
 /** Rule 6 of 6.1: facts about sources belong to every document that has the source, whoever recorded them. */
 export function isShared({ type, data }: LedgerEvent): boolean {

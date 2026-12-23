@@ -184,13 +184,13 @@ export class Audits {
   async #claim(planned: Planned, doc: DocumentId, verifier: Verifier, item: ClaimQuestion, signal: AbortSignal): Promise<void> {
     const { opposite } = item;
     const passed = ({ judgement }: Answered) => judgement.verdict === "pass" && opposite !== undefined;
-    const first = await verifier.ask(item, signal, (tx, answer) => { if (!passed(answer)) recordVerdict(tx, planned.session, item, answer); });
+    const first = await verifier.ask(item, signal, (tx, answer) => { if (!passed(answer)) recordVerdict(tx, planned, item, answer); });
     if (!passed(first)) return;
     // Who also accepts the opposite has read neither. This is known only now, so until now no verdict was recorded.
     const asked: Probe = { kind: "opposite", of: item.of, statement: opposite!, fragments: item.fragments };
     await verifier.ask(asked, signal, (tx, second) => {
       recordProbe(tx, planned.audit, doc, asked, second);
-      recordVerdict(tx, planned.session, item, { ...first, judgement: together(first.judgement, second.judgement) });
+      recordVerdict(tx, planned, item, { ...first, judgement: together(first.judgement, second.judgement) });
     });
   }
 
@@ -205,10 +205,10 @@ function together(claim: Judgement, opposite: Judgement): Judgement {
   return opposite.verdict === "inconclusive" && isTechnicalReason(opposite.reason) ? opposite : claim;
 }
 
-function recordVerdict(tx: Transaction, session: Ulid, { of, hash, isQuotation }: ClaimQuestion, { judgement, ...answer }: Answered): void {
+function recordVerdict(tx: Transaction, { session, items }: Planned, { of, isQuotation }: ClaimQuestion, { judgement, ...answer }: Answered): void {
   // Whatever the auditor calls it, words that stand in their source can fail for one reason only.
   const verdict: Judgement = isQuotation && judgement.verdict === "fail" ? { ...judgement, reason: "out_of_context" } : judgement;
-  tx.append(verdictEvent(tx, "M-SUPPORT-AUDIT", homeOf(tx, session, of, hash), of, { ...answer, judgement: verdict }));
+  tx.append(verdictEvent(tx, "M-SUPPORT-AUDIT", homeOf(tx, session, items.filter((item): item is ClaimQuestion => !isProbe(item))), of, { ...answer, judgement: verdict }));
 }
 
 /**

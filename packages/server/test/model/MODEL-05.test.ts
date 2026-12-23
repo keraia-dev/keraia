@@ -130,7 +130,13 @@ describe("MODEL-05 one limit for all calls to a provider", () => {
       const before = server.recorded("model.requested").length;
       provider.open[0]!.end(good);
       await until("the next request", () => server.recorded("model.requested").length > before);
-      await breathe();
+      // A request is recorded before the provider has it, and an answer may let two begin.
+      for (let quiet = 0, last = -1; quiet < 3;) {
+        await breathe();
+        const [asked, open] = [server.recorded("model.requested").length, provider.open.length];
+        quiet = asked === last && open === asked - server.recorded("model.responded").length ? quiet + 1 : 0;
+        last = asked;
+      }
       widths.push(provider.open.length);
       server.seams.clock.advance(100);
     }

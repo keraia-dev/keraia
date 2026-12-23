@@ -8,7 +8,7 @@ import type { DocumentId, LedgerEvent } from "@keraia/schema";
 import { jcs } from "@keraia/kernel/core";
 import { DocumentView } from "@keraia/kernel/document";
 import { BundleError } from "./error.ts";
-import { type Thing, definitionsOf, isShared, keyOf, referencesOf, subjectsOf, textsIn } from "./refs.ts";
+import { type Thing, definitionsOf, isShared, keyOf, referencesOf, subjectsOf, textsIn, versionOf } from "./refs.ts";
 
 const ALWAYS: ReadonlySet<LedgerEvent["type"]> = new Set(["glossary.updated", "ledger.recovered", "ledger.lock_recovered"]);
 const OF_DOCUMENT: ReadonlySet<LedgerEvent["type"]> = new Set(["document.created", "document.branch_selected"]);
@@ -20,11 +20,12 @@ export function visibleEvents(events: readonly LedgerEvent[], doc: DocumentId, h
   const definers = new Map<string, LedgerEvent[]>();
   /** Shared facts by the sources and snapshots they are about. */
   const facts = new Map<string, LedgerEvent[]>();
-  /** Verdicts of auditors by the version of the claim, and where each audit ends. */
-  const verdicts = new Map<string, LedgerEvent<"check.recorded">[]>();
+  /** Results of auditors and of the support check by the version of the claim, and where each audit ends. */
+  const judged = new Map<string, LedgerEvent<"check.recorded">[]>();
   const ends = new Map<string, number>();
+  const starts = events.filter(({ type }) => type === "session.started" || type === "session.branched");
   for (const event of events) {
-    if (event.type === "check.recorded" && event.data.code === "M-SUPPORT-AUDIT") listed(verdicts, jcs(event.data.target), event);
+    if (event.type === "check.recorded" && event.data.code.startsWith("M-SUPPORT-")) listed(judged, jcs(event.data.target), event);
     if (event.type === "audit.completed") ends.set(event.data.audit, event.seq);
     for (const thing of definitionsOf(event)) listed(definers, keyOf(thing), event);
     if (isShared(event)) for (const subject of subjectsOf(event)) listed(facts, subject, event);
@@ -36,19 +37,29 @@ export function visibleEvents(events: readonly LedgerEvent[], doc: DocumentId, h
     return before.findLast((event) => visible.has(event.seq)) ?? before.at(-1);
   };
 
+  /** Whether the history had all claims of an audit when it began. If not, it was one of another branch (A.9). */
+  const isOwn = ({ seq, data }: LedgerEvent<"audit.started">): boolean =>
+    data.claims.every(({ claim, version }) => (definers.get(keyOf(versionOf(claim, version))) ?? []).some((definer) => definer.seq < seq && history.has(definer)));
+
   /**
-   * What the numbers of an audit are counted from (8.1): its verdicts, and what the support check had said before. The
-   * session that they stand in may have been left while the audit ran.
+   * What the numbers of an audit are counted from (8.1): its verdicts, the sessions they stand in, and what the support
+   * check has said there. This history may have left such a session while the audit ran, or never have been in it.
    */
-  const countedIn = ({ seq, data }: LedgerEvent<"audit.started">): LedgerEvent[] =>
-    data.claims.flatMap((claim) => (verdicts.get(jcs(claim)) ?? []).filter((verdict) => verdict.seq > seq && verdict.seq < (ends.get(data.audit) ?? Infinity)).flatMap((verdict) =>
-      [verdict, ...(verdict.session === undefined ? [] : new DocumentView(history.state, verdict.session, () => undefined).checksOf(claim, "M-SUPPORT-CHECK"))]));
+  const countedIn = ({ seq, data }: LedgerEvent<"audit.started">): LedgerEvent[] => data.claims.flatMap((claim) => {
+    const results = judged.get(jcs(claim)) ?? [];
+    return results.filter((verdict) => verdict.data.code === "M-SUPPORT-AUDIT" && verdict.seq > seq && verdict.seq < (ends.get(data.audit) ?? Infinity)).flatMap((verdict) => {
+      if (verdict.session === undefined) return [verdict];
+      const there = new DocumentView(history.state, verdict.session, () => undefined);
+      return [verdict, ...[...starts, ...results.filter((result) => result.data.code === "M-SUPPORT-CHECK")].filter((event) => there.has(event))];
+    });
+  });
 
   const isHidden = (event: LedgerEvent): boolean => {
-    const claims = referencesOf(event).filter(({ kind }) => kind === "claim" || kind === "revision");
-    // The end of an audit names no claim, but its beginning does.
-    if (claims.length === 0) return referencesOf(event).some((thing) => { const audit = thing.kind === "audit" ? definerOf(thing, event.seq) : undefined; return audit !== undefined && audit.session === undefined && isHidden(audit); });
-    return claims.every((thing) => (definers.get(keyOf(thing)) ?? []).every((definer) => !visible.has(definer.seq)));
+    const things = referencesOf(event);
+    const audit = event.type === "audit.started" ? event : things.filter(({ kind }) => kind === "audit").map((thing) => definerOf(thing, event.seq))[0];
+    if (audit?.type === "audit.started") return !isOwn(audit);
+    const claims = things.filter(({ kind }) => kind === "claim" || kind === "revision");
+    return claims.length > 0 && claims.every((thing) => (definers.get(keyOf(thing)) ?? []).every((definer) => !visible.has(definer.seq)));
   };
 
   const open: LedgerEvent[] = [];

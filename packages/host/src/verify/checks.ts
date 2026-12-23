@@ -117,7 +117,7 @@ export class Checks {
 
   async #check(question: Question): Promise<void> {
     const record = (tx: Parameters<Parameters<Verifier["ask"]>[2]>[0], answer: Answered) => {
-      tx.append(verdictEvent(tx, "M-SUPPORT-CHECK", homeOf(tx, question.session, question.of, question.hash), question.of, answer));
+      tx.append(verdictEvent(tx, "M-SUPPORT-CHECK", homeOf(tx, question.session, [question]), question.of, answer));
     };
     try {
       await question.verifier.ask(question, this.#leaving.signal, record);
@@ -144,7 +144,7 @@ export class Checks {
   async #park({ session, of, hash }: Question): Promise<void> {
     const { journal } = this.#ports;
     const next = (state: State): { claim: Ulid; session: Ulid } | undefined => {
-      const view = viewIn(state, homeOf(state, session, of, hash));
+      const view = viewIn(state, homeOf(state, session, [{ of, hash }]));
       const judged = view.claims.get(of.claim)?.versions.find(({ version }) => version === of.version);
       if (!judged) return undefined;
       const words = wordsOf(view, judged);
