@@ -1,4 +1,9 @@
-# ![Keraia](docs/brand/keraia.png)
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/keraia-dark.svg">
+    <img src="docs/brand/keraia-light.svg" alt="Keraia" width="640">
+  </picture>
+</h1>
 
 **Keraia lets you draft a literature review with AI and check it sentence by sentence.** Select a claim to see the exact passage the agent read. If the claim fails review, Keraia also holds back the conclusions that depend on it.
 
