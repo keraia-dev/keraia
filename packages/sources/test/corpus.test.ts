@@ -45,13 +45,13 @@ for (const { name, dir, floor } of [
       assert.ok(recall >= floor.recall && inconclusive <= floor.inconclusive, `${percent(recall)}, ${percent(inconclusive)}`);
     });
 
-    test("whichever registry is down, no genuine entry fails, and nothing passes that did not", async () => {
-      for (const down of OUTAGES) {
+    for (const down of OUTAGES) {
+      const name = `without ${down.join(", ") || "any outage"}`;
+      test(`${name} no genuine entry fails, and nothing passes that did not`, async () => {
         const run = await runCases(cases, recorded, down);
-        const name = `without ${down.join(", ") || "any outage"}`;
         assert.deepEqual(run.missing, [], name);
         assert.deepEqual(run.outcomes.filter(({ one, entry }, i) => entry.verdict !== "inconclusive" && (one.truth === "valid" ? entry.verdict === "fail" : entry.verdict === "pass" && outcomes[i]!.entry.verdict !== "pass")).map(({ one, result }) => `${one.id} ${result}`), [], name);
-      }
-    });
+      });
+    }
   });
 }

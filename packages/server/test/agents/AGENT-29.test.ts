@@ -8,7 +8,7 @@ import { askClient, clientVersion, paidWith } from "@keraia/providers";
 import { redactorOf } from "../../src/http/redact.ts";
 import { variableProblem } from "../../src/settings/keys.ts";
 import { claudeSays, codexSays, account, programs } from "../settings/programs.ts";
-import { assertAbsent, computer, room, test } from "../settings/support.ts";
+import { assertAbsent, computer, room, test, testOnMac } from "../settings/support.ts";
 import { keysOfProviders } from "../support/keys.ts";
 
 const NAME = "CLAUDE_CODE_OAUTH_TOKEN";
@@ -22,7 +22,7 @@ function watched(env: Record<string, string>): { env: Record<string, string>; re
   return { env: found, reads: () => reads };
 }
 
-test("AGENT-29 a token in the environment is neither read nor passed on, also while a person checks the client", async () => {
+testOnMac("AGENT-29 a token in the environment is neither read nor passed on, also while a person checks the client", async () => {
   const has = programs();
   const { env, reads } = watched(has.env);
   const one = await room({ world: { ...computer(), env, askClient, clientVersion, paidWith } });

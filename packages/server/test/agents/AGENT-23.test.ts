@@ -5,12 +5,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type FauxScript, askClient, clientVersion, paidWith } from "@keraia/providers";
 import { account, claudeSays, codexSays, programs } from "../settings/programs.ts";
-import { CLAUDE, CODEX, assertAbsent, computer, room, stage, test } from "../settings/support.ts";
+import { CLAUDE, CODEX, assertAbsent, computer, room, stage, test, testOnMac } from "../settings/support.ts";
 
 const KEYS = { ANTHROPIC_API_KEY: "sk-ant-api03-canary-of-a-key", OPENAI_API_KEY: "sk-proj-canary-of-a-key" };
 const words = (): FauxScript => Array.from({ length: 6 }, () => ({ steps: [{ text: "ok" }] }));
 
-test("AGENT-23 a key in the environment does not reach a client that a person checks, and is in no answer", async () => {
+testOnMac("AGENT-23 a key in the environment does not reach a client that a person checks, and is in no answer", async () => {
   const has = programs();
   const one = await room({ world: { ...computer(), env: { ...has.env, ...KEYS }, askClient, clientVersion, paidWith } });
   has.put("claude", `env > "${join(has.home, ".claude", "env")}"`, claudeSays("claude.ai"));

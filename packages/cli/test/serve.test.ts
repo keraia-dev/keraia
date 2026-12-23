@@ -104,6 +104,8 @@ describe("keraia stop", () => {
     await launch(root);
     const { pid } = publishedServer(root)!;
     const first = await stop(root);
+    // It has given everything back. Its number goes when the system has noticed, which on Linux may take a moment.
+    for (let left = 100; isAlive(pid) && left > 0; left--) await new Promise((resolve) => { setTimeout(resolve, 50); });
     assert.deepEqual([first.code, first.output, isAlive(pid)], [0, "The server has ended.\n", false]);
     assert.deepEqual([existsSync(runFile(root, "server.sock")), existsSync(runFile(root, "server.json")), existsSync(join(root, ".keraia/ledger/ledger.lock"))], [false, false, false]);
     const second = await stop(root);

@@ -37,6 +37,9 @@ export const test = (name: string, run: () => Promise<void> | void, faults = 0):
   });
 };
 
+/** For what an installed client says. Elsewhere none is started, and SETTINGS-12 has a test for that. */
+export const testOnMac: typeof test = (name, run, faults) => { if (process.platform === "darwin") test(name, run, faults); else nodeTest(name, { skip: "clients can be confined only on macOS" }, () => {}); };
+
 // ---- a computer
 
 /** What a client of a vendor says when it is asked, by its provider. Absent: it is not installed. `credits`: an answer has said that its vendor goes on with paid credits. */

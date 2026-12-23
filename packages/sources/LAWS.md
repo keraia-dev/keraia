@@ -22,7 +22,7 @@ This package asks registries, reads bibliographies and fetches texts. It decides
 | Law | Proof |
 |---|---|
 | C1. No genuine entry of the development set, of the two samples of HALLMARK or of the sample of other sciences is called wrong. | `test/corpus.test.ts`: "no genuine entry is called wrong, and the results are as recorded" |
-| C2. Whichever registry is down, no genuine entry fails, and no wrong one passes because of it. | `test/corpus.test.ts`: "whichever registry is down, no genuine entry fails, and nothing passes that did not" |
+| C2. Whichever registry is down, no genuine entry fails, and no wrong one passes because of it. | `test/corpus.test.ts`: "no genuine entry fails, and nothing passes that did not" |
 | C3. The cases are the ones that were measured. | `test/corpus.test.ts`: "every case is the one that was pinned" |
 | C4. The recorded responses alone repeat every check of the report. | `test/check-bib.test.ts`: "its checks are valid records, and the stored responses alone repeat them" |
 | C5. What could not be read is in the report and in the ledger. | `test/bibliography.test.ts`: "the record names what was dropped, and is valid" |

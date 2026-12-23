@@ -6,13 +6,13 @@ import { join } from "node:path";
 import { type ClientStatus, askClient, clientVersion, paidWith } from "@keraia/providers";
 import type { Service } from "../../src/contract/index.ts";
 import { PERSON, account, claudeSays, codexSays, programs } from "./programs.ts";
-import { CLAUDE, CODEX, PLAIN, type Room, assertAbsent, computer, room, stage, test } from "./support.ts";
+import { CLAUDE, CODEX, PLAIN, type Room, assertAbsent, computer, room, stage, test, testOnMac } from "./support.ts";
 
 const withPrograms = (env: Record<string, string>) => ({ ...computer(), env, askClient, clientVersion, paidWith });
 const ask = async ({ client }: Room, service: string): Promise<Service> => (await client.call("askService", { params: { service }, body: {} })).ok().service;
 const listed = async ({ client }: Room, service: string): Promise<Service> => (await client.call("listServices")).ok().services.find((one) => one.service === service)!;
 
-test("SETTINGS-12 each state of an installed client is told, with what helps, and nothing of the person", async () => {
+testOnMac("SETTINGS-12 each state of an installed client is told, with what helps, and nothing of the person", async () => {
   const has = programs();
   const one = await room({ world: withPrograms(has.env) });
   const cases: [what: string, service: "claude-agent" | "codex", lines: string[], state: string, pays: string][] = [
@@ -63,7 +63,7 @@ test("SETTINGS-12 a client that would add something of its own is told with the 
   assert.match(await messageFor("codex"), /API key/);
 });
 
-test("SETTINGS-12 a program that is missing, a dead link or signed out later", async () => {
+testOnMac("SETTINGS-12 a program that is missing, a dead link or signed out later", async () => {
   const has = programs();
   const one = await room({ world: withPrograms(has.env) });
   assert.equal((await ask(one, "claude-agent")).state, "not_installed");
@@ -80,7 +80,7 @@ test("SETTINGS-12 a program that is missing, a dead link or signed out later", a
   assert.equal((await listed(one, "claude-agent")).state, "not_installed");
 });
 
-test("SETTINGS-12 a client that hangs is ended after 15 seconds, with everything it has started", async () => {
+testOnMac("SETTINGS-12 a client that hangs is ended after 15 seconds, with everything it has started", async () => {
   for (const [service, name] of [["claude-agent", "claude"], ["codex", "codex"]] as const) {
     const has = programs();
     const one = await room({ world: withPrograms(has.env) });

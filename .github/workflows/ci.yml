@@ -71,8 +71,8 @@ jobs:
         if: ${{ !cancelled() }}
       - run: for project in formal eval eval/cheating; do node_modules/.bin/tsc -p $project/tsconfig.json || failed=1; done; exit ${failed:-0}
         if: ${{ !cancelled() }}
-      # By itself Node leaves one of the two processors free.
-      - run: node --test --test-concurrency=2 "eval/**/*.test.ts"
+      # In Bun, because the evaluations start the server and the programs that a person starts.
+      - run: bun test --timeout 60000 --parallel=2 eval
         if: ${{ !cancelled() }}
       - run: bun install --frozen-lockfile --ignore-scripts && bun run check
         if: ${{ !cancelled() }}
