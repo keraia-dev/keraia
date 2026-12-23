@@ -219,7 +219,7 @@ data: {"reason":"stopping"}
 ```
 <!-- end of generated -->
 
-- `session` has the whole short state. `waiting` appears when the work stands still for a provider, a registry or a free slot. For the question itself read `getSession`.
+- `session` has the whole short state. `waiting` appears when the work stands still for a provider, a registry, a free slot or the answer of a colleague. A conversation with a colleague has frames of its own, under the ID that `refs.session` of the call names. For the question itself read `getSession`.
 - `job` is a `Job` without `result`. Read that with `getJob` once the state is final. Between a frame and an answer about the same job the higher `revision` is newer.
 - `status` is a `ServerStatus`. With `state: "read_only"` the client blocks commands.
 - `heartbeat` is queued behind the events up to its `head`. If nothing at all arrives during three times `hello.heartbeatMs`, close and reconnect. A disk that hangs stops heartbeats as well.
@@ -270,14 +270,14 @@ One example of every type is in [examples/events.sse.jsonl](examples/events.sse.
 | Type | Meaning | Fields (`?` optional) | Left out; *added or replaced* |
 |---|---|---|---|
 | `session.started` | A session began. `autoConfirmPlan` is there only when the human chose in advance that the first plan needs no confirmation. | `document`, `roles`, `sandbox`, `tools`, `continues?`, `autoConfirmPlan?` | config, policy, instructions, prompts, plugins, algorithms; *tools* |
-| `session.branched` | A session split off at an earlier event. | `document`, `parent`, `from` |  |
+| `session.branched` | A session split off at an earlier event. With `asked` it is a conversation with a colleague: a session of its own that never becomes the document and is in no list of sessions or branches. | `document`, `parent`, `from`, `asked?` |  |
 | `session.paused` | Work stopped. Read `getSession` for what is needed. | `reason`, `escalation?` |  |
 | `session.resumed` | Work goes on. | `cause` (input, escalation_answered, plan_confirmed, query_confirmed, restart, user) |  |
 | `session.ended` | The session accepts no more input. | `reason` (completed, step_limit, awaiting_human, error, user, superseded) | counts |
 | `context.epoch_started` | The agent starts again from a digest. | `epoch`, `reason` (session_started, size, plan_changed, session_continued, refusal) | digest |
-| `input.received` | A message for the agent. `input` is the event ID. Only `origin: user` is the human. | `input`, `mode` (queue, steer), `origin` (user, gate, checker_result, plan_confirmed, escalation_answer, revision_request, web_candidates, workspace_changed), `text`, `truncated` | *input, text, truncated* |
+| `input.received` | A message for the agent. `input` is the event ID. Only `origin: user` is the human. With `agent` another model asks: it is the `actor`, and `asked` names its call. | `input`, `mode` (queue, steer), `origin`, `asked?`, `text`, `truncated` | *input, text, truncated* |
 | `model.requested` | A model call began. Checker, extractor and auditor calls appear too. `inputs` names the messages the agent reads with this call and has not read before. | `call`, `attempt`, `role`, `model`, `family`, `inputs?` | provider, params, epoch; *inputs* |
-| `model.responded` | A model call ended. No more deltas for this call and attempt. | `call`, `attempt`, `outcome` (ok, error), `stop?` (end, tool_use, length, refusal), `model?`, `family?`, `familyDeclared?`, `usage?`, `error?` | raw, responseId, status |
+| `model.responded` | A model call ended. No more deltas for this call and attempt. | `call`, `attempt`, `outcome` (ok, error), `stop?` (end, tool_use, length, refusal), `model?`, `family?`, `familyDeclared?`, `usage?`, `error?` | raw, responseId, status, unasked |
 | `assistant.visible` | Text of the agent, linted. Replaces the deltas of the call. With `cut`, the model reached its length limit in the middle. | `call`, `content` (WorkText), `cut?` | text, markup, unbound; *content, cut* |
 | `escalation.raised` | The agent asks and waits. | `escalation`, `kind` (infeasible, no_access, decision, question), `message` (WorkText), `claim?` | options; *message* |
 | `escalation.answered` | The human answered. | `escalation`, `option?` | answer |
@@ -303,7 +303,7 @@ One example of every type is in [examples/events.sse.jsonl](examples/events.sse.
 | `source.registered` | A work entered the project. | `source`, `title`, `via` (registry, library, web) | aliases, csl, cslOrigin, versions, responses; *title* |
 | `source.merged` | Two IDs turned out to be one work. | `from`, `into`, `reason` (published_version, duplicate, human) | responses |
 | `snapshot.stored` | Bytes of a source were stored. | `snapshot`, `source`, `readAs`, `origin`, `access`, `bytes`, `degraded?` (no_open_access, extraction_failed, js_required, unreachable) | content, readVersion, url, finalUrl, fetchedAt, contentType, license, redistributable, attempts; *snapshot* |
-| `snapshot.extracted` | Text was extracted, or not. A later one for the same snapshot replaces it. | `snapshot`, `outcome` (ok, failed), `reason?` (timeout, crashed, invalid_output, worker_unavailable, unsupported, too_large, out_of_memory) | text, structure, extractor, hidden |
+| `snapshot.extracted` | Text was extracted, or not. A later one for the same snapshot replaces it. | `snapshot`, `outcome` (ok, failed), `reason?` (timeout, crashed, invalid_output, worker_unavailable, unsupported, too_large, out_of_memory), `unsandboxed?` | text, structure, extractor, hidden |
 | `fragments.segmented` | The text was cut into fragments. | `snapshot`, `count` | text, segmenter, selectors, fragments; *count* |
 | `handle.issued` | The kernel gave the agent a handle. | `handle`, `kind` | document, target; *kind* |
 | `bibkey.assigned` | A BibTeX key was fixed. | `source`, `key` |  |
@@ -317,10 +317,10 @@ One example of every type is in [examples/events.sse.jsonl](examples/events.sse.
 | `claim.retracted` | A claim left the document. | `claim`, `version`, `document`, `section`, `reason` (revised_away, section_replaced, human) | *document, section* |
 | `claim.parked` | Attempts are used up; the human decides. | `claim`, `version`, `document`, `section`, `attempts` | *document, section* |
 | `claim.escalated` | The agent asked the human about a claim. | `claim`, `version`, `document`, `section`, `escalation` | *document, section* |
-| `check.recorded` | A check ended. Not every result counts (README 4.6). For the human only when `code` is `M-SUPPORT-AUDIT`. | `check`, `target`, `code`, `verdict`, `flags`, `reason?`, `issue?`, `score?`, `reinstated?` | algorithm, inputs, responses, method, resolved, runs |
-| `probe.recorded` | One control probe was answered. Always `withheld`: the altered statement is not a claim, and the totals come with `audit.completed`. |  | probe, audit, kind, of, statement, fragments, verdict, issue, call |
+| `check.recorded` | A check ended. Not every result counts (README 4.6). For the human only when `code` is `M-SUPPORT-AUDIT`. | `check`, `target`, `code`, `verdict`, `flags`, `reason?`, `issue?`, `score?`, `reinstated?` | algorithm, inputs, responses, method, resolved, runs, numbers |
+| `probe.recorded` | One control probe was answered. Always `withheld`: the altered statement is not a claim, and the totals come with `audit.completed`. |  | probe, audit, kind, control, of, statement, fragments, verdict, issue, call |
 | `audit.started` | An audit was accepted and will run. `total` counts claims and probes together. The event ID is the ID of the job. | `audit`, `document`, `trigger` (submit, release_gate, manual), `total` | seed, auditor, prompt, claims, probes; *total* |
-| `audit.completed` | An audit ended. | `audit`, `outcome` (completed, aborted), `verdicts`, `probes`, `gap` |  |
+| `audit.completed` | An audit ended. | `audit`, `outcome` (completed, aborted), `verdicts`, `probes`, `gap` | controls |
 
 ### Review and release
 
@@ -332,7 +332,7 @@ One example of every type is in [examples/events.sse.jsonl](examples/events.sse.
 | `release.signed` | The human signed. The files of `build` are published as they are. | `release`, `document`, `build`, `documentHash` | ir, statement; *documentHash* |
 | `bundle.exported` | A bundle was written to `bundles/`. | `file`, `sha256`, `bytes`, `format`, `profile` (draft, release, check-bib), `document?`, `release?` | head, included |
 | `queue.item_created` | Something needs the human. | `item`, `document`, `priority`, `kind`, `claim?`, `source?`, `check?` |  |
-| `human.decided` | The human decided. Fields depend on `decision`. | `decision`, `claim?`, `version?`, `item?`, `check?`, `source?`, `release?`, `obligation?`, `plan?`, `files?`, `services?`, `roles?`, `destinations?` | config, on, against, comment, observed, reason, replaces |
+| `human.decided` | The human decided. Fields depend on `decision`. | `decision`, `claim?`, `version?`, `item?`, `check?`, `source?`, `release?`, `obligation?`, `plan?`, `files?`, `services?`, `roles?`, `destinations?` | config, on, against, origins, comment, observed, reason, replaces |
 
 ### Service
 

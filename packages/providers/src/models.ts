@@ -50,9 +50,9 @@ const GPT_MODELS: Record<string, Known> = {
   "gpt-5.2": { ...GPT, tools: true, strict_tools: true, forced_tool_choice: true, context_window: 400_000 },
 };
 
-/** The clients take no tool definitions and no sampling parameters, but they do take a schema for the answer. */
+/** The clients offer a model our tools and check no arguments, take a schema for an answer, and go on in one conversation; they take no sampling parameters. */
 const viaClient = (models: Record<string, Known>, window = Infinity) => Object.fromEntries(Object.entries(models).map(([name, known]) => [name, {
-  ...known, tools: false, strict_tools: false, structured_output: "json_schema", forced_tool_choice: false, sampling_params: false, logprobs: false, prompt_cache: false,
+  ...known, tools: true, strict_tools: false, structured_output: "json_schema", forced_tool_choice: false, sampling_params: false, logprobs: false, prompt_cache: true,
   context_window: Math.min(known.context_window, window),
 } satisfies Known]));
 /** What its own catalogue gives most models. It also takes no prompt longer than 2^20 characters. */
@@ -61,7 +61,7 @@ const CODEX_WINDOW = 272_000;
 const TABLE: Record<ProviderId, Record<string, Known>> = {
   anthropic: CLAUDE_MODELS, "openai-chat": GPT_MODELS, "openai-responses": RESPONSES_MODELS, gemini: GEMINI_MODELS, "claude-cli": viaClient(CLAUDE_MODELS), "codex-cli": viaClient(GPT_MODELS, CODEX_WINDOW), faux: {},
 };
-const CLIENT_DEFAULT: Known = { ...UNKNOWN, structured_output: "json_schema" };
+const CLIENT_DEFAULT: Known = { ...UNKNOWN, tools: true, structured_output: "json_schema", prompt_cache: true };
 
 const SNAPSHOT = /-(\d{8}|\d{4}-\d{2}-\d{2})$/;
 

@@ -140,6 +140,8 @@ describe("a command that was cut off", () => {
       ["another key", all.with(2, { ...batch[1]!, command: { ...batch[1]!.command!, key: command(9).key } })],
       ["another fingerprint", all.with(2, { ...batch[1]!, command: { ...batch[1]!.command!, fingerprint: command(9).fingerprint } })],
       ["an index beyond the count", all.with(5, { ...all[5]!, command: { ...all[5]!.command!, index: 5 } })],
+      // The numbers of the last event still say where its command began and ended, but the event itself lies behind that end.
+      ["an event behind the end of its own command", [all[0]!, ...[0, 1].map((index) => ({ ...batch[index]!, command: { ...command(1), index, count: 1 } }))]],
     ];
     readChain(relinked(all));
     for (const [name, events] of wrong) refuses("corrupt", () => readChain(relinked(events)), name);
@@ -155,7 +157,8 @@ describe("a command that was cut off", () => {
     const bytes = relinked(twice);
     writeFileSync(join(dir, "events.jsonl"), bytes);
     writeFileSync(join(dir, "head"), jcs({ seq: 2, hash: readChain(bytes)[2]!.hash }));
-    refuses("corrupt", () => Ledger.read(dir));
+    refuses("corrupt", () => Ledger.open(dir));
+    assert.equal(Ledger.read(dir).length, 3);
   });
 });
 

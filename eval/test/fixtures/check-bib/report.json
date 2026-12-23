@@ -1,0 +1,76 @@
+[
+ {
+  "key": "he2016deep",
+  "verdict": "pass",
+  "reasons": [],
+  "flags": []
+ },
+ {
+  "key": "chen2016xgboost",
+  "verdict": "pass",
+  "reasons": [],
+  "flags": []
+ },
+ {
+  "key": "goodfellow2016deep",
+  "verdict": "pass",
+  "reasons": [],
+  "flags": []
+ },
+ {
+  "key": "vapnik1971uniform",
+  "verdict": "pass",
+  "reasons": [],
+  "flags": []
+ },
+ {
+  "key": "inv-routing",
+  "verdict": "fail",
+  "reasons": [
+   "not_found"
+  ],
+  "flags": []
+ },
+ {
+  "key": "devlin-etal-2019-bert",
+  "verdict": "fail",
+  "reasons": [
+   "identifier_conflict"
+  ],
+  "flags": []
+ },
+ {
+  "key": "vaswani2017attention",
+  "verdict": "fail",
+  "reasons": [
+   "author_mismatch"
+  ],
+  "flags": []
+ },
+ {
+  "key": "he2016deep-2",
+  "verdict": "fail",
+  "reasons": [
+   "title_mismatch"
+  ],
+  "flags": []
+ },
+ {
+  "key": "wakefield1998ileal",
+  "verdict": "fail",
+  "reasons": [
+   "retracted"
+  ],
+  "flags": [
+   "correction"
+  ]
+ },
+ {
+  "key": "he2016deep-3",
+  "verdict": "fail",
+  "reasons": [
+   "year_mismatch"
+  ],
+  "flags": []
+ }
+]

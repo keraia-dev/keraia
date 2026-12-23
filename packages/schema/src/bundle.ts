@@ -165,6 +165,8 @@ export const VerifyReport = Strict({
   omitted: Type.Array(Strict({ step: VerifyStep, code: Text, count: Count })),
   /** Events that stand in the bundle as stubs: how many of which type, and of whose document. */
   hidden: Type.Array(Strict({ document: OneOf("this", "other", "none"), type: Text, count: Count })),
+  /** Paths of copies the reader offered that match no blob of the bundle (section 11.3). */
+  ignoredCopies: Type.Optional(Type.Array(Type.String())),
   /** What the ledger says it contains, as in `session.ended`. Absent if the chain is broken. */
   recorded: Type.Optional(SessionCounts),
   /** One entry per promise of the list in the bundle. */

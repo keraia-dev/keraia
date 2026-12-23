@@ -50,15 +50,16 @@ const claimContent = {
   kind: "paraphrase" as const,
   cm: 'Dense retrieval outperforms BM25 by 9 to 19 points [[e:k3f9m "largely by 9%-19%"]].',
   ir: [{ t: "text" as const, s: "Dense retrieval outperforms BM25 by 9 to 19 points " }, { t: "cite" as const, evidence: ulid(41) }, { t: "text" as const, s: "." }],
-  evidence: [{ id: ulid(41), fragment: ulid(31), anchor: { exact: "largely by 9%-19%" }, span: { start: 120, end: 137 }, relation: "supportedBy" as const }],
+  evidence: [{ id: ulid(41), fragment: ulid(31), anchor: { exact: "largely by 9%-19%" }, span: { start: 120, end: 137 }, quote: "largely by 9%-19%", relation: "supportedBy" as const }],
   line: hash("7"),
 };
 const ref = { claim: ulid(40), version: 1 };
 const llm = { method: "llm" as const, provider: "anthropic", model: "model-x", family: "anthropic/claude", endpoint: "remote" as const };
+const gpt = { method: "llm" as const, provider: "codex-cli", model: "gpt-x", family: "openai/gpt", endpoint: "remote" as const };
 
 export const SAMPLES: { [K in EventType]: EventData<K>[] } = {
   "project.initialized": [{ kind: "project", name: "rag-review", format: "keraia/ledger@1" }],
-  "config.recorded": [{ config, hash: hash("1") }],
+  "config.recorded": [{ config, hash: hash("1") }, { config: { ...config, roles: { ...config.roles, colleague: "gen" } }, hash: hash("1") }],
   "policy.recorded": [{ policy, hash: hash("2") }],
   "glossary.updated": [{ added: ["ResNet-50"], removed: [] }],
   "document.created": [{ document: "related-work", title: "Related work", language: "en", plan: ulid(1) }],
@@ -72,17 +73,23 @@ export const SAMPLES: { [K in EventType]: EventData<K>[] } = {
     document: "related-work", continues: { session: ulid(3), seq: 12 }, config: hash("1"), policy: hash("2"), prompts: { generator: pub }, tools: { names: ["search", "read"], schemas: pub }, plugins: [],
     roles: { generator: llm, extractor: llm, checker: { method: "minicheck", model: "minicheck-roberta-large", revision: "abc123", weights: hash("9") }, auditor: { method: "none" } },
     algorithms: { "D-NUM": "D-NUM@1", label: "label@1" }, sandbox: { active: true, kind: "sandbox-exec", version: "27.0" },
+  }, {
+    document: "related-work", config: hash("1"), policy: hash("2"), prompts: { colleague: pub, extractor: pub }, tools: { names: ["search", "read", "find"], schemas: pub }, plugins: [],
+    roles: { generator: { method: "none" }, colleague: gpt, extractor: llm, checker: { method: "none" }, auditor: { method: "none" } },
+    algorithms: { label: "label@1" }, sandbox: { active: false, kind: "none" },
   }],
-  "session.branched": [{ document: "related-work", parent: ulid(3), from: 12 }],
+  "session.branched": [{ document: "related-work", parent: ulid(3), from: 12 }, { document: "related-work", parent: ulid(3), from: 39, asked: ulid(6) }],
   "session.paused": [{ reason: "escalation", escalation: ulid(4) }, { reason: "restart" }, { reason: "context_too_small" }, { reason: "output_truncated" }],
   "session.resumed": [{ cause: "escalation_answered" }],
   "session.ended": [{ reason: "completed", counts: { events: 120, claims: 9, checks: { pass: 30, fail: 2, inconclusive: 4 } } }],
   "context.epoch_started": [{ epoch: 1, reason: "size", digest: traffic }],
-  "input.received": [{ text: chat, mode: "queue", origin: "user" }],
+  "input.received": [{ text: chat, mode: "queue", origin: "user" }, { text: traffic, mode: "queue", origin: "agent", asked: ulid(6) }],
   "model.requested": [{ call: ulid(5), attempt: 1, role: "generator", provider: "anthropic", model: "model-x", family: "anthropic/claude", params: traffic, epoch: 0, inputs: [hash("7"), hash("8")] }],
   "model.responded": [
     { call: ulid(5), attempt: 1, outcome: "ok", stop: "tool_use", model: "model-x", family: "anthropic/claude", responseId: "msg_1", raw: traffic, usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0 } },
     { call: ulid(5), attempt: 2, outcome: "error", error: "rate_limited", status: 429 },
+    { call: ulid(5), attempt: 3, outcome: "ok", stop: "end", model: "gpt-x", family: "openai/gpt", raw: traffic, unasked: 1 },
+    { call: ulid(5), attempt: 4, outcome: "error", error: "malformed_output", raw: traffic, unasked: 2 },
   ],
   "assistant.visible": [{ call: ulid(5), text: chat, markup: chat, unbound: { numbers: 1, citations: 0, quotes: 0 } }],
   "tool.called": [{ invocation: ulid(6), call: ulid(5), toolCallId: "toolu_1", tool: "read", arguments: traffic }],
@@ -138,9 +145,12 @@ export const SAMPLES: { [K in EventType]: EventData<K>[] } = {
     { check: ulid(52), target: ref, code: "M-SUPPORT-AUDIT", algorithm: "audit@1", inputs: [traffic], flags: [], method: { call: ulid(5), prompt: hash("a"), params: hash("b") }, score: "0.8612", issue: "scope", verdict: "fail", reason: "partially_supported" },
     { check: ulid(53), target: { bibliography: ulid(60), entry: 3 }, code: "D-ID", algorithm: "D-ID@1", inputs: [pub], responses: [answered], flags: [], resolved: WORK, verdict: "pass" },
   ],
-  "probe.recorded": [{ probe: ulid(70), audit: ulid(71), kind: "number_swap", of: ref, statement: "by 10 to 19 points", fragments: [ulid(31)], verdict: "fail", issue: "number", call: ulid(5) }],
+  "probe.recorded": [
+    { probe: ulid(70), audit: ulid(71), kind: "number_swap", of: ref, statement: "by 10 to 19 points", fragments: [ulid(31)], verdict: "fail", issue: "number", call: ulid(5) },
+    { probe: ulid(74), audit: ulid(71), kind: "context", control: true, of: ref, statement: "Dense retrieval gains 9 to 19 points.", fragments: [ulid(31)], verdict: "pass", issue: "none", call: ulid(5) },
+  ],
   "audit.started": [{ audit: ulid(71), document: "related-work", trigger: "submit", seed: hash("0"), auditor: llm, prompt: hash("a"), claims: [ref], probes: 10 }],
-  "audit.completed": [{ audit: ulid(71), outcome: "completed", verdicts: { pass: 1, fail: 0, inconclusive: 0 }, probes: { total: 10, caught: 9, low: "0.5550", high: "0.9975" }, gap: { checkerPassed: 1, auditorFailed: 0 } }],
+  "audit.completed": [{ audit: ulid(71), outcome: "completed", verdicts: { pass: 1, fail: 0, inconclusive: 0 }, probes: { total: 10, caught: 9, low: "0.5550", high: "0.9975" }, controls: { total: 6, failed: 1 }, gap: { checkerPassed: 1, auditorFailed: 0 } }],
   "document.submitted": [{ document: "related-work", branch: ulid(2), ir: pub, note: chat }],
   "document.built": [{
     build: ulid(72), document: "related-work", branch: ulid(2), profile: "draft", targets: ["review", "clean"], ir: pub, report: pub, files: [{ path: "sections/dense-retrieval.tex", content: pub }],

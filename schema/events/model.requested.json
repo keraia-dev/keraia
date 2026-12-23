@@ -103,6 +103,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -233,6 +237,10 @@
           "anyOf": [
             {
               "const": "generator",
+              "type": "string"
+            },
+            {
+              "const": "colleague",
               "type": "string"
             },
             {

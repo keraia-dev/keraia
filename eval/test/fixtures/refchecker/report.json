@@ -1,0 +1,95 @@
+{
+ "records": [
+  {
+   "original_reference": {
+    "bibtex_key": "he2016deep"
+   },
+   "_original_errors": [
+    {
+     "warning_type": "year"
+    },
+    {
+     "info_type": "url"
+    }
+   ]
+  },
+  {
+   "original_reference": {
+    "bibtex_key": "chen2016xgboost"
+   },
+   "_original_errors": [
+    {
+     "error_type": "title"
+    }
+   ]
+  },
+  {
+   "original_reference": {
+    "bibtex_key": "goodfellow2016deep"
+   },
+   "_original_errors": [
+    {
+     "error_type": "unverified"
+    }
+   ]
+  },
+  {
+   "original_reference": {
+    "bibtex_key": "inv-routing"
+   },
+   "_original_errors": [
+    {
+     "error_type": "unverified"
+    }
+   ]
+  },
+  {
+   "original_reference": {
+    "bibtex_key": "devlin-etal-2019-bert"
+   },
+   "_original_errors": [
+    {
+     "error_type": "title"
+    },
+    {
+     "warning_type": "venue"
+    },
+    {
+     "error_type": "author"
+    },
+    {
+     "warning_type": "year"
+    }
+   ],
+   "hallucination_assessment": {
+    "verdict": "LIKELY"
+   }
+  },
+  {
+   "original_reference": {
+    "bibtex_key": "vaswani2017attention"
+   },
+   "_original_errors": [
+    {
+     "info_type": "url"
+    }
+   ]
+  },
+  {
+   "original_reference": {
+    "bibtex_key": "he2016deep-2"
+   },
+   "_original_errors": [
+    {
+     "error_type": "title"
+    },
+    {
+     "warning_type": "year"
+    },
+    {
+     "info_type": "url"
+    }
+   ]
+  }
+ ]
+}

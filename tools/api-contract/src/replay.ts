@@ -392,6 +392,12 @@ export const replaySettings = (): Promise<string> =>
     must((await client.command("/v1/settings/apply", { revision: now.revision, roles, consent: same.consent })).changed === false, "an equal choice was recorded");
     const { body: disabled } = await preview(now.revision, { auditor: { use: "none" } });
     must(disabled.setup.roles.auditor.state === "disabled" && !disabled.setup.independence, "disabled looks like never set");
+    // A second model for the writer to ask. Nobody misses it, it is a destination like any other, and the auditor is compared with it.
+    must(now.setup.roles.colleague.state === "never_set" && !now.setup.problems.some((one: any) => one.role === "colleague"), "somebody is asked to name a colleague");
+    const { body: pair } = await preview(now.revision, { colleague: { use: "service", service: "codex", model: "example-codex-1" } });
+    must(pair.consent && pair.setup.independence.relation === "different" && pair.destinations.some((one: any) => one.service === "codex" && one.isNew && one.roles.includes("colleague")), "a colleague reads along without a word");
+    const { body: kin } = await preview(now.revision, { colleague: { use: "service", service: "google", model: "gemini-helium" } });
+    must(kin.setup.independence.relation === "same", "an auditor of the colleague's family looks independent");
     const { body: blocked } = await preview(now.revision, { generator: { use: "service", service: "ollama", model: "example-small:8b" } });
     must(!blocked.consent && blocked.setup.problems.some((one: any) => one.blocks && one.code === "no_tools"), "a model that cannot write may write");
     const { body: unknown } = await preview(now.revision, { generator: { use: "service", service: "ollama", model: "example-new:30b" } });

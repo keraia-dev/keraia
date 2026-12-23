@@ -127,7 +127,8 @@ class GuardedNet implements Net {
     // Two URLs that differ only in what was scrubbed would share an entry, so such answers are not cached.
     const cache = request.store === "hash-only" || recorded?.removed ? undefined : this.#cache;
     if (cache && request.store !== "hash-only" && request.maxAgeMs) {
-      const hit = cache.get(common.url, request.accept, this.#env.now() - request.maxAgeMs, request.store);
+      const now = this.#env.now();
+      const hit = cache.get(common.url, request.accept, { from: now - request.maxAgeMs, to: now }, request.store);
       if (hit) return { outcome: hit.record.outcome, ...hit };
     }
     if (this.#env.offline) return undetermined({ reason: "offline" });

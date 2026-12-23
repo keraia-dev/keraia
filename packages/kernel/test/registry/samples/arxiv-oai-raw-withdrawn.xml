@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/" 
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd">
+    <responseDate>2026-12-19T20:52:58Z</responseDate>
+                <request verb="GetRecord" identifier="oai:arXiv.org:2612.25107" metadataPrefix="arXivRaw">http://oaipmh.arxiv.org/oai</request>
+
+
+    <GetRecord>
+                <record>
+                <header>
+        <identifier>oai:arXiv.org:2612.25107</identifier>
+        <datestamp>2026-12-17</datestamp>
+            <setSpec>math:math:AG</setSpec>
+    </header>
+
+            <metadata>
+                        <arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://arxiv.org/OAI/arXivRaw/ https://oaipmh.arxiv.org/OAI/arXivRaw.xsd">
+        <id>2612.25107</id>
+        <submitter>Lei Song</submitter>
+            <version version="v1">
+                <date>Tue, 15 Dec 2026 18:49:03 GMT</date>
+                <size>12kb</size>
+            </version>
+            <version version="v2">
+                <date>Wed, 16 Dec 2026 08:32:49 GMT</date>
+                <size>0kb</size>
+                    <source_type>I</source_type>
+            </version>
+        <title>Global log canonical thresholds and basepoint-freeness thresholds on abelian varieties</title>
+        <authors>Lei Song</authors>
+        <categories>math.AG</categories>
+            <comments>This paper is withdrawn to combine its results with similar results obtained independently by another group in a forthcoming joint paper</comments>
+            <license>http://creativecommons.org/licenses/by-nc-nd/4.0/</license>
+            <abstract>[trimmed: abstract]</abstract>
+    </arXivRaw>
+
+            </metadata>
+        </record>
+
+    </GetRecord>
+</OAI-PMH>

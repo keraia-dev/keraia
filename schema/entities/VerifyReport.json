@@ -2297,6 +2297,12 @@
         }
       }
     },
+    "ignoredCopies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "recorded": {
       "additionalProperties": false,
       "type": "object",

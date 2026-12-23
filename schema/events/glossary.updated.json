@@ -95,6 +95,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },

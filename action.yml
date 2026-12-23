@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Keraia check-bib
+description: Finds references that do not exist, are mixed up or were retracted, and says so at their lines of a pull request
+branding:
+  icon: book-open
+  color: blue
+
+inputs:
+  file:
+    description: The .bib, .tex, .bbl or CSL .json file to check. Of a .tex file the parts and bibliographies are read, too.
+    required: true
+  fail-on:
+    description: "fail: only wrong references fail the job; inconclusive: undecided ones do, too; never: nothing does"
+    default: fail
+  sarif:
+    description: "true: send the findings to code scanning as well. Needs the permission security-events: write."
+    default: "false"
+  max-age:
+    description: Days for which an answer of a registry is used again
+    default: "7"
+  contact-email:
+    description: Sent to Crossref and OpenAlex, which then answer faster. Not recorded.
+    default: ""
+  openalex-api-key:
+    description: Raises the number of searches a day that OpenAlex allows. Pass a secret. Not recorded.
+    default: ""
+
+outputs:
+  verdict:
+    description: pass, fail or inconclusive; empty if the check did not take place
+    value: ${{ steps.check.outputs.verdict }}
+  repeat:
+    description: "true if registries were silent, so that running again may decide more"
+    value: ${{ steps.check.outputs.repeat }}
+  fail:
+    description: Number of wrong references
+    value: ${{ steps.check.outputs.fail }}
+  inconclusive:
+    description: Number of undecided references
+    value: ${{ steps.check.outputs.inconclusive }}
+  total:
+    description: Number of references that were checked
+    value: ${{ steps.check.outputs.total }}
+
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version: 1.4.4
+    - name: Install Keraia
+      id: install
+      shell: bash
+      run: |
+        cd "$GITHUB_ACTION_PATH"
+        bun install --frozen-lockfile --ignore-scripts --production
+        echo "key=keraia-check-bib-1-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$RANDOM$RANDOM" >> "$GITHUB_OUTPUT"
+    # Without the answers of earlier runs every push would ask the registries for everything again.
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/keraia-check-bib/cache
+        key: ${{ steps.install.outputs.key }}
+        restore-keys: keraia-check-bib-1-
+    - name: Check the references
+      id: check
+      shell: bash
+      # Through the environment, so that no input can become a part of the script.
+      env:
+        FILE: ${{ inputs.file }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        MAX_AGE: ${{ inputs.max-age }}
+        SARIF: ${{ inputs.sarif }}
+        FOLDER: ${{ runner.temp }}/keraia-check-bib
+        KERAIA_CONTACT_EMAIL: ${{ inputs.contact-email }}
+        OPENALEX_API_KEY: ${{ inputs.openalex-api-key }}
+      run: |
+        mkdir -p "$FOLDER"
+        options=(--github --fail-on "$FAIL_ON" --max-age "$MAX_AGE" --cache "$FOLDER/cache")
+        if [ "$SARIF" = true ]; then options+=(--sarif "$FOLDER/results.sarif"); fi
+        "$GITHUB_ACTION_PATH/packages/cli/bin/keraia-kernel" check-bib "${options[@]}" -- "$FILE"
+    # Also after a failed or cancelled check: the next run goes on from here.
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: always() && steps.check.outcome != 'skipped'
+      with:
+        path: ${{ runner.temp }}/keraia-check-bib/cache
+        key: ${{ steps.install.outputs.key }}
+    - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      if: always() && inputs.sarif == 'true' && steps.check.outputs.verdict != ''
+      with:
+        sarif_file: ${{ runner.temp }}/keraia-check-bib/results.sarif

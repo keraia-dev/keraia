@@ -1,0 +1,111 @@
+{
+ "references": [
+  {
+   "key": "he2016deep",
+   "verdict": "verified",
+   "reasons": []
+  },
+  {
+   "key": "chen2016xgboost",
+   "verdict": "verified",
+   "reasons": []
+  },
+  {
+   "key": "goodfellow2016deep",
+   "verdict": "verified",
+   "reasons": []
+  },
+  {
+   "key": "vapnik1971uniform",
+   "verdict": "verified",
+   "reasons": []
+  },
+  {
+   "key": "inv-routing",
+   "verdict": "not_found",
+   "reasons": []
+  },
+  {
+   "key": "devlin-etal-2019-bert",
+   "verdict": "identifier_conflict",
+   "reasons": []
+  },
+  {
+   "key": "vaswani2017attention",
+   "verdict": "metadata_mismatch",
+   "reasons": []
+  },
+  {
+   "key": "he2016deep-2",
+   "verdict": "metadata_mismatch",
+   "reasons": []
+  },
+  {
+   "key": "wakefield1998ileal",
+   "verdict": "verified",
+   "reasons": []
+  },
+  {
+   "key": "he2016deep-3",
+   "verdict": "metadata_mismatch",
+   "reasons": []
+  }
+ ],
+ "findings": [
+  {
+   "key": "inv-routing",
+   "rule": "REF003",
+   "severity": "error"
+  },
+  {
+   "key": "devlin-etal-2019-bert",
+   "rule": "REF001",
+   "severity": "error"
+  },
+  {
+   "key": "wakefield1998ileal",
+   "rule": "REF004",
+   "severity": "error"
+  },
+  {
+   "key": null,
+   "rule": "RUN001",
+   "severity": "warning"
+  },
+  {
+   "key": "vaswani2017attention",
+   "rule": "REF011",
+   "severity": "warning"
+  },
+  {
+   "key": "he2016deep-2",
+   "rule": "REF012",
+   "severity": "warning"
+  },
+  {
+   "key": "he2016deep-3",
+   "rule": "REF013",
+   "severity": "warning"
+  },
+  {
+   "key": "he2016deep",
+   "rule": "REF016",
+   "severity": "info"
+  },
+  {
+   "key": "vapnik1971uniform",
+   "rule": "REF016",
+   "severity": "info"
+  },
+  {
+   "key": "he2016deep-2",
+   "rule": "REF016",
+   "severity": "info"
+  },
+  {
+   "key": "wakefield1998ileal",
+   "rule": "REF005",
+   "severity": "info"
+  }
+ ]
+}

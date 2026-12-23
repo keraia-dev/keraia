@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Tool calls for models and clients that only offer structured output: the whole turn is one JSON
+// Tool calls for models that only offer structured output: the whole turn is one JSON
 // object, `{ "text": …, "tool_calls": […] }`. History is JSON too, so no text from a source or a
 // tool can pass itself off as another turn.
 

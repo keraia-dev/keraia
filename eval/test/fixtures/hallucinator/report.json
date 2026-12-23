@@ -1,0 +1,123 @@
+[
+ {
+  "references": [
+   {
+    "original_number": 2,
+    "title": "XGBoost: A Scalable Tree Boosting System",
+    "status": "mismatch",
+    "effective_status": "mismatch",
+    "failed_dbs": [
+     "DBLP",
+     "PubMed",
+     "Semantic Scholar"
+    ],
+    "doi_info": {
+     "valid": false
+    }
+   },
+   {
+    "original_number": 6,
+    "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+    "status": "mismatch",
+    "effective_status": "mismatch",
+    "failed_dbs": [
+     "PubMed",
+     "DBLP"
+    ],
+    "doi_info": {
+     "valid": false
+    }
+   },
+   {
+    "original_number": 1,
+    "title": "Deep residual learning for image recognition",
+    "status": "verified",
+    "effective_status": "verified",
+    "failed_dbs": [
+     "PubMed",
+     "DBLP",
+     "Semantic Scholar"
+    ],
+    "doi_info": null
+   },
+   {
+    "original_number": 4,
+    "title": "On the Uniform Convergence of Relative Frequencies of Events to Their Probabilities",
+    "status": "verified",
+    "effective_status": "verified",
+    "failed_dbs": [
+     "PubMed",
+     "DBLP"
+    ],
+    "doi_info": null
+   },
+   {
+    "original_number": 9,
+    "title": "Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children",
+    "status": "verified",
+    "effective_status": "verified",
+    "failed_dbs": [
+     "PubMed"
+    ],
+    "doi_info": {
+     "valid": true
+    }
+   },
+   {
+    "original_number": 10,
+    "title": "Deep residual learning for image recognition",
+    "status": "verified",
+    "effective_status": "verified",
+    "failed_dbs": [
+     "PubMed",
+     "DBLP"
+    ],
+    "doi_info": null
+   },
+   {
+    "original_number": 5,
+    "title": "Hierarchical Sparse Routing for Long-Context Retrieval Transformers",
+    "status": "inconclusive",
+    "effective_status": "inconclusive",
+    "failed_dbs": [
+     "PubMed",
+     "DBLP"
+    ],
+    "doi_info": null
+   },
+   {
+    "original_number": 7,
+    "title": "Attention is all you need",
+    "status": "inconclusive",
+    "effective_status": "inconclusive",
+    "failed_dbs": [
+     "PubMed",
+     "DBLP",
+     "Semantic Scholar"
+    ],
+    "doi_info": null
+   },
+   {
+    "original_number": 8,
+    "title": "Deep residual learning for speech recognition",
+    "status": "inconclusive",
+    "effective_status": "inconclusive",
+    "failed_dbs": [
+     "PubMed",
+     "DBLP",
+     "CrossRef",
+     "Semantic Scholar"
+    ],
+    "doi_info": null
+   },
+   {
+    "original_number": 3,
+    "title": "Deep Learning",
+    "status": "skipped",
+    "effective_status": "skipped",
+    "failed_dbs": [],
+    "doi_info": null
+   }
+  ]
+ }
+]

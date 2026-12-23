@@ -1,0 +1,315 @@
+{
+ "status": "ok",
+ "message-type": "work",
+ "message-version": "1.0.0",
+ "message": {
+  "indexed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     22
+    ]
+   ],
+   "date-time": "2026-12-22T20:58:28Z",
+   "timestamp": 1797973108514,
+   "version": "4.11.3"
+  },
+  "update-to": [
+   {
+    "DOI": "10.1016/j.ijhydene.2023.07.042",
+    "type": "retraction",
+    "label": "Retraction",
+    "source": "publisher",
+    "updated": {
+     "date-parts": [
+      [
+       2024,
+       1,
+       2
+      ]
+     ],
+     "date-time": "2024-01-02T00:00:00Z",
+     "timestamp": 1704153600000
+    }
+   }
+  ],
+  "reference-count": 57,
+  "publisher": "Elsevier BV",
+  "license": [],
+  "funder": [
+   {
+    "DOI": "10.13039/501100004515",
+    "name": "Universiti Kebangsaan Malaysia",
+    "doi-asserted-by": "publisher",
+    "award": [
+     "RS-2022-004"
+    ],
+    "award-info": [
+     {
+      "award-number": [
+       "RS-2022-004"
+      ]
+     }
+    ],
+    "id": [
+     {
+      "id": "10.13039/501100004515",
+      "id-type": "DOI",
+      "asserted-by": "publisher"
+     }
+    ]
+   },
+   {
+    "DOI": "10.13039/501100020901",
+    "name": "Islamic University of Madinah",
+    "doi-asserted-by": "publisher",
+    "id": [
+     {
+      "id": "10.13039/501100020901",
+      "id-type": "DOI",
+      "asserted-by": "publisher"
+     }
+    ]
+   }
+  ],
+  "content-domain": {
+   "domain": [
+    "elsevier.com",
+    "sciencedirect.com"
+   ],
+   "crossmark-restriction": true
+  },
+  "short-container-title": [
+   "International Journal of Hydrogen Energy"
+  ],
+  "published-print": {
+   "date-parts": [
+    [
+     2024,
+     1
+    ]
+   ]
+  },
+  "DOI": "10.1016/j.ijhydene.2023.07.042",
+  "type": "journal-article",
+  "created": {
+   "date-parts": [
+    [
+     2023,
+     7,
+     26
+    ]
+   ],
+   "date-time": "2023-07-26T09:59:11Z",
+   "timestamp": 1690365551000
+  },
+  "page": "700-712",
+  "update-policy": "https://doi.org/10.1016/elsevier_cm_policy",
+  "source": "Crossref",
+  "is-referenced-by-count": 29,
+  "special_numbering": "PA",
+  "title": [
+   "RETRACTED: Phytochemicals assisted green synthesis of copper oxide/cobalt oxide as efficient electrocatalyst for oxygen evolution reaction"
+  ],
+  "prefix": "10.1016",
+  "volume": "51",
+  "author": [
+   {
+    "given": "D.K.",
+    "family": "Sarkar",
+    "sequence": "first",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Vidhya",
+    "family": "Selvanathan",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "M.",
+    "family": "Mottakin",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Md. Ariful",
+    "family": "Islam",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Hamad",
+    "family": "Almohamadi",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Nabeel H.",
+    "family": "Alharthi",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Md.",
+    "family": "Akhtaruzzaman",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   }
+  ],
+  "member": "78",
+  "reference": [],
+  "updated-by": [
+   {
+    "DOI": "10.1016/j.ijhydene.2023.07.042",
+    "type": "retraction",
+    "label": "Retraction",
+    "source": "publisher",
+    "updated": {
+     "date-parts": [
+      [
+       2024,
+       1,
+       2
+      ]
+     ],
+     "date-time": "2024-01-02T00:00:00Z",
+     "timestamp": 1704153600000
+    }
+   },
+   {
+    "DOI": "10.1016/j.ijhydene.2026.157666",
+    "type": "erratum",
+    "label": "Erratum",
+    "source": "publisher",
+    "updated": {
+     "date-parts": [
+      [
+       2026,
+       9,
+       25
+      ]
+     ],
+     "date-time": "2026-09-25T00:00:00Z",
+     "timestamp": 1790294400000
+    }
+   },
+   {
+    "DOI": "10.1016/j.ijhydene.2026.157666",
+    "type": "erratum",
+    "label": "Erratum",
+    "source": "publisher",
+    "updated": {
+     "date-parts": [
+      [
+       2026,
+       10,
+       21
+      ]
+     ],
+     "date-time": "2026-10-21T00:00:00Z",
+     "timestamp": 1792540800000
+    }
+   }
+  ],
+  "container-title": [
+   "International Journal of Hydrogen Energy"
+  ],
+  "original-title": [],
+  "language": "en",
+  "link": [],
+  "deposited": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     22
+    ]
+   ],
+   "date-time": "2026-12-22T19:58:49Z",
+   "timestamp": 1797969529000
+  },
+  "score": 1,
+  "resource": {
+   "primary": {
+    "URL": "https://linkinghub.elsevier.com/retrieve/pii/S0360319923034341"
+   }
+  },
+  "subtitle": [],
+  "short-title": [],
+  "issued": {
+   "date-parts": [
+    [
+     2024,
+     1
+    ]
+   ]
+  },
+  "references-count": 57,
+  "alternative-id": [],
+  "URL": "https://doi.org/10.1016/j.ijhydene.2023.07.042",
+  "relation": {},
+  "ISSN": [
+   "0360-3199"
+  ],
+  "issn-type": [
+   {
+    "value": "0360-3199",
+    "type": "print"
+   }
+  ],
+  "subject": [],
+  "published": {
+   "date-parts": [
+    [
+     2024,
+     1
+    ]
+   ]
+  },
+  "assertion": []
+ }
+}

@@ -103,6 +103,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -1110,6 +1114,26 @@
                   {
                     "const": "replaced",
                     "type": "string"
+                  },
+                  {
+                    "const": "out_of_context",
+                    "type": "string"
+                  },
+                  {
+                    "const": "points_back",
+                    "type": "string"
+                  },
+                  {
+                    "const": "number_typed",
+                    "type": "string"
+                  },
+                  {
+                    "const": "own_data",
+                    "type": "string"
+                  },
+                  {
+                    "const": "unit_differs",
+                    "type": "string"
                   }
                 ]
               }
@@ -1211,6 +1235,43 @@
                     "minimum": 0,
                     "maximum": 9007199254740991,
                     "type": "integer"
+                  }
+                }
+              }
+            },
+            "numbers": {
+              "type": "array",
+              "items": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "number",
+                  "origin"
+                ],
+                "properties": {
+                  "number": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "origin": {
+                    "anyOf": [
+                      {
+                        "const": "number_typed",
+                        "type": "string"
+                      },
+                      {
+                        "const": "own_data",
+                        "type": "string"
+                      },
+                      {
+                        "const": "number_not_in_run",
+                        "type": "string"
+                      },
+                      {
+                        "const": "number_in_run",
+                        "type": "string"
+                      }
+                    ]
                   }
                 }
               }
@@ -2127,6 +2188,26 @@
                   {
                     "const": "replaced",
                     "type": "string"
+                  },
+                  {
+                    "const": "out_of_context",
+                    "type": "string"
+                  },
+                  {
+                    "const": "points_back",
+                    "type": "string"
+                  },
+                  {
+                    "const": "number_typed",
+                    "type": "string"
+                  },
+                  {
+                    "const": "own_data",
+                    "type": "string"
+                  },
+                  {
+                    "const": "unit_differs",
+                    "type": "string"
                   }
                 ]
               }
@@ -2232,6 +2313,43 @@
                 }
               }
             },
+            "numbers": {
+              "type": "array",
+              "items": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "number",
+                  "origin"
+                ],
+                "properties": {
+                  "number": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "origin": {
+                    "anyOf": [
+                      {
+                        "const": "number_typed",
+                        "type": "string"
+                      },
+                      {
+                        "const": "own_data",
+                        "type": "string"
+                      },
+                      {
+                        "const": "number_not_in_run",
+                        "type": "string"
+                      },
+                      {
+                        "const": "number_in_run",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
             "verdict": {
               "anyOf": [
                 {
@@ -2323,6 +2441,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "cut_sentence",
+                  "type": "string"
+                },
+                {
                   "const": "number_missing",
                   "type": "string"
                 },
@@ -2352,6 +2474,14 @@
                 },
                 {
                   "const": "joined_number",
+                  "type": "string"
+                },
+                {
+                  "const": "number_typed",
+                  "type": "string"
+                },
+                {
+                  "const": "own_data",
                   "type": "string"
                 },
                 {
@@ -2576,6 +2706,10 @@
                 },
                 {
                   "const": "model_mismatch",
+                  "type": "string"
+                },
+                {
+                  "const": "out_of_context",
                   "type": "string"
                 }
               ]

@@ -103,6 +103,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -464,6 +468,10 @@
                     },
                     {
                       "const": "metadata_only",
+                      "type": "string"
+                    },
+                    {
+                      "const": "hidden_text",
                       "type": "string"
                     }
                   ]

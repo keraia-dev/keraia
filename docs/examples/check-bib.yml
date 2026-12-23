@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Copy to .github/workflows/ of the repository with your paper. Put the repository of Keraia and a commit of it in the
+# place of OWNER/keraia@COMMIT.
+name: References
+on:
+  pull_request:
+    paths: ["**.bib", "**.tex"]
+  push:
+    branches: [main]
+    paths: ["**.bib", "**.tex"]
+  # A work can be retracted long after you cited it.
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Only for `sarif: true`.
+  security-events: write
+
+jobs:
+  references:
+    runs-on: ubuntu-latest
+    # Crossref needs some seconds for every reference without a DOI.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: OWNER/keraia@COMMIT
+        with:
+          file: paper.tex
+          # Pull requests from forks may not write to code scanning. The annotations show there all the same.
+          sarif: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          max-age: ${{ github.event_name == 'schedule' && '1' || '7' }}

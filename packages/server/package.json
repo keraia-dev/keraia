@@ -1,0 +1,31 @@
+{
+  "name": "@keraia/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "exports": {
+    "./main": "./src/main.ts",
+    "./run": "./src/run.ts",
+    "./seams": "./src/seams.ts",
+    "./start": "./src/start/launcher.ts",
+    "./tools": "./src/start/tools.ts",
+    "./ties": "./src/writer/contradictions.ts",
+    "./client": "./src/client/index.ts",
+    "./ports": "./src/ports/index.ts",
+    "./codes": "./src/codes.ts"
+  },
+  "scripts": {
+    "generate": "bun scripts/generate-contract.ts",
+    "cases": "bun scripts/cases.ts"
+  },
+  "dependencies": {
+    "@keraia/audit": "workspace:*",
+    "@keraia/host": "workspace:*",
+    "@keraia/kernel": "workspace:*",
+    "@keraia/providers": "workspace:*",
+    "@keraia/schema": "workspace:*",
+    "@keraia/sources": "workspace:*",
+    "@keraia/workers": "workspace:*"
+  }
+}

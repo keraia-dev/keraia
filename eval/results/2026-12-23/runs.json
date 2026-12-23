@@ -1,0 +1,1312 @@
+[
+ {
+  "tool": "check-bib",
+  "version": "0.1.0",
+  "chunk": 1,
+  "startedAt": "2026-12-23T12:39:27.538Z",
+  "seconds": 181.565,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "code": "5d4020a3cecbb9b477f56cec87953ec79c0a8d8c19bc6a4814c6f742cc967f05",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "api.dblp.org": {
+    "sent": 33,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 55,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 15,
+    "refused": 1
+   },
+   "api.datacite.org": {
+    "sent": 8,
+    "refused": 8
+   },
+   "oaipmh.arxiv.org": {
+    "sent": 10,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "check-bib",
+  "version": "0.1.0",
+  "chunk": 2,
+  "startedAt": "2026-12-23T12:54:30.499Z",
+  "seconds": 151.25,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "code": "5d4020a3cecbb9b477f56cec87953ec79c0a8d8c19bc6a4814c6f742cc967f05",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "api.dblp.org": {
+    "sent": 25,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 51,
+    "refused": 0
+   },
+   "api.datacite.org": {
+    "sent": 8,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 16,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "check-bib",
+  "version": "0.1.0",
+  "chunk": 3,
+  "startedAt": "2026-12-23T13:04:52.855Z",
+  "seconds": 237.026,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "code": "5d4020a3cecbb9b477f56cec87953ec79c0a8d8c19bc6a4814c6f742cc967f05",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 5,
+    "refused": 0
+   },
+   "api.dblp.org": {
+    "sent": 29,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 54,
+    "refused": 1
+   },
+   "api.datacite.org": {
+    "sent": 8,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 19,
+    "refused": 1
+   }
+  }
+ },
+ {
+  "tool": "check-bib",
+  "version": "0.1.0",
+  "chunk": 4,
+  "startedAt": "2026-12-23T13:19:11.012Z",
+  "seconds": 276.593,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "code": "5d4020a3cecbb9b477f56cec87953ec79c0a8d8c19bc6a4814c6f742cc967f05",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 3,
+    "refused": 0
+   },
+   "api.dblp.org": {
+    "sent": 33,
+    "refused": 0
+   },
+   "api.datacite.org": {
+    "sent": 7,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 77,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 27,
+    "refused": 4
+   }
+  }
+ },
+ {
+  "tool": "check-bib",
+  "version": "0.1.0",
+  "chunk": 5,
+  "startedAt": "2026-12-23T13:41:53.143Z",
+  "seconds": 181.738,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0839,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "code": "5d4020a3cecbb9b477f56cec87953ec79c0a8d8c19bc6a4814c6f742cc967f05",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 6,
+    "refused": 0
+   },
+   "api.dblp.org": {
+    "sent": 28,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 56,
+    "refused": 0
+   },
+   "api.datacite.org": {
+    "sent": 10,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 19,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "check-bib",
+  "version": "0.1.0",
+  "chunk": 6,
+  "startedAt": "2026-12-23T14:04:27.003Z",
+  "seconds": 197.992,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0837,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "code": "5d4020a3cecbb9b477f56cec87953ec79c0a8d8c19bc6a4814c6f742cc967f05",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 5,
+    "refused": 0
+   },
+   "api.dblp.org": {
+    "sent": 30,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 54,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 18,
+    "refused": 4
+   },
+   "api.datacite.org": {
+    "sent": 5,
+    "refused": 4
+   },
+   "oaipmh.arxiv.org": {
+    "sent": 11,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "check-bib",
+  "version": "0.1.0",
+  "chunk": 7,
+  "startedAt": "2026-12-23T14:15:30.228Z",
+  "seconds": 132.954,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0837,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "code": "5d4020a3cecbb9b477f56cec87953ec79c0a8d8c19bc6a4814c6f742cc967f05",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 3,
+    "refused": 0
+   },
+   "api.dblp.org": {
+    "sent": 29,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 60,
+    "refused": 0
+   },
+   "api.datacite.org": {
+    "sent": 7,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 16,
+    "refused": 0
+   },
+   "export.arxiv.org": {
+    "sent": 4,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "check-bib",
+  "version": "0.1.0",
+  "chunk": 8,
+  "startedAt": "2026-12-23T14:19:35.261Z",
+  "seconds": 223.284,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0826,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "code": "5d4020a3cecbb9b477f56cec87953ec79c0a8d8c19bc6a4814c6f742cc967f05",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 7,
+    "refused": 0
+   },
+   "api.dblp.org": {
+    "sent": 40,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 63,
+    "refused": 0
+   },
+   "api.datacite.org": {
+    "sent": 9,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 22,
+    "refused": 0
+   },
+   "export.arxiv.org": {
+    "sent": 3,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "paper-preflight",
+  "version": "1.0.0",
+  "chunk": 1,
+  "startedAt": "2026-12-23T11:57:51.066Z",
+  "seconds": 145.644,
+  "exit": 2,
+  "answered": 29,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 1,
+    "refused": 1
+   },
+   "api.crossref.org": {
+    "sent": 20,
+    "refused": 0
+   },
+   "api.datacite.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "export.arxiv.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "sparql.dblp.org": {
+    "sent": 6,
+    "refused": 0
+   },
+   "sites.google.com": {
+    "sent": 1,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "paper-preflight",
+  "version": "1.0.0",
+  "chunk": 2,
+  "startedAt": "2026-12-23T12:57:03.396Z",
+  "seconds": 112.994,
+  "exit": 2,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 5,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 1,
+    "refused": 1
+   },
+   "api.crossref.org": {
+    "sent": 14,
+    "refused": 0
+   },
+   "api.datacite.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "export.arxiv.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "sparql.dblp.org": {
+    "sent": 6,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "paper-preflight",
+  "version": "1.0.0",
+  "chunk": 3,
+  "startedAt": "2026-12-23T13:09:09.912Z",
+  "seconds": 134.908,
+  "exit": 2,
+  "answered": 29,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 3,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 1,
+    "refused": 1
+   },
+   "api.datacite.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 16,
+    "refused": 0
+   },
+   "export.arxiv.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "sparql.dblp.org": {
+    "sent": 6,
+    "refused": 0
+   },
+   "api.github.com": {
+    "sent": 1,
+    "refused": 0
+   },
+   "huggingface.co": {
+    "sent": 1,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "paper-preflight",
+  "version": "1.0.0",
+  "chunk": 4,
+  "startedAt": "2026-12-23T13:23:49.022Z",
+  "seconds": 128.584,
+  "exit": 2,
+  "answered": 29,
+  "openalexBudgetBefore": 0.1,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 18,
+    "refused": 3
+   },
+   "api.datacite.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "export.arxiv.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "sparql.dblp.org": {
+    "sent": 6,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "paper-preflight",
+  "version": "1.0.0",
+  "chunk": 5,
+  "startedAt": "2026-12-23T13:44:55.847Z",
+  "seconds": 208.922,
+  "exit": 2,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0839,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 23,
+    "refused": 0
+   },
+   "api.datacite.org": {
+    "sent": 2,
+    "refused": 2
+   },
+   "export.arxiv.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "sparql.dblp.org": {
+    "sent": 6,
+    "refused": 0
+   },
+   "api.github.com": {
+    "sent": 1,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "paper-preflight",
+  "version": "1.0.0",
+  "chunk": 6,
+  "startedAt": "2026-12-23T13:57:51.454Z",
+  "seconds": 20.849,
+  "exit": 2,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0838,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 1,
+    "refused": 1
+   },
+   "api.openalex.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "api.datacite.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "export.arxiv.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "sparql.dblp.org": {
+    "sent": 7,
+    "refused": 0
+   },
+   "open-research-europe.ec.europa.eu": {
+    "sent": 1,
+    "refused": 1
+   }
+  }
+ },
+ {
+  "tool": "paper-preflight",
+  "version": "1.0.0",
+  "chunk": 7,
+  "startedAt": "2026-12-23T14:17:44.556Z",
+  "seconds": 109.155,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0837,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 4,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "api.datacite.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 14,
+    "refused": 0
+   },
+   "export.arxiv.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "sparql.dblp.org": {
+    "sent": 7,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "paper-preflight",
+  "version": "1.0.0",
+  "chunk": 8,
+  "startedAt": "2026-12-23T14:23:19.516Z",
+  "seconds": 190.928,
+  "exit": 2,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0826,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "doi.org": {
+    "sent": 5,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "api.datacite.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "api.crossref.org": {
+    "sent": 24,
+    "refused": 1
+   },
+   "export.arxiv.org": {
+    "sent": 2,
+    "refused": 0
+   },
+   "sparql.dblp.org": {
+    "sent": 7,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "hallucinator",
+  "version": "0.2.6",
+  "chunk": 1,
+  "startedAt": "2026-12-23T12:00:17.944Z",
+  "seconds": 466.248,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "queries in its log, a lower bound",
+  "requests": {
+   "PubMed": {
+    "sent": 29,
+    "refused": 29
+   },
+   "ACL Anthology": {
+    "sent": 29,
+    "refused": 0
+   },
+   "Open Library": {
+    "sent": 26,
+    "refused": 0
+   },
+   "DBLP": {
+    "sent": 26,
+    "refused": 26
+   },
+   "Semantic Scholar": {
+    "sent": 15,
+    "refused": 12
+   },
+   "DOI": {
+    "sent": 8,
+    "refused": 0
+   },
+   "Europe PMC": {
+    "sent": 25,
+    "refused": 2
+   },
+   "arXiv": {
+    "sent": 25,
+    "refused": 3
+   },
+   "CrossRef": {
+    "sent": 18,
+    "refused": 4
+   }
+  }
+ },
+ {
+  "tool": "hallucinator",
+  "version": "0.2.6",
+  "chunk": 2,
+  "startedAt": "2026-12-23T12:30:50.128Z",
+  "seconds": 516.074,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "queries in its log, a lower bound",
+  "requests": {
+   "PubMed": {
+    "sent": 29,
+    "refused": 29
+   },
+   "ACL Anthology": {
+    "sent": 29,
+    "refused": 0
+   },
+   "DBLP": {
+    "sent": 29,
+    "refused": 29
+   },
+   "Open Library": {
+    "sent": 28,
+    "refused": 0
+   },
+   "Europe PMC": {
+    "sent": 29,
+    "refused": 0
+   },
+   "DOI": {
+    "sent": 15,
+    "refused": 0
+   },
+   "Semantic Scholar": {
+    "sent": 13,
+    "refused": 13
+   },
+   "CrossRef": {
+    "sent": 15,
+    "refused": 1
+   },
+   "arXiv": {
+    "sent": 21,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "hallucinator",
+  "version": "0.2.6",
+  "chunk": 3,
+  "startedAt": "2026-12-23T13:11:26.297Z",
+  "seconds": 463.256,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "queries in its log, a lower bound",
+  "requests": {
+   "PubMed": {
+    "sent": 26,
+    "refused": 26
+   },
+   "DBLP": {
+    "sent": 26,
+    "refused": 26
+   },
+   "ACL Anthology": {
+    "sent": 28,
+    "refused": 0
+   },
+   "Open Library": {
+    "sent": 26,
+    "refused": 0
+   },
+   "Europe PMC": {
+    "sent": 27,
+    "refused": 0
+   },
+   "Semantic Scholar": {
+    "sent": 12,
+    "refused": 12
+   },
+   "DOI": {
+    "sent": 10,
+    "refused": 0
+   },
+   "arXiv": {
+    "sent": 25,
+    "refused": 0
+   },
+   "CrossRef": {
+    "sent": 15,
+    "refused": 5
+   }
+  }
+ },
+ {
+  "tool": "hallucinator",
+  "version": "0.2.6",
+  "chunk": 4,
+  "startedAt": "2026-12-23T13:25:58.653Z",
+  "seconds": 626.069,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0999,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "queries in its log, a lower bound",
+  "requests": {
+   "PubMed": {
+    "sent": 28,
+    "refused": 28
+   },
+   "ACL Anthology": {
+    "sent": 29,
+    "refused": 0
+   },
+   "DOI": {
+    "sent": 10,
+    "refused": 0
+   },
+   "DBLP": {
+    "sent": 27,
+    "refused": 27
+   },
+   "Europe PMC": {
+    "sent": 28,
+    "refused": 0
+   },
+   "Open Library": {
+    "sent": 27,
+    "refused": 0
+   },
+   "Semantic Scholar": {
+    "sent": 17,
+    "refused": 14
+   },
+   "arXiv": {
+    "sent": 24,
+    "refused": 0
+   },
+   "CrossRef": {
+    "sent": 19,
+    "refused": 4
+   }
+  }
+ },
+ {
+  "tool": "hallucinator",
+  "version": "0.2.6",
+  "chunk": 5,
+  "startedAt": "2026-12-23T13:48:25.662Z",
+  "seconds": 564.878,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0838,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "queries in its log, a lower bound",
+  "requests": {
+   "PubMed": {
+    "sent": 26,
+    "refused": 26
+   },
+   "ACL Anthology": {
+    "sent": 27,
+    "refused": 0
+   },
+   "Europe PMC": {
+    "sent": 22,
+    "refused": 2
+   },
+   "Open Library": {
+    "sent": 25,
+    "refused": 0
+   },
+   "DOI": {
+    "sent": 10,
+    "refused": 0
+   },
+   "DBLP": {
+    "sent": 24,
+    "refused": 24
+   },
+   "Semantic Scholar": {
+    "sent": 14,
+    "refused": 12
+   },
+   "arXiv": {
+    "sent": 24,
+    "refused": 0
+   },
+   "CrossRef": {
+    "sent": 18,
+    "refused": 2
+   }
+  }
+ },
+ {
+  "tool": "hallucinator",
+  "version": "0.2.6",
+  "chunk": 6,
+  "startedAt": "2026-12-23T13:58:13.269Z",
+  "seconds": 372.734,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0837,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "queries in its log, a lower bound",
+  "requests": {
+   "PubMed": {
+    "sent": 27,
+    "refused": 27
+   },
+   "Open Library": {
+    "sent": 27,
+    "refused": 0
+   },
+   "ACL Anthology": {
+    "sent": 27,
+    "refused": 0
+   },
+   "DBLP": {
+    "sent": 27,
+    "refused": 27
+   },
+   "Europe PMC": {
+    "sent": 27,
+    "refused": 0
+   },
+   "arXiv": {
+    "sent": 27,
+    "refused": 0
+   },
+   "DOI": {
+    "sent": 7,
+    "refused": 0
+   },
+   "Semantic Scholar": {
+    "sent": 11,
+    "refused": 10
+   },
+   "CrossRef": {
+    "sent": 14,
+    "refused": 2
+   }
+  }
+ },
+ {
+  "tool": "hallucinator",
+  "version": "0.2.6",
+  "chunk": 7,
+  "startedAt": "2026-12-23T14:07:46.345Z",
+  "seconds": 462.706,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0837,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "queries in its log, a lower bound",
+  "requests": {
+   "PubMed": {
+    "sent": 26,
+    "refused": 26
+   },
+   "ACL Anthology": {
+    "sent": 28,
+    "refused": 0
+   },
+   "DBLP": {
+    "sent": 24,
+    "refused": 24
+   },
+   "Open Library": {
+    "sent": 24,
+    "refused": 0
+   },
+   "Europe PMC": {
+    "sent": 26,
+    "refused": 0
+   },
+   "DOI": {
+    "sent": 15,
+    "refused": 0
+   },
+   "Semantic Scholar": {
+    "sent": 15,
+    "refused": 14
+   },
+   "CrossRef": {
+    "sent": 24,
+    "refused": 2
+   },
+   "arXiv": {
+    "sent": 18,
+    "refused": 14
+   }
+  }
+ },
+ {
+  "tool": "hallucinator",
+  "version": "0.2.6",
+  "chunk": 8,
+  "startedAt": "2026-12-23T14:26:31.418Z",
+  "seconds": 358.772,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0815,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "queries in its log, a lower bound",
+  "requests": {
+   "PubMed": {
+    "sent": 27,
+    "refused": 27
+   },
+   "ACL Anthology": {
+    "sent": 27,
+    "refused": 0
+   },
+   "DBLP": {
+    "sent": 26,
+    "refused": 26
+   },
+   "Open Library": {
+    "sent": 26,
+    "refused": 0
+   },
+   "Europe PMC": {
+    "sent": 27,
+    "refused": 0
+   },
+   "DOI": {
+    "sent": 6,
+    "refused": 0
+   },
+   "Semantic Scholar": {
+    "sent": 13,
+    "refused": 12
+   },
+   "CrossRef": {
+    "sent": 16,
+    "refused": 2
+   },
+   "arXiv": {
+    "sent": 26,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "citegate",
+  "version": "0.3.0",
+  "chunk": 1,
+  "startedAt": "2026-12-23T12:08:06.016Z",
+  "seconds": 405.417,
+  "exit": 1,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "api.crossref.org": {
+    "sent": 40,
+    "refused": 1
+   },
+   "api.openalex.org": {
+    "sent": 67,
+    "refused": 54
+   },
+   "dblp.org": {
+    "sent": 45,
+    "refused": 45
+   }
+  }
+ },
+ {
+  "tool": "citegate",
+  "version": "0.3.0",
+  "chunk": 2,
+  "startedAt": "2026-12-23T12:42:30.261Z",
+  "seconds": 311.088,
+  "exit": 1,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "api.crossref.org": {
+    "sent": 43,
+    "refused": 1
+   },
+   "api.openalex.org": {
+    "sent": 52,
+    "refused": 30
+   },
+   "dblp.org": {
+    "sent": 27,
+    "refused": 27
+   }
+  }
+ },
+ {
+  "tool": "citegate",
+  "version": "0.3.0",
+  "chunk": 3,
+  "startedAt": "2026-12-23T12:58:57.382Z",
+  "seconds": 354.348,
+  "exit": 1,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "api.crossref.org": {
+    "sent": 33,
+    "refused": 1
+   },
+   "api.openalex.org": {
+    "sent": 46,
+    "refused": 30
+   },
+   "dblp.org": {
+    "sent": 21,
+    "refused": 21
+   }
+  }
+ },
+ {
+  "tool": "citegate",
+  "version": "0.3.0",
+  "chunk": 4,
+  "startedAt": "2026-12-23T13:36:26.268Z",
+  "seconds": 325.744,
+  "exit": 1,
+  "answered": 29,
+  "openalexBudgetBefore": 0.0999,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "api.crossref.org": {
+    "sent": 46,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 40,
+    "refused": 1
+   },
+   "dblp.org": {
+    "sent": 15,
+    "refused": 15
+   }
+  }
+ },
+ {
+  "tool": "refchecker",
+  "version": "3.1.23",
+  "chunk": 1,
+  "startedAt": "2026-12-23T12:14:52.573Z",
+  "seconds": 956.61,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "export.arxiv.org": {
+    "sent": 14,
+    "refused": 0
+   },
+   "arxiv.org": {
+    "sent": 37,
+    "refused": 0
+   },
+   "api.semanticscholar.org": {
+    "sent": 318,
+    "refused": 290
+   },
+   "query.wikidata.org": {
+    "sent": 17,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 39,
+    "refused": 39
+   },
+   "aclanthology.org": {
+    "sent": 13,
+    "refused": 0
+   },
+   "dblp.org": {
+    "sent": 40,
+    "refused": 40
+   },
+   "api.crossref.org": {
+    "sent": 33,
+    "refused": 0
+   },
+   "sites.google.com": {
+    "sent": 1,
+    "refused": 0
+   },
+   "api.openreview.net": {
+    "sent": 7,
+    "refused": 0
+   },
+   "scinlp.org": {
+    "sent": 1,
+    "refused": 0
+   },
+   "api2.openreview.net": {
+    "sent": 2,
+    "refused": 0
+   },
+   "openreview.net": {
+    "sent": 8,
+    "refused": 0
+   }
+  }
+ },
+ {
+  "tool": "refchecker",
+  "version": "3.1.23",
+  "chunk": 2,
+  "startedAt": "2026-12-23T12:47:42.290Z",
+  "seconds": 406.836,
+  "exit": 0,
+  "answered": 29,
+  "openalexBudgetBefore": 0,
+  "protocol": "94ac34c15f8ff7da19aeb4d3aaffc60d8f643c6c85d9a304d8873d9028d34d7c",
+  "sample": "8198c31f9be0601839c56d3bb5864c9492d0936ea32dcf2d80bb68dbcd7ae907",
+  "references": 29,
+  "counted": "every request",
+  "requests": {
+   "export.arxiv.org": {
+    "sent": 5,
+    "refused": 0
+   },
+   "api.semanticscholar.org": {
+    "sent": 108,
+    "refused": 88
+   },
+   "arxiv.org": {
+    "sent": 51,
+    "refused": 0
+   },
+   "query.wikidata.org": {
+    "sent": 22,
+    "refused": 0
+   },
+   "api.openalex.org": {
+    "sent": 12,
+    "refused": 12
+   },
+   "aclanthology.org": {
+    "sent": 4,
+    "refused": 0
+   },
+   "dblp.org": {
+    "sent": 10,
+    "refused": 10
+   },
+   "api.crossref.org": {
+    "sent": 26,
+    "refused": 2
+   },
+   "api.openreview.net": {
+    "sent": 5,
+    "refused": 0
+   },
+   "api2.openreview.net": {
+    "sent": 2,
+    "refused": 0
+   },
+   "openreview.net": {
+    "sent": 8,
+    "refused": 0
+   },
+   "doi.org": {
+    "sent": 2,
+    "refused": 0
+   }
+  }
+ }
+]

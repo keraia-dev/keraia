@@ -1,0 +1,2 @@
+# Test papers are fetched and pinned by hash, never committed.
+/tests/.papers/

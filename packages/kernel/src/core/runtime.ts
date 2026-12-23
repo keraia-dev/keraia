@@ -2,6 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { fsyncSync } from "node:fs";
+import type { Host } from "./host.ts";
 
 /** What the kernel gets from outside. Everything that needs it takes it as an argument. */
 export interface Runtime {
@@ -15,6 +16,10 @@ export interface Runtime {
    * pass a function that uses F_FULLFSYNC (LAWS.md, "What these laws do not cover").
    */
   sync(fd: number): void;
+  /** Who this process is, for the lock of a ledger; by default `systemHost()`. */
+  readonly host?: Host;
+  /** Hears of the named steps of a takeover (lock.ts), so that tests can interrupt it. */
+  readonly step?: (name: string) => void;
 }
 
 export const systemRuntime: Runtime = { now: () => Date.now(), random: (size) => randomBytes(size), sync: (fd) => fsyncSync(fd) };

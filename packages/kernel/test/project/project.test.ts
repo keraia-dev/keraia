@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import type { LedgerEvent } from "@keraia/schema";
 import { Ledger, LedgerError, hashJson } from "../../src/core/index.ts";
-import { ProjectError, initProject, openProject, projectPaths } from "../../src/project/index.ts";
+import { ProjectError, initProject, projectPaths } from "../../src/project/index.ts";
+import { openProject } from "../support/project.ts";
 import { fakeRuntime, tempDir } from "../support/env.ts";
 
 const config = { project: { name: "review" } };

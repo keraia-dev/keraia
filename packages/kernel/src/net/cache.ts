@@ -26,13 +26,15 @@ export class HttpCache {
     this.#blobs = blobs;
   }
 
-  get(url: string, accept: string | undefined, notBefore: number, label: OpenLabel): { record: AnsweredRecord; bytes: Uint8Array } | undefined {
+  /** An answer that was given within this time. One from the future was stored under a wrong clock, and nobody knows how old it is. */
+  get(url: string, accept: string | undefined, given: { readonly from: number; readonly to: number }, label: OpenLabel): { record: AnsweredRecord; bytes: Uint8Array } | undefined {
     try {
       const { record } = JSON.parse(readFileSync(this.#path(url, accept), "utf8")) as { record: unknown };
       const checked = check(FetchRecord, record);
       if (!checked.ok || checked.value.outcome === "undetermined") return undefined;
       const found = checked.value;
-      if (found.url !== url || found.accept !== accept || Date.parse(found.at) < notBefore) return undefined;
+      const at = Date.parse(found.at);
+      if (found.url !== url || found.accept !== accept || at < given.from || at > given.to) return undefined;
       const bytes = this.#blobs.get({ sha256: found.sha256, class: label.class });
       return { record: { ...found, cached: true, body: { sha256: found.sha256, ...label } }, bytes };
     } catch (error) {

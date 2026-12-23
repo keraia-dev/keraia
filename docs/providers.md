@@ -9,6 +9,8 @@ Keraia needs a model for each of four roles. You choose them, each on its own, a
 | `checker` | tells the writer, while it works, whether a passage supports a sentence | answers of a given shape |
 | `auditor` | judges after the writing whether each paraphrase follows from its source | answers of a given shape, and another family than the writer |
 
+A fifth role is optional. The `colleague` is a second model that the writer can ask for sources, for a second look at a passage, or for evidence against a sentence. It needs what the writer needs. Without the line `colleague = …` nobody is asked. See [Two agents together](#two-agents-together).
+
 There are three ways to reach a model. Keraia prefers none of them, and you can use a different one for every role.
 
 1. **An agent you already use**, such as Claude Agent or Codex, through the software of its vendor and your own sign-in.
@@ -135,7 +137,47 @@ An answer counts as the auditor's only if it comes from the model you chose. Gat
 
 ## Agents
 
-For Claude Agent write `service = "claude-agent"` and `provider = "claude-cli"`, for Codex `service = "codex"` and `provider = "codex-cli"`. You sign in with the program of the vendor, and the terms of your account there apply. They differ between personal and business plans.
+Keraia can work through the client of a vendor that is installed on your computer and signed in to your account there. The client brings the model and the sign-in. Which tools exist, what the model reads and what is recorded stays with Keraia.
+
+| | Claude Agent | Codex |
+|---|---|---|
+| Entry | `service = "claude-agent"`, `provider = "claude-cli"` | `service = "codex"`, `provider = "codex-cli"` |
+| Program | [Claude Code](https://code.claude.com/docs/en/setup), `claude` | [Codex](https://learn.chatgpt.com/docs), `codex` |
+| Sign in, in your terminal | `claude auth login` | `codex login` |
+| Whose limits | Your Claude plan, the same limits as your chats | The Codex allowance of your ChatGPT plan |
+
+**What you need.** The program on your `PATH`, a sign-in, and **macOS**. Keraia starts a client only inside a sandbox of the system, and ours exists for macOS only. On Linux use a key or a local model. They cooperate in the same way.
+
+**You sign in, Keraia does not.** It prints the command and never runs it. It opens no login file and no keychain, reads no variable that holds a sign-in token, and passes none on. An API key in your environment does not reach the client either: it would turn your plan into paid use without a word.
+
+**Before the first use** press the key that checks the client in the settings. Keraia starts it for 15 seconds at most, without a prompt, and says whether it is ready and what it pays with. It also rehearses each version of the client once against this computer, to see that nothing but Keraia's own text gets into a request. If something would, such as a global `AGENTS.md` for Codex or the settings of an organisation, nothing is sent and the message says why.
+
+**What goes where.** Everything the role reads goes to the vendor of the client, as with a key. Two things come on top:
+
+- Claude Code sends the e-mail address of your account to Anthropic with each request. Keraia removes it from every answer and keeps it nowhere.
+- The tools of the client itself (its shell, its editor, its web search) are switched off and never run. The model gets the tools of Keraia, and each call goes through Keraia's own checks.
+
+**When the plan is used up,** the work stops and says until when. If you have switched on paid credits with the vendor, the client may go on with them. Keraia sees that only from an answer. It uses that answer, sends nothing more, and waits until you have checked the client again and seen what it costs. Another model takes over only if you give the work to it.
+
+**The rules of the vendors**, in our words, read on 2026-12-23. OpenAI lets local and open-source programs work through the Codex app-server. Anthropic wants to approve programs, also those built on its Agent SDK, that offer sign-in with a Claude account or the limits of a subscription. Whether that covers a local program that starts your own signed-in client is not settled, and we have no approval. In the worst case Anthropic can close your account. An API key raises no such question. The sources are in [vendor-rules.md](agents/vendor-rules.md).
+
+### Two agents together
+
+```toml
+[roles]
+generator = "claude"
+colleague = "codex"
+auditor = "gemini"
+```
+
+The writer can ask the colleague up to six times in one turn. The colleague can search and read the same sources, and nothing else: it cannot write, submit, ask you anything or ask somebody else. Any two models can work together this way, also two with keys, or one on your own computer.
+
+- **What crosses.** The question goes to the vendor of the colleague, with the passages and the sentence it is about. The answer goes to the vendor of the writer. You agree to both when you choose the models.
+- **What it proves.** Nothing. A passage that the colleague found can be cited, because Keraia has shown the writer that passage. The words of the colleague cannot. If both models agree, no label changes, and Keraia does not count it.
+- **What it costs.** A row of its own in the usage. Each step of the colleague also counts as a step of the writer.
+- **Who can audit.** The auditor should be of another family than both. Claude and GPT working together leave Gemini, which Keraia suggests. If the auditor is of the family of either, the audit is marked and you have to accept that before a release, or `same_family_auditor = "forbid"` rules it out.
+
+You can open every conversation, write into it and stop it. If you stop the writer, both stop.
 
 ## Models on your computer
 

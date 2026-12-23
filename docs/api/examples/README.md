@@ -12,7 +12,7 @@ It is simpler than a real session in two ways. A real claim has about a dozen ru
 | `session.http.jsonl` | One request with its response, in order | 35 |
 | `session.sse.jsonl` | One frame that the server published, in order | 238 |
 | `session.state.jsonl` | A change of the answer to one query | 489 |
-| `more.http.jsonl` | One request with its response, for operations and errors the session does not touch | 77 |
+| `more.http.jsonl` | One request with its response, for operations and errors the session does not touch | 85 |
 | `events.sse.jsonl` | One `ledger` frame for each event type, then one of each other kind | 66 |
 <!-- end of generated -->
 

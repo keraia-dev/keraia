@@ -257,6 +257,22 @@ describe("cache and offline mode", () => {
     assert.equal(web.requests.length, 4, "Accept is part of the key");
   });
 
+  test("WRITER-20 an answer dated in the future counts as expired: once the clock is right again it is asked for anew", async () => {
+    const web = new FakeWeb(routes());
+    const YEAR = 365 * 24 * 3_600_000;
+    web.time += YEAR;
+    await web.net().fetch(URL_A, PUBLIC);
+    web.time -= YEAR;
+    for (const maxAgeMs of [10_000, Infinity]) {
+      web.time += YEAR;
+      await web.net().fetch(URL_A, PUBLIC);
+      web.time -= YEAR;
+      const { record } = await web.net().fetch(URL_A, { ...PUBLIC, maxAgeMs });
+      assert.equal(record.cached, false);
+      assert.equal((await web.net().fetch(URL_A, { ...PUBLIC, maxAgeMs })).record.cached, true, "and the new answer has the right time");
+    }
+  });
+
   test("remembers not_found but never a failure", async () => {
     const web = new FakeWeb();
     assert.equal((await web.net().fetch(URL_A, PUBLIC)).outcome, "not_found");

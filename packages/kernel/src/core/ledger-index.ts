@@ -12,17 +12,41 @@ export class LedgerIndex {
   /** Events without a session are counted under `undefined`. */
   readonly #counts = new Map<Ulid | undefined, SessionCounts>();
 
-  /** Index of a loaded ledger. What `add` refuses there was not written by this kernel, or was changed later. */
   static of(events: readonly LedgerEvent[]): LedgerIndex {
     const index = new LedgerIndex();
-    for (const event of events) {
-      try {
-        index.add(event);
-      } catch (cause) {
-        throw new LedgerError("corrupt", (cause as Error).message, { line: event.seq, cause });
-      }
-    }
+    for (const event of events) index.load(event);
     return index;
+  }
+
+  /** While a batch is tried out: how to take back each entry. */
+  #undo: (() => void)[] | undefined;
+
+  /** Forgets what `learn` has taught if it throws. That costs as much as the batch, and not as much as the ledger. */
+  attempt<T>(learn: () => T): T {
+    const undo: (() => void)[] = this.#undo = [];
+    try {
+      return learn();
+    } catch (error) {
+      for (const step of undo.reverse()) step();
+      throw error;
+    } finally {
+      this.#undo = undefined;
+    }
+  }
+
+  #set<K, V>(map: Map<K, V>, key: K, value: V): void {
+    const [had, before] = [map.has(key), map.get(key)];
+    this.#undo?.push(() => { if (had) map.set(key, before!); else map.delete(key); });
+    map.set(key, value);
+  }
+
+  /** `add` for an event from a file. What it refuses there was not written by this kernel, or was changed later. */
+  load(event: LedgerEvent): void {
+    try {
+      this.add(event);
+    } catch (cause) {
+      throw new LedgerError("corrupt", (cause as Error).message, { line: event.seq, cause });
+    }
   }
 
   commandAt(key: string): number | undefined { return this.#commands.get(key); }
@@ -56,19 +80,19 @@ export class LedgerIndex {
     const known = this.#known(event);
     if (known === undefined && slug !== undefined) {
       if (doc === null || this.#isTaken(doc)) throw wrong("a new document needs an ID of its own");
-      this.#documents.set(slug, doc);
+      this.#set(this.#documents, slug, doc);
     } else {
       this.#verify(doc, known);
     }
-    if (session !== undefined) this.#sessions.set(session, doc!);
+    if (session !== undefined) this.#set(this.#sessions, session, doc!);
     if (command?.index === 0) {
       if (this.#commands.has(command.key)) throw new LedgerError("command_exists", `the command ${command.key} is already in the ledger`);
-      this.#commands.set(command.key, seq);
+      this.#set(this.#commands, command.key, seq);
     }
     const counts = this.countsOf(session);
     if (event.type === "session.ended" && !sameCounts(event.data.counts, counts)) throw new LedgerError("corrupt", "the counts of session.ended are not those of the session");
     const verdict = event.type === "check.recorded" ? event.data.verdict : undefined;
-    this.#counts.set(session, {
+    this.#set(this.#counts, session, {
       events: counts.events + 1,
       claims: counts.claims + (event.type === "claim.asserted" ? 1 : 0),
       checks: verdict ? { ...counts.checks, [verdict]: counts.checks[verdict] + 1 } : counts.checks,

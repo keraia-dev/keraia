@@ -16,8 +16,8 @@ type FinishedStop = Exclude<StopEvent, { reason: "error" }>;
 /** What an adapter yields: it reports the model as the response named it, or not at all. Failures are thrown. */
 export type RawEvent = Exclude<StreamEvent, { type: "response_meta" } | StopEvent> | FinishedStop | { type: "response_meta"; model?: string | undefined; responseId?: string | undefined };
 
-/** Calls `alive` for every sign of life, also for one that brings no event: a long thought shows nothing but pings. */
-export type Adapter = (request: Lowered["request"], signal: AbortSignal, alive: () => void) => AsyncIterable<RawEvent>;
+/** `model` is the configured one. Calls `alive` for every sign of life, also for one that brings no event: a long thought shows nothing but pings. */
+export type Adapter = (request: Lowered["request"] & { readonly model: string }, signal: AbortSignal, alive: () => void) => AsyncIterable<RawEvent>;
 
 /** How long a response may be silent. */
 export interface Patience {
@@ -40,40 +40,100 @@ const WITHOUT_EVENTS_MS = 3_600_000;
 /** How long a cancelled adapter may take to close its connection or stop its process. */
 const CLOSE_MS = 5_000;
 
-/** `secret` is the key in use; no event leaves with it inside, not even one a server echoed. */
-export function defineProvider(config: ModelConfig, adapter: Adapter, { patience, time = systemTime, secret }: StreamOptions & { secret?: string | undefined } = {}): Provider {
+export interface Hiding {
+  /** The key in use; no event leaves with it inside, not even one a server echoed. */
+  secret?: string | undefined;
+  /** Texts that must not leave, such as an e-mail address. The list may grow during an attempt. Capital letters make no difference. Each becomes "[address removed]". */
+  hidden?: (() => readonly string[]) | undefined;
+}
+
+export function defineProvider(config: ModelConfig, adapter: Adapter, { patience, time = systemTime, secret, hidden }: StreamOptions & Hiding = {}): Provider {
   const capabilities = capabilitiesOf(config);
   const { first_byte_s, gap_s } = config.timeouts ?? {};
   const limits: Patience = {
     ...(config.provider.endsWith("-cli") ? PATIENCE_WITH_CLIENTS : PATIENCE), ...patience,
     ...(first_byte_s !== undefined && { firstByteMs: first_byte_s * 1_000 }), ...(gap_s !== undefined && { gapMs: gap_s * 1_000 }),
   };
-  return { id: config.provider, model: config.model, family: identify(config, config.model).family, capabilities, stream: (request, signal) => attempt(config, () => lower(request, capabilities), adapter, { limits, time, secret }, signal) };
-}
-
-/** Deltas can cut the key in two, so the end of a text that could be its beginning waits for the rest. */
-async function* conceal(events: AsyncIterable<RawEvent>, secret: string): AsyncGenerator<RawEvent> {
-  const held = { reasoning_delta: "", text_delta: "" };
-  for await (const event of events) {
-    if (event.type === "text_delta" || event.type === "reasoning_delta") {
-      const text = (held[event.type] + event.text).replaceAll(secret, REDACTED);
-      let end = Math.min(text.length, secret.length - 1);
-      while (!secret.startsWith(text.slice(text.length - end))) end -= 1;
-      held[event.type] = text.slice(text.length - end);
-      if (end < text.length) yield { ...event, text: text.slice(0, text.length - end) };
-      continue;
-    }
-    if (event.type === "stop") for (const type of ["reasoning_delta", "text_delta"] as const) if (held[type] !== "") yield { type, text: held[type] };
-    const text = JSON.stringify(event);
-    yield text.includes(secret) ? JSON.parse(text.replaceAll(secret, REDACTED)) as RawEvent : event;
-  }
+  return { id: config.provider, model: config.model, family: identify(config, config.model).family, capabilities, stream: (request, signal) => attempt(config, () => lower(request, capabilities), adapter, { limits, time, secret, hidden }, signal) };
 }
 
 const REDACTED = "[redacted]";
+const REMOVED = "[address removed]";
 
-interface Terms { limits: Patience; time: Time; secret: string | undefined }
+/** What must not leave now, longest first, and what stands in its place. An address is also written as in a link or in JSON. */
+function forbidden({ secret, hidden }: Hiding): { text: string; instead: string; exact: boolean }[] {
+  const texts = (hidden?.() ?? []).filter(Boolean).flatMap((text) => [text, encodeURIComponent(text), text.replaceAll("@", "\\u0040")]);
+  return [...(secret ? [{ text: secret, instead: REDACTED, exact: true }] : []), ...[...new Set(texts)].map((text) => ({ text: text.toLowerCase(), instead: REMOVED, exact: false }))]
+    .sort((a, b) => b.text.length - a.text.length);
+}
+type Forbidden = ReturnType<typeof forbidden>;
 
-async function* attempt(config: ModelConfig, prepare: () => Lowered, adapter: Adapter, { limits, time, secret }: Terms, signal: AbortSignal | undefined): AsyncGenerator<StreamEvent, void, undefined> {
+const replaced = (text: string, list: Forbidden): string => list.reduce((rest, { text: find, instead, exact }) => rest.replace(new RegExp(find.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&"), exact ? "g" : "gi"), () => instead), text);
+/** One step of what a reader of JSON does to a text. */
+const unescaped = (text: string): string => text.replace(/\\(?:u([0-9a-f]{4})|(["\\/]))/gi, (_, code: string | undefined, sign: string) => (code ? String.fromCharCode(Number.parseInt(code, 16)) : sign));
+
+/** Throws if a reader could still find it: then the answer cannot be shown to anybody. */
+function cleanText(text: string, list: Forbidden): string {
+  const clean = replaced(text, list);
+  for (let [read, next] = [clean, unescaped(clean)]; next !== read; [read, next] = [next, unescaped(next)]) {
+    if (replaced(next, list) === next) continue;
+    const inside = parseJson(clean);
+    if (inside.ok && typeof inside.value !== "string") return JSON.stringify(cleaned(inside.value, list));
+    throw new Failure("malformed_output", "the answer holds the address of an account in a form that cannot be taken out, so it is not used");
+  }
+  return clean;
+}
+function cleaned<T>(value: T, list: Forbidden): T {
+  if (typeof value === "string") return cleanText(value, list) as T;
+  if (Array.isArray(value)) return value.map((part) => cleaned(part as unknown, list)) as T;
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, part]) => [cleanText(key, list), cleaned(part as unknown, list)])) as T;
+}
+
+/** Deltas can cut such a text in two, so the end of one that could be its beginning waits for the rest. */
+async function* conceal(events: AsyncIterable<RawEvent>, hiding: Hiding): AsyncGenerator<RawEvent> {
+  const held = { reasoning_delta: "", text_delta: "" };
+  const whole = { reasoning_delta: "", text_delta: "" };
+  for await (const event of events) {
+    const list = forbidden(hiding);
+    if (event.type === "text_delta" || event.type === "reasoning_delta") {
+      const text = replaced(held[event.type] + event.text, list);
+      const end = Math.max(0, ...list.map((one) => openEnd(text, one)));
+      held[event.type] = text.slice(text.length - end);
+      whole[event.type] += text.slice(0, text.length - end);
+      if (end < text.length) yield { ...event, text: text.slice(0, text.length - end) };
+      continue;
+    }
+    if (event.type === "stop") {
+      for (const type of ["reasoning_delta", "text_delta"] as const) {
+        cleanText(whole[type] + held[type], list);
+        if (held[type] !== "") yield { type, text: held[type] };
+      }
+    }
+    yield list.length > 0 ? cleaned(event, list) : event;
+  }
+}
+/** How many characters at the end of `text` could be the beginning of `one`. */
+function openEnd(text: string, { text: one, exact }: Forbidden[number]): number {
+  const tail = text.slice(-one.length);
+  const seen = exact ? tail : tail.toLowerCase();
+  // Some capital letters have another length as small ones; then the whole end waits.
+  if (seen.length !== tail.length) return tail.length;
+  let end = Math.min(seen.length, one.length - 1);
+  while (!one.startsWith(seen.slice(seen.length - end))) end -= 1;
+  return end;
+}
+
+/** Requests that a client has sent by itself before it failed: they have used the plan, so they are not lost with the answer. */
+const sentBesides = new WeakMap<object, number>();
+export function besides<T extends object>(error: T, unasked: number): T {
+  if (unasked > 0) sentBesides.set(error, unasked);
+  return error;
+}
+
+interface Terms extends Hiding { limits: Patience; time: Time }
+
+async function* attempt(config: ModelConfig, prepare: () => Lowered, adapter: Adapter, { limits, time, secret, hidden }: Terms, signal: AbortSignal | undefined): AsyncGenerator<StreamEvent, void, undefined> {
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener("abort", abort, { once: true });
@@ -88,8 +148,8 @@ async function* attempt(config: ModelConfig, prepare: () => Lowered, adapter: Ad
     // Checked here so that a cancelled request sends nothing.
     if (signal?.aborted) throw new Failure("aborted", "cancelled before anything was sent");
     const lowered = prepare();
-    const events = lowered.lift(adapter(lowered.request, controller.signal, alive));
-    source = (secret ? conceal(events, secret) : events)[Symbol.asyncIterator]();
+    const events = lowered.lift(adapter({ ...lowered.request, model: config.model }, controller.signal, alive));
+    source = (secret || hidden ? conceal(events, { secret, hidden }) : events)[Symbol.asyncIterator]();
     for (;;) {
       heard = time.monotonic(); // while the consumer was busy nobody listened
       const next = await patiently(unlessAborted(source.next(), controller.signal), time, () => ({ heard, limit: begun ? limits.gapMs : limits.firstByteMs }));
@@ -119,7 +179,10 @@ async function* attempt(config: ModelConfig, prepare: () => Lowered, adapter: Ad
     // Only our own failures carry a message: a foreign one might quote a key or a prompt.
     const failed = signal?.aborted ? new Failure("aborted", "cancelled") : error instanceof Failure ? error : new Failure("transport", `unexpected ${error instanceof Error ? error.name : typeof error} while reading the response`);
     const hide = hider(secret, config.alias, ...privateParts(config.base_url));
-    yield { type: "stop", reason: "error", error: { ...failed.failure, detail: hide(failed.failure.detail) }, ...(failed.raw !== undefined && { raw: hide(failed.raw) }) };
+    const list = forbidden({ secret, hidden });
+    const safe = (text: string): string | undefined => { try { return cleanText(hide(text), list); } catch { return undefined; } };
+    const [raw, unasked] = [failed.raw === undefined ? undefined : safe(failed.raw), typeof error === "object" && error !== null ? sentBesides.get(error) : undefined];
+    yield { type: "stop", reason: "error", error: { ...failed.failure, detail: safe(failed.failure.detail) ?? "the client failed, and its words hold the address of an account" }, ...(raw !== undefined && { raw }), ...(unasked !== undefined && { unasked }) };
   } finally {
     signal?.removeEventListener("abort", abort);
     controller.abort();

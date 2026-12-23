@@ -4,6 +4,22 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
-  "exports": { ".": "./src/index.ts" },
-  "dependencies": { "@keraia/host": "workspace:*", "@keraia/kernel": "workspace:*", "@keraia/providers": "workspace:*", "@keraia/schema": "workspace:*", "@keraia/sources": "workspace:*", "@keraia/workers": "workspace:*" }
+  "bin": {
+    "keraia": "./bin/keraia",
+    "keraia-kernel": "./bin/keraia-kernel"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@keraia/audit": "workspace:*",
+    "@keraia/host": "workspace:*",
+    "@keraia/kernel": "workspace:*",
+    "@keraia/providers": "workspace:*",
+    "@keraia/schema": "workspace:*",
+    "@keraia/server": "workspace:*",
+    "@keraia/sources": "workspace:*",
+    "@keraia/tui": "workspace:*",
+    "@keraia/workers": "workspace:*"
+  }
 }

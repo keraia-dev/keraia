@@ -26,6 +26,8 @@ If two files disagree, the one named as authority wins, and the disagreement is 
 
 **Session.** One stretch of conversation with the agent about one document. A document has at most one live session. While a session is `running` it has a `turn`, the stretch of work that `abortTurn` stops.
 
+**Conversation with a colleague.** The person can name a second model, the colleague. Then the agent can ask it for sources, for a second look at a passage, or for evidence against a claim, with the tool `ask_colleague`. Each such conversation is a session of its own beside the live one, with `askedBy`. It can search and read and nothing else. It never becomes the document and is in no list of sessions or branches: the call that opened it leads to it (`ToolRefs.session`). `getSession`, `listSessionItems`, `sendInput`, `abortTurn` and `resumeSession` work on it; it cannot be continued (`invalid_request`), branched (`not_branchable`) or selected (`not_found`). What a colleague says is work text like everything the agent says. **That two models agree is evidence of nothing**: no answer of this API counts agreement, and no client may show it next to a claim.
+
 **Claim.** One sentence of the document with its evidence. The ULID stays the same when the text changes, so a claim is always named together with its `version`.
 
 **Label.** `verified`, `rejected`, `unverified`, `accepted_unverified`, `authorial`, or `pending` while a required check has no result that counts; `missing` names it. A paraphrase stays `pending` until the auditor has seen it. The kernel computes the label. No client ever does.
@@ -311,7 +313,7 @@ Three kinds, marked `x-keraia-text` in the schema:
 
 Only segments of the styles `kernel_mark` and `status` keep them, because the kernel writes these. In `VerbatimText` nothing is replaced, because it is evidence; there the client shows the same characters as visible code points. No rule on characters catches every imitation, such as one in letters of another alphabet. So a client also prints labels in a place of their own, where no foreign text ever stands (`tui-guide.md`, section 4.3).
 
-**What is kept**, although it cannot be seen: the soft hyphen U+00AD, the joiners U+200C and U+200D, variation selectors, and the operators U+2061 to U+2064, which formulas contain. A passage gets the flag `hidden_text` for direction controls, for U+E0000 to U+E007F and for text its page had hidden, not for the other characters named here.
+**What is kept**, although it cannot be seen: the soft hyphen U+00AD, the joiners U+200C and U+200D, variation selectors, and the operators U+2061 to U+2064, which formulas contain. A passage gets the flag `hidden_text` for direction controls, for U+E0000 to U+E007F and for text its page had hidden, not for the other characters named here. A claim has the flag as soon as one of its passages has it, also if the words it uses are others: the person compares it with the whole passage.
 
 ### 4.6. Which result counts
 
@@ -381,7 +383,7 @@ Phase 1 is what the first server version must implement. Phase 2 may follow; unt
 | `getDocument` | `GET /v1/documents/{document}` | 1 | Structure, labels, audit and output state of a document |  |  |
 | `renderDocument` | `GET /v1/documents/{document}/render` | 1 | The document as styled segments |  |  |
 | `selectBranch` | `POST /v1/documents/{document}/branch` | 2 | Make another branch the document | yes | (`document.branch_selected`) |
-| `startAudit` | `POST /v1/documents/{document}/audit` | 1 | Audit paraphrases without a verdict that counts | yes | `audit.started` → `model.requested`, `model.responded`, `check.recorded`, `probe.recorded`, `audit.completed`, `queue.item_created` |
+| `startAudit` | `POST /v1/documents/{document}/audit` | 1 | Audit paraphrases and quotations without a verdict that counts | yes | `audit.started` → `model.requested`, `model.responded`, `check.recorded`, `probe.recorded`, `audit.completed`, `queue.item_created` |
 | `startBuild` | `POST /v1/documents/{document}/build` | 1 | Write a draft to `out/` | yes | → `check.recorded`, `bibkey.assigned`, `document.built` |
 
 **Claims**
@@ -420,7 +422,7 @@ Phase 1 is what the first server version must implement. Phase 2 may follow; unt
 | `startRelease` | `POST /v1/releases` | 1 | Run the release gate | yes | `release.started` → `audit.started`, `model.requested`, `model.responded`, `check.recorded`, `probe.recorded`, `audit.completed`, `release.sampled`, `bibkey.assigned`, `document.built`, `release.gated`, `queue.item_created` |
 | `getRelease` | `GET /v1/releases/{release}` | 1 | Obligations, statement and report of a release |  |  |
 | `signRelease` | `POST /v1/releases/{release}/sign` | 1 | Sign | **yes** | `release.signed` → `bundle.exported` |
-| `exportBundle` | `POST /v1/bundles` | 1 | Export a bundle | yes | → `bundle.exported` |
+| `exportBundle` | `POST /v1/bundles` | 1 | Export a bundle | yes | → `document.built`, `bundle.exported` |
 | `verifyBundle` | `POST /v1/bundles/verify` | 2 | Check a bundle again |  | none |
 | `checkBibliography` | `POST /v1/bibliographies/check` | 2 | Check a .bib or .tex file |  | none |
 
@@ -617,7 +619,7 @@ HTTP/1.1 200
 ```
 <!-- end of generated -->
 
-Each item has the claim, its status vector and `allowedActions`. The passage behind it comes from `getFragment`. A sentence without a source (`authorial`, with a number `authorial_digits`) has none: nothing but the person stands behind it, so each needs a signature before a release. The item has all that such a decision repeats, and `tui-guide.md`, section 6.7, makes many of them quick. A rejected claim is left out of the text; `omitted` in `renderDocument` says which and where, so that the document can say that something is missing. The human sends the claim back:
+Each item has the claim, its status vector and `allowedActions`. The passage behind it comes from `getFragment`. A sentence without a source (`authorial`, with a number `authorial_digits`) has none: nothing but the person stands behind it, so each needs a signature before a release. The item has all that such a decision repeats, and `tui-guide.md`, section 6.7, makes many of them quick. A statement that a search found nothing (`absence`) has no passage either. It is `verified` when the kernel has the searches, but only a person can say whether they were the right ones, so it needs a signature as well. Its item has the searches in `traces`: query, limits, time, the number of records of each registry, and the registries that did not answer. A rejected claim is left out of the text; `omitted` in `renderDocument` says which and where, so that the document can say that something is missing. The human sends the claim back:
 
 <!-- generated: exchange requestRevision -->
 ```http
@@ -694,7 +696,7 @@ HTTP/1.1 200
 ```
 <!-- end of generated -->
 
-**Run the gate.** A job of minutes: it audits what has no verdict that counts, asks the registries about retractions again, draws a random sample and builds twice. Whatever is missing becomes an obligation, for example `unsigned_inference`, `unsigned_digits` and `unsigned_authorial` for a missing signature. `job.job` is the ID of the event `release.started`, which is recorded before the answer.
+**Run the gate.** A job of minutes: it audits what has no verdict that counts, asks the registries about retractions again, draws a random sample and builds twice. Whatever is missing becomes an obligation, for example `unsigned_inference`, `unsigned_digits`, `unsigned_authorial` and `unsigned_absence` for a missing signature. `job.job` is the ID of the event `release.started`, which is recorded before the answer.
 
 <!-- generated: exchange startRelease | changed, cursor, release, job.job, job.kind, job.state, job.progress -->
 ```http
@@ -1068,6 +1070,8 @@ HTTP/1.1 409
 <!-- end of generated -->
 
 - The statement of every later release lists the claim with the verdict and the reason, under `signedAgainstAuditor`.
+- **A number of the author** may need such a word, too. `numbers` in `getClaim` says of each what the ledger knows. For one that the agent had typed before any command printed it (`number_typed`), or that was computed from nothing but files of the agent (`own_data`), the `sign` with `vouches_for_number` has `origins`. Show the number with what that means (guide 6.2) and send the list back unchanged. Without it, or with another one, the answer is `decision_conflict` with `origins_mismatch`. Neither origin is an accusation: a simulation has them in good faith, but whoever reads "measured" has to hear it from a person who knows.
+- A **quotation** repeats its source word for word, whatever the auditor says. What it can say is that the text around the passage takes the words back or gives them another meaning. That verdict has the reason `out_of_context` and changes no label: the quotation stays `verified` by `D` and gets the flag `out_of_context`. But a release owes `disputed_quote` until a person has signed against the verdict in this way, or the quotation is changed or gone.
 
 **The statement** has eleven parts. An empty list means "none".
 
@@ -1082,7 +1086,7 @@ HTTP/1.1 409
 | `webSources` | Web pages the text rests on |
 | `glossaryTerms` | Terms that spared a number the comparison with its source, and the claims where they did |
 | `authorial` | Sentences and section titles without a source, in the name of the author. In a `ready` release each is signed |
-| `signed` | What a person signed without contradicting the auditor. The sentences of `authorial` are here again |
+| `signed` | What a person signed without contradicting the auditor. The sentences of `authorial` are here again, and so are the statements that a search found nothing |
 | `signedPlan` | The signature under the plan, if the policy asks for one |
 
 What was acknowledged is no longer among the `obligations`: these are only the ones neither met nor accepted.
@@ -1203,7 +1207,11 @@ HTTP/1.1 200
 
 **Who pays** is in `pays` and `price` of each entry. The API gives prices per token and no estimate of a bill.
 
-**Independence** of the auditor comes from the server (`independence`), and a client never computes it. `documents` names unreleased documents whose text was written by a model of the auditor's family, although the generator is another one now. For labels the model that has answered counts, not the settings (`VerifierIdentity`).
+**A colleague** is a role like the others, and the only one that nobody misses: without it the agent has no such tool, and nothing else changes. Its questions, the passages with them and everything it reads go to its vendor. That stands in `destinations` like every consent, and `usage` has a row for it once it was used.
+
+**The clients of vendors** need three sentences before the first use, and `terms` of `claude-agent` and `codex` has them: whose limits are used and what happens after that, what the vendor says about programs like this one, and, for Claude, that its client sends the e-mail address of the account to Anthropic with each request. A client whose requests Keraia cannot keep clean is `not_isolated` and gets nothing; the problem at the role says why and what helps. Before the first call of a session the server asks the client again who pays, without a prompt. If that is not the plan and no person has seen it, the call does not start and the session pauses. The same happens when an answer says that the plan is used up and the vendor has gone on with paid credits. `askService` shows the person what it costs now, and with that the session can go on.
+
+**Independence** of the auditor comes from the server (`independence`), and a client never computes it. The auditor is compared with everybody who takes part, the colleague included. `documents` names unreleased documents in which a model of the auditor's family took part, by writing text or by answering the agent, although nobody of that family would now. For labels the model that has answered counts, not the settings (`VerifierIdentity`).
 
 **What a change does to running work.** Nothing. Live sessions keep their models, also after a restart of the server, because applying never changes an entry of `[models]`: it adds one, or uses one that is equal. `sessions` lists them. A document moves to the new models with a new session that `continues` the live one. This goes for the auditor, too: an audit uses the one its document's session has.
 
@@ -1231,7 +1239,7 @@ A job is a resource, not a ledger entity. What it achieves is in the ledger; the
 - **Keeping.** The server remembers running jobs and the last 200 finished ones for the life of the process. The lasting outcome is in `getDocument`, `getRelease` and the ledger.
 - **`notWritten`** in the result of `release_finish` names files in `out/` that somebody had edited. They were left alone. The signed bytes are in the bundle, and a client says both.
 - `job` frames carry the state without `result`; read that with `getJob`. `revision` tells which of two copies is newer.
-- **Probes** are planted errors that test the auditor. An audit counts claims and probes together, `probe.recorded` is always a withheld event, and nothing shows which is which while the audit runs. Its result has the totals.
+- **Probes** are planted errors that test the auditor, and a few honest statements beside them, which tell an auditor that judges from one that rejects everything (`controls`). An audit counts claims and probes together, `probe.recorded` is always a withheld event, and nothing shows which is which while the audit runs. Its result has the totals.
 
 ## 8. Limits and waiting times
 
@@ -1395,10 +1403,13 @@ Whoever can speak to the socket is the human, as far as the server can tell. An 
 
 Since the version of commit d60f698 (2026-12-23). All additions; a client of that version goes on working, if it treats unknown values as section 4.4 says.
 
+- **Agents of different vendors work together** (section 1, "Conversation with a colleague", and 6.8). Everything new is optional or a new value of an open list. New role `colleague` in `Role`, and an optional field of that name in `Roles`, `RoleChoices`, `ModelSetup.roles`, `ServiceModel.fits` and `NewSession.roles`; `usage` has a row for it only if one was used. New state and problem `not_isolated` of the client of a vendor. New `waiting.on: "colleague"`. New optional `askedBy` in `SessionSummary`, `session` in `ToolRefs`, `asked` in the events `session.branched` and `input.received`; the origin `agent` in `ServiceMessage` and `input.received`, in the first with an optional `from`. Without a change of shape: `usage` of a session includes its conversations; `Independence`, `VerifierIdentity.relation` and `generatorFamilies` compare with everybody whose model took part; `unknownCalls` contains requests that the client of a vendor sent by itself; `session.ended` can come for several sessions in one command, because conversations end with the session that asked. A project without a colleague sees none of this but the empty role in the settings.
 - **Choosing the models** (section 6.8, guide 5.9). New: `getSettings`, `listServices`, `askService`, `previewSettings`, `applySettings`. No new error codes: `content_changed` and `consent_changed` cover the settings, too. `human.decided` has the new `decision` `choose_models` with `roles` and `destinations`. A session survives a restart although the choice for new sessions has changed. The mock has a working settings screen, the option `--first-run` and the trouble `edit`.
 - **Four optional fields**, from the questions of the first client. `lastUsed` in `getProject`: the document and session a person acted in last. `before` in each entry of `omitted`, and `omittedTotal`, in `renderDocument`: the place of a gap inside its paragraph, and the number of all gaps. `title` in `getRelease`: the title that is signed. A client works without them; the server has to send them (catalogue READ-16, READ-17, RELEASE-02).
 - `paragraph` in `omitted` is now said to be the index in `paragraphs`, and a paragraph of which nothing is left stays there with empty `claims`.
 - The examples have a complete round of consent to an import, and files as raw bytes (`bodyBase64`), among them a PDF whose hash is its snapshot ID. The mock serves both.
+- **Statements that a search found nothing need a signature** (`absence`). New values: the queue kind `absence`, the obligation `unsigned_absence`, and the `meaning` `vouches_for_absence` of a `sign`. New optional fields: `traces` in the items of `listQueue`, and `limits` in every search. A client that does not know the new `meaning` shows it with a warning and as the word it is (guide 6.2). New in the guide: section 6.8, what a person has to see before they sign one.
+- New obligation `document_empty`, with the new value `write` of `resolve`: something has to be written before the gate can pass. New reasons of a check: `cut_sentence`, a quotation that is not a whole sentence, and `out_of_context`, a quotation that its neighbours take back.
 - **What the authors of the server found.** New launcher codes `ledger_unreadable`, `stopping` and `internal` (section 3.1); the last two were printed before and not documented. New warnings `clock_behind` and `log_unwritable` in `status.warnings`. New error code `output_blocked`: a link is in the way of a build, and `replaceModified` cannot help. New event type `withheld.event` for an event that does not fit into a frame.
 - The question of trust also lists protections that were loosened since the person allowed the project, and does not come for changes to the stricter side (section 3.4).
 - Said more exactly, with no change for a client that follows section 4: the `cursor` of a repeated command that starts a job, and when `getCommand` answers `unknown` or `not_recorded` (section 4.2); a stored text that is missing (section 4.4); the states of `output`; the header `Retry-After` (section 8.1); the ledger events that `confirmPlan`, `answerEscalation`, `branchSession`, `startBuild` and `startRelease` may or will record. `askService`, `previewSettings` and `applySettings` no longer list three errors that they never give.
@@ -1408,4 +1419,7 @@ Since the version of commit d60f698 (2026-12-23). All additions; a client of tha
 - **Quotations are whole sentences** of the source. A `{q}` line in `editClaim` whose anchor is a part of a sentence is refused.
 - In the label column of the terminal client a word may stand for the class: `verified by rule`, `by model`, `by person` (guide 4.3).
 - New flag `replaced`: a retracted article has a corrected version in its place.
+- **More that only a person can answer for.** New obligation `disputed_quote`: the auditor sees that the text around a quotation takes it back (section 6.7). `unsigned_plan` now names its `plan` and comes whenever no person has read the title of the document in a plan; `confirmPlan` without edits signs a plan that only the kernel had confirmed. The signature on a section title lapses when the agent changes something under it.
+- **Where a number of the author comes from.** New: `numbers` in `getClaim`, `origins` in `allowedActions`, in the request, in the decision and in `unsigned_digits`, and the conflict `origins_mismatch` (section 6.7, guide 6.2). A client that does not send `origins` cannot sign such a number.
+- New flags `out_of_context`, `points_back`, `number_typed`, `own_data` and `unit_differs`, new reasons `number_typed` and `own_data`.
 - The recorded session has a second sentence without a source, two more decisions (signing both), and other IDs. Its auditor is called `gemini-helium`, like the default. Its entry has the provider `openai-chat`; a new choice of Google writes `gemini`. The mock refuses several approvals in one request with `single_decision_required`, as a server does.

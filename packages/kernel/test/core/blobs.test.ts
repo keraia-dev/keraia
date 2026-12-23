@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, fstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { type BlobLabel, BlobRef, check } from "@keraia/schema";
-import { BlobError, BlobStore, sha256 } from "../../src/core/index.ts";
+import { BlobError, BlobStore, sha256, systemRuntime } from "../../src/core/index.ts";
 import { tempDir } from "../support/env.ts";
 import { forAll } from "../support/random.ts";
 
@@ -49,6 +49,58 @@ describe("blob store", () => {
     writeFileSync(store.path(ref.sha256), "0riginal");
     store.put("original", { class: "public" });
     assert.equal(new TextDecoder().decode(store.get(ref)), "original");
+  });
+
+  test("a project that was moved or deleted does not come back in part", () => {
+    const project = join(tempDir(), "project");
+    mkdirSync(join(project, "internal"), { recursive: true });
+    const store = new BlobStore(join(project, "internal", "blobs"));
+    store.put("before", { class: "public" });
+    for (const leave of [() => renameSync(project, `${project}-moved`), () => {}]) {
+      leave();
+      assert.throws(() => store.put("after", { class: "public" }), { code: "ENOENT" });
+      assert.throws(() => new BlobStore(join(project, "internal", "blobs")).put("after", { class: "public" }), { code: "ENOENT" });
+      assert.ok(!existsSync(project));
+      // Then an empty folder has its name, like a mount point whose volume is gone.
+      mkdirSync(project, { recursive: true });
+      assert.throws(() => store.put("after", { class: "public" }), { code: "ENOENT" });
+      assert.deepEqual(readdirSync(project), []);
+      rmSync(project, { recursive: true });
+    }
+  });
+
+  test("everything between the store and the blob is synced before the hash is returned, whoever made it", () => {
+    const dir = join(tempDir(), "blobs");
+    const synced: number[] = [];
+    const runtime = { ...systemRuntime, sync: (fd: number) => { synced.push(fstatSync(fd).ino); } };
+    const ref = new BlobStore(dir, runtime).put("text", { class: "public" });
+    const path = new BlobStore(dir).path(ref.sha256);
+    const names = [dirname(dir), dir, dirname(dirname(path)), path, dirname(path)].map((place) => statSync(place).ino);
+    assert.deepEqual(synced, names, "from the outside in, and the content before its name");
+    // The next process cannot know which names the last one had synced when it died.
+    synced.length = 0;
+    const store = new BlobStore(dir, runtime);
+    store.put("text", { class: "public" });
+    assert.deepEqual(synced, names.toSpliced(3, 1));
+    synced.length = 0;
+    store.put("text", { class: "public" });
+    assert.deepEqual(synced, names.slice(4), "once is enough for the folders");
+  });
+
+  test("a blob whose name could not be synced does not count as stored", () => {
+    const dir = tempDir();
+    let failAt = Infinity;
+    let calls = 0;
+    const store = new BlobStore(dir, { ...systemRuntime, sync: () => { if (++calls === failAt) throw new Error("EIO"); } });
+    const path = store.path(store.put("a", { class: "public" }).sha256);
+    rmSync(path);
+    failAt = calls + 2; // the content, then the name
+    assert.throws(() => store.put("a", { class: "public" }), /EIO/);
+    assert.ok(!existsSync(path), "another sync of the folder would succeed without the name");
+    store.put("a", { class: "public" });
+    failAt = calls + 1;
+    assert.throws(() => store.put("a", { class: "public" }), /EIO/);
+    assert.ok(existsSync(path), "an event may name a blob that was there before");
   });
 
   test("a directory in place of a blob is not mistaken for one", () => {

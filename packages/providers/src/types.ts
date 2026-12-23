@@ -43,7 +43,11 @@ export interface NativeTurn {
 }
 
 export type Message =
-  | { role: "user"; text: string }
+  | {
+    role: "user"; text: string;
+    /** Words of the kernel. May be handed over behind the results in front of it. */
+    aside?: true;
+  }
   | { role: "assistant"; text: string; toolCalls?: readonly ToolCall[]; native?: NativeTurn }
   /** All results of one turn together. */
   | { role: "tool"; results: readonly ToolResult[] };
@@ -84,10 +88,11 @@ export interface ResponseMeta {
 
 export type Finished = "end" | "tool_use" | "length" | "refusal";
 
+/** `unasked`: requests a client has sent by itself, counted when it was ended, or since the last answer. */
 export type StopEvent =
   /** `raw` is the response of the provider as JSON text, for the ledger. */
-  | { type: "stop"; reason: Finished; raw: string; native?: NativeTurn }
-  | { type: "stop"; reason: "error"; error: ProviderFailure; raw?: string };
+  | { type: "stop"; reason: Finished; raw: string; native?: NativeTurn; unasked?: number }
+  | { type: "stop"; reason: "error"; error: ProviderFailure; raw?: string; unasked?: number };
 
 export type StreamEvent =
   | ResponseMeta

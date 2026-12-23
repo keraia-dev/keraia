@@ -100,6 +100,6 @@ test("an alias that is a name of the model itself is as good as that name", () =
 
 test("the programs of the vendors know no alias, and nobody is left to believe it", () => {
   for (const provider of ["claude-cli", "codex-cli"] as const) {
-    assert.throws(() => createProvider({ provider, model: "claude-opus-5-6", alias: "mine" }, { env: { CLAUDE_CODE_OAUTH_TOKEN: "sk-ant-oat01-INVENTED" } }), (error: Error) => error instanceof ProviderConfigError && error.setting === "alias");
+    assert.throws(() => createProvider({ provider, model: "claude-opus-5-6", alias: "mine" }, { env: {} }), (error: Error) => error instanceof ProviderConfigError && error.setting === "alias");
   }
 });

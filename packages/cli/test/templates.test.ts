@@ -4,7 +4,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { initProject, openProject, parseConfig, parsePolicy } from "@keraia/kernel/project";
+import { initProject, parseConfig, parsePolicy } from "@keraia/kernel/project";
+import { openProject } from "../../kernel/test/support/project.ts";
 
 // Lives here because parsing TOML needs Bun, which the kernel must not use.
 test("the files that init writes parse to exactly the defaults", () => {

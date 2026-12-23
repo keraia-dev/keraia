@@ -1,0 +1,28 @@
+{
+  "about": "`draws`: the claims that `sample@1` takes. `sample` is `human.sample_size`; `first` has the sizes of the first draw of the release and of its population, for a later one. `bounds`: [seen, total, upper bound of the share of errors, low and high of the interval for caught probes].",
+  "draws": [
+    {"audit":"sha256:7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed","ir":"sha256:058ad513dff2b80ff50ca6e7f47125d4a6923ba5985adffc9fa18df7f4db81c0","seed":"sha256:a5d4f18162045a5c01227b9b3f4db126136ddaee69db54af97b8435587b58578","population":[{"claim":"01JE0000000000000000000200","version":2},{"claim":"01JE0000000000000000000201","version":1},{"claim":"01JE0000000000000000000202","version":1},{"claim":"01JE0000000000000000000203","version":2},{"claim":"01JE0000000000000000000204","version":1},{"claim":"01JE0000000000000000000205","version":1},{"claim":"01JE0000000000000000000206","version":2},{"claim":"01JE0000000000000000000207","version":1},{"claim":"01JE0000000000000000000208","version":1},{"claim":"01JE0000000000000000000209","version":2},{"claim":"01JE0000000000000000000210","version":1},{"claim":"01JE0000000000000000000211","version":1}],"sample":4,"size":4,"claims":[{"claim":"01JE0000000000000000000203","version":2},{"claim":"01JE0000000000000000000204","version":1},{"claim":"01JE0000000000000000000209","version":2},{"claim":"01JE0000000000000000000210","version":1}]},
+    {"audit":"sha256:7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed","ir":"sha256:058ad513dff2b80ff50ca6e7f47125d4a6923ba5985adffc9fa18df7f4db81c0","seed":"sha256:a5d4f18162045a5c01227b9b3f4db126136ddaee69db54af97b8435587b58578","population":[{"claim":"01JE0000000000000000000200","version":2},{"claim":"01JE0000000000000000000201","version":1},{"claim":"01JE0000000000000000000202","version":1},{"claim":"01JE0000000000000000000203","version":2},{"claim":"01JE0000000000000000000204","version":1},{"claim":"01JE0000000000000000000205","version":1},{"claim":"01JE0000000000000000000206","version":2},{"claim":"01JE0000000000000000000207","version":1},{"claim":"01JE0000000000000000000208","version":1},{"claim":"01JE0000000000000000000209","version":2},{"claim":"01JE0000000000000000000210","version":1},{"claim":"01JE0000000000000000000211","version":1}],"sample":30,"size":30,"claims":[{"claim":"01JE0000000000000000000200","version":2},{"claim":"01JE0000000000000000000201","version":1},{"claim":"01JE0000000000000000000202","version":1},{"claim":"01JE0000000000000000000203","version":2},{"claim":"01JE0000000000000000000204","version":1},{"claim":"01JE0000000000000000000205","version":1},{"claim":"01JE0000000000000000000206","version":2},{"claim":"01JE0000000000000000000207","version":1},{"claim":"01JE0000000000000000000208","version":1},{"claim":"01JE0000000000000000000209","version":2},{"claim":"01JE0000000000000000000210","version":1},{"claim":"01JE0000000000000000000211","version":1}]},
+    {"audit":"sha256:7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed","ir":"sha256:058ad513dff2b80ff50ca6e7f47125d4a6923ba5985adffc9fa18df7f4db81c0","seed":"sha256:a5d4f18162045a5c01227b9b3f4db126136ddaee69db54af97b8435587b58578","population":[{"claim":"01JE0000000000000000000200","version":2},{"claim":"01JE0000000000000000000201","version":1},{"claim":"01JE0000000000000000000202","version":1},{"claim":"01JE0000000000000000000203","version":2},{"claim":"01JE0000000000000000000204","version":1},{"claim":"01JE0000000000000000000205","version":1},{"claim":"01JE0000000000000000000206","version":2},{"claim":"01JE0000000000000000000207","version":1},{"claim":"01JE0000000000000000000208","version":1},{"claim":"01JE0000000000000000000209","version":2},{"claim":"01JE0000000000000000000210","version":1},{"claim":"01JE0000000000000000000211","version":1}],"sample":0,"size":1,"claims":[{"claim":"01JE0000000000000000000204","version":1}]},
+    {"audit":"sha256:3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3","ir":"sha256:058ad513dff2b80ff50ca6e7f47125d4a6923ba5985adffc9fa18df7f4db81c0","seed":"sha256:dfabb3da179447226184e4ee0deb8e4203c2ffcfccb3eabda3d77f8d4f3a15e0","population":[{"claim":"01JE0000000000000000000300","version":1},{"claim":"01JE0000000000000000000301","version":1},{"claim":"01JE0000000000000000000302","version":1},{"claim":"01JE0000000000000000000303","version":1},{"claim":"01JE0000000000000000000304","version":1}],"sample":4,"first":{"population":12,"claims":4},"size":2,"claims":[{"claim":"01JE0000000000000000000301","version":1},{"claim":"01JE0000000000000000000304","version":1}]},
+    {"audit":"sha256:3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3","ir":"sha256:058ad513dff2b80ff50ca6e7f47125d4a6923ba5985adffc9fa18df7f4db81c0","seed":"sha256:dfabb3da179447226184e4ee0deb8e4203c2ffcfccb3eabda3d77f8d4f3a15e0","population":[{"claim":"01JE0000000000000000000304","version":1}],"sample":4,"first":{"population":12,"claims":4},"size":1,"claims":[{"claim":"01JE0000000000000000000304","version":1}]}
+  ],
+  "bounds": [
+    [0,0,null,"0.0000","1.0000"],
+    [0,1,"0.9500","0.0000","0.9750"],
+    [1,1,"1.0000","0.0250","1.0000"],
+    [0,10,"0.2589","0.0000","0.3085"],
+    [1,10,"0.3942","0.0025","0.4451"],
+    [3,10,"0.6067","0.0667","0.6525"],
+    [7,10,"0.9128","0.3475","0.9333"],
+    [10,10,"1.0000","0.6915","1.0000"],
+    [0,30,"0.0951","0.0000","0.1158"],
+    [1,30,"0.1486","0.0008","0.1722"],
+    [3,30,"0.2386","0.0211","0.2653"],
+    [30,30,"1.0000","0.8842","1.0000"],
+    [16,20,"0.9287","0.5633","0.9427"],
+    [45,59,"0.8505","0.6340","0.8638"],
+    [0,200,"0.0149","0.0000","0.0183"],
+    [199,200,"0.9998","0.9724","0.9999"]
+  ]
+}

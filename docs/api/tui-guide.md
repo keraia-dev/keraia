@@ -110,7 +110,7 @@ After every return to `live`: if `hello.instance` changed, drop live text, jobs 
 |---|---|---|
 | `idle` | | Input line |
 | `running` | | Live text, activity, steps `used`/`limit`, stop key. Input goes as `steer` or `queue` |
-| `running` with `waiting` | | "waiting for <name> until 12:43", "waiting for a free slot", or "waiting for the audit" (`on: job`) |
+| `running` with `waiting` | | "waiting for <name> until 12:43", "waiting for a free slot", "waiting for the audit" (`on: job`), or "waiting for the answer of <name>" (`on: colleague`) |
 | `paused` | `plan_confirmation`, `awaiting.kind: "plan"` | Plan form |
 | `paused` | `escalation`, `awaiting.kind: "escalation"` | Question over the screen, options and free text |
 | `paused` | `query_confirmation`, `awaiting.kind: "query"` | "Send this query to <provider>?" |
@@ -265,8 +265,10 @@ The numbers are those of the design specification, section 10.4. Keys are sugges
 - `user_message`: the person. With `delivered: false` mark it "not read yet"; a later `model.requested` names in `inputs` what the agent has read. With `received` as well it will never be read: offer to copy it into the input line.
 - `agent_message`: `WorkText`, section 4.2.
 - `service_message`: what the kernel told the agent, dim, with its `origin`. Never drawn as a message of the person.
-- `tool_call`: one line; the details come with the entry in `listSessionItems`. `search` with its query, and "no answer from crossref" for registries that failed. `read` with the source. `write_section` and `revise` with one mark per line of `diagnostics` and the reasons of rejected lines. `shell` with command, `exit` and `changed` files. `denied` and `failed` with the reason.
+- `tool_call`: one line; the details come with the entry in `listSessionItems`. `search` with its query, and "no answer from crossref" for registries that failed. `read` with the source. `write_section` and `revise` with one mark per line of `diagnostics` and the reasons of rejected lines. `shell` with command, `exit` and `changed` files. `ask_colleague` with the question and a key that opens the conversation in `refs.session`, also while the call runs. `denied` and `failed` with the reason.
 - `plan`, `escalation`, `pause`, `epoch`: a line each. An epoch is "the agent continues from a digest"; nothing disappears from the conversation.
+
+**A conversation with a colleague** (`askedBy` in `getSession`) is drawn like a session, under a line that says who asks and who answers, with model and vendor, and with a key that leads back. Its `service_message` with `origin: agent` is the question: show `from`, never as words of the person. Both sides are `agent notes · unverified`. The person may write into it and stop it; stopping the agent stops both. Offer neither a new session from it nor a branch. **Never count agreement**, and never show what a colleague said next to a claim: two models can make the same mistake, and the label does not know the conversation.
 
 **A new session.** Ask for the document: its `slug` is required. `continues` names the session to go on from, live or ended. The option `autoConfirmPlan` lets the first plan start work without the person having seen it. Leave it off, ask each time, and never remember the answer. While it is set and no plan is there yet, the status line says "the first plan will start by itself". Afterwards the entry of the plan says "started by itself, as you chose at the beginning", from `auto` in `plan.confirmed`.
 
@@ -340,7 +342,7 @@ Section 6 describes it. Operations: `listQueue`, `getClaim`, `getFragment`, `rec
 | Sign | `signRelease` |
 | Bundle, and check it again | `exportBundle`, `verifyBundle` |
 
-**Obligations.** Number first, then one line each. `resolve` says what to offer: `decide` opens the claim in the queue, `acknowledge` asks for a reason (`recordDecisions` with `acknowledge`), `rerun` offers the gate, `configure` explains that this document cannot be released in the present setup. `unsigned_authorial` can be there forty times: draw one line with the number, and lead to the screen of section 6.7. With `session` it names the session that is the cause.
+**Obligations.** Number first, then one line each. `resolve` says what to offer: `decide` opens the claim in the queue, `acknowledge` asks for a reason (`recordDecisions` with `acknowledge`), `rerun` offers the gate, `configure` explains that this document cannot be released in the present setup. `unsigned_authorial` can be there forty times: draw one line with the number, and lead to the screen of section 6.7. `unsigned_absence` opens the claim with its searches (section 6.8). `unsigned_plan` has no claim but a `plan`: open that plan, title first, and offer `confirmPlan` without edits. `write` leads to the session of the document, because no decision and no setting helps: something has to be written, and then the gate starts again. So far only `document_empty` has it: "nothing is left in the document besides titles". An unknown value is a line without a key. With `session` it names the session that is the cause.
 
 **Statement.** All eleven parts of README 6.7, completely, before the field for the signature. The order is that of the risk: what was signed against the auditor, accepted unverified, overridden and acknowledged comes first, each with its reason; then what was left out or taken out, web sources, glossary terms, authorial claims, what else was signed, and the signed plan. Draw the sentences of `authorial` once, although `signed` has them again. The `title` of the release stands above everything: that is the one the files print and the signature covers. An empty list is shown as "none". For `signedAgainstAuditor` show the claim, the verdict in `auditor` and the reason together: "The auditor says: only partially supported (scope). You signed: …". For `acknowledged` show the facts of the obligation, such as "the auditor caught 7 of 10 planted errors".
 
@@ -375,7 +377,7 @@ The heading says "agent's files · never a source". `by: "unknown"` is "changed,
 
 ### 5.7. Bibliography check
 
-Not a screen of the specification, but the shortest way to something useful: `checkBibliography` with the content of a `.bib`, `.tex` or `.json` file, then `getJob`. Ask before `consentOnline: true`, because titles and DOIs go to registries. One line per entry; `inconclusive` is "could not be determined", never "fine". List `missingKeys`.
+Not a screen of the specification, but the shortest way to something useful: `checkBibliography` with the content of a `.bib`, `.tex` or `.json` file, then `getJob`. Ask before `consentOnline: true`, because titles and DOIs go to registries. One line per entry; `inconclusive` is "could not be determined", never "fine". List `missingKeys`. With anything in `unread` say so first: parts of the file were not read, so nothing in them was checked, and the report as a whole says nothing good.
 
 ### 5.8. Ledger inspector
 
@@ -397,7 +399,7 @@ First run and Settings are one screen (README 6.8). Open it by itself after the 
  Enter  change      a  ask Google for its models      p  review and apply      Esc  back
 ```
 
-**What is set.** One line per role from `setup.roles` and the `entry` it names. `never_set` is "not set", `disabled` is "off": two words, because the first is a question and the second an answer. `connection` tells the three ways apart: agent, API key, local. Show `setup.independence.message` under the auditor, for `same` and `unknown` as a permanent warning, and name its `documents`. Show every entry of `setup.problems` at its role, with `setUp`: the name of the variable, the page, the command. Print the command; do not run it.
+**What is set.** One line per role from `setup.roles` and the `entry` it names. `never_set` is "not set", `disabled` is "off": two words, because the first is a question and the second an answer. The colleague is no question: while it is `never_set`, write "nobody", and never remind the person of it. `connection` tells the three ways apart: agent, API key, local. Show `setup.independence.message` under the auditor, for `same` and `unknown` as a permanent warning, and name its `documents`. Show every entry of `setup.problems` at its role, with `setUp`: the name of the variable, the page, the command. Print the command; do not run it.
 
 **What there is.** `listServices` when the screen opens and when the person asks for it again; it can take 2 seconds, so draw the present choice first. Group by `connection`. With several hundred models a list needs a filter field. For the role that is being chosen show `fits`: `no` is grey and says why, `weak` can be chosen and says why. Behind each service stand `state` in words, `pays`, `price` and `checked.how`: "tried live", "tested against recorded answers", "from the documentation only". `suggestions` appear as advice next to the role, never as a choice already made.
 
@@ -410,6 +412,7 @@ First run and Settings are one screen (README 6.8). Open it by itself after the 
 | `address_missing` | "needs your address" |
 | `not_installed`, `does_not_run`, `unsupported_version` | "not installed", "installed, but does not start", "this version is not supported", with `setUp.page` |
 | `signed_out` | "nobody is signed in. Run: <`setUp.command`>" |
+| `not_isolated` | "adds something of its own to what Keraia sends, so it gets nothing", and the `message` of the problem at the role |
 | `not_running` | "not running on this computer" |
 | `no_answer`, `unreachable` | "does not answer", "cannot be reached" |
 
@@ -457,13 +460,15 @@ Most of the person's time is spent here. It has to be fast without making it pos
 
 ### 6.1. Layout
 
-List on the left, one line per item: label, kind, first words. On the right the open item with everything needed to decide: claim, passage with surroundings, verdicts with their reason and issue, source line. For an `inference` the premises with their labels come first, because the question is whether it follows from them.
+List on the left, one line per item: label, kind, first words. On the right the open item with everything needed to decide: claim, passage with surroundings, verdicts with their reason and issue, source line. For an `inference` the premises with their labels come first, because the question is whether it follows from them. For an `absence` the searches take the place of the passage (section 6.8).
+
+A quotation with the flag `out_of_context` is `verified`, and its item is there because of what stands around the passage. Show those surroundings and the verdict; the words themselves are not in question. `points_back` is a hint next to a quotation that begins with "it" or "however": the reader does not see what that means. `unit_differs` is a hint, too: mark the numbers of the statement and those of the passage, because one of them has a unit that the other lacks.
 
 **Samples** measure how often the auditor is wrong. What it said would suggest the answer away. For `kind: "sample"` hide everything that shows it, in the list and in the open item: the label, the segments with style `status`, the vector, the checks. In the label column stands "sample". Show them after the person has decided, or when they ask for it; then say "you have seen the verdict".
 
 ### 6.2. Signing has several meanings
 
-`sign` is one decision in the ledger and five different statements by a person. `meaning` in `allowedActions` says which one it is here. A screen that calls all of them "sign" teaches people to press the key without reading. Use these words, or others that are just as different:
+`sign` is one decision in the ledger and six different statements by a person. `meaning` in `allowedActions` says which one it is here. A screen that calls all of them "sign" teaches people to press the key without reading. Use these words, or others that are just as different:
 
 | `meaning` | The question above the item | The line before `Enter` |
 |---|---|---|
@@ -472,10 +477,20 @@ List on the left, one line per item: label, kind, first words. On the right the 
 | `overrules_auditor` | The auditor rejected this. Is it wrong? | s  I overrule the auditor, because: <reason>. This will be listed in every release. |
 | `vouches_for_number` | No source confirms this number. Is it right? | s  I vouch for this number myself. |
 | `vouches_for_sentence` | No source stands behind this. Do you say it yourself, and is it no fact that needs a source? | s  I say this myself. |
+| `vouches_for_absence` | Do these searches support that nothing was found? | s  I have seen the searches and stand behind this statement. |
 
 - For `overrules_auditor` the verdict stands directly above the question: reason, issue and what it was about, and the model that gave it. The colour is that of a warning. The reason is typed anew each time; do not offer the last one. Then send `against` from the action together with the reason (README 6.7).
+- For `vouches_for_number` list the entries of `numbers`, each with its origin in words, above the question. If the action has `origins`, somebody has to read them first: draw those lines like a warning, and send `origins` from the action.
+
+  | `origin` | Words |
+  |---|---|
+  | `number_typed` | "The agent had typed 97.3 before any command printed it. No command has computed it." |
+  | `own_data` | "When commands printed 0.496, work/ held nothing but what the agent had made. Its data are the agent's own." |
+  | `number_not_in_run` | "No command has printed 12." |
+  | `number_in_run` | "A command has printed 0.72", with the way to `runs` |
+
 - Treat an unknown `meaning` like `overrules_auditor`: with a warning, the word itself, and a reason if `reasonRequired`.
-- The list of keys at the bottom of the screen shows these words, too: "s it supports this", "s it follows", "s I say this", "s overrule the auditor". Never "s sign".
+- The list of keys at the bottom of the screen shows these words, too: "s it supports this", "s it follows", "s I say this", "s I stand behind the searches", "s overrule the auditor". Never "s sign".
 
 ### 6.3. Keys
 
@@ -537,6 +552,7 @@ Approvals go one per request, with `version`, `basis` and, if the action has it,
 | `decision_conflict`, `version_conflict` | "This claim has a new version." Load it, show what differs, wait |
 | `decision_conflict`, `basis_changed` | "A check or a premise changed." Load it, mark the lines that differ, wait |
 | `decision_conflict`, `against_mismatch` | "The auditor has rejected this claim." Load it, show the verdict above the question of section 6.2, wait |
+| `decision_conflict`, `origins_mismatch` | "Where these numbers come from has to be shown first." Load it, show `numbers` as in section 6.2, wait |
 | `decision_conflict`, `already_decided` | Show who decided what and when; offer to replace it |
 | `decision_conflict`, `claim_not_active` | "The claim was removed." Next item |
 | `decision_not_allowed` | Load it, draw the new `allowedActions` |
@@ -567,7 +583,29 @@ s  I say this myself      r  needs a source, send back      d  take out      e  
 - **If a sentence changes while the screen is open**, its mark is gone, and it says "changed" (section 6.4). A signature holds for one version: what the agent rewrites later comes back here. It saves work to do this when the agent stands still.
 - `r`, `d` and `e` do what they do in section 6.3, for the sentence under the cursor, each with its own `Enter`. "Needs a source" is the right answer to every sentence that states a fact.
 
-The title of the document is not among them. It comes from the plan and is no claim, so it has no item. Show it above the statement of a release (section 5.5): whoever signs the release signs it, too.
+The title of the document is not among them. It comes from the plan and is no claim, so it has no item. Show it above the statement of a release (section 5.5): whoever signs the release signs it, too. If the kernel confirmed the plan, the release first wants somebody to read it (`unsigned_plan`).
+
+### 6.8. Statements that a search found nothing
+
+A claim of the kind `absence` has no passage. Its item is of the same kind, or of another one if there is a more urgent reason to look at it; `traces` is there in both cases. The kernel has proved that the searches were made. Whether they were the right ones, and whether the agent judged the records fairly, only a person can say. So the searches take the place of the passage, all of `traces`, in this order:
+
+```text
+Do these searches support that nothing was found?
+
+  A search of OpenAlex and arXiv on 2026-12-23 with the query “retrieval long answers” …
+
+  1  “retrieval long answers”      limited to year_from: 2020, limit: 20      2026-12-23 09:00
+       openalex      14 records
+       arxiv         0 records
+       crossref      did not answer (timeout)
+
+s  I have seen the searches and stand behind this statement      r  send back      e  edit
+```
+
+- Show for each search the query, its `limits`, the time, and one line for every registry. "Did not answer" is never "0 records": nobody knows what that registry has.
+- `count` is what the registry says it found. The agent got fewer, at most `limit` for each search. If the count is larger than that, say so: "31 found, at most 20 were shown to the agent".
+- `getSearch` has the records themselves. Offer them with a key: the statement says that none of them matched, and that was the judgement of the agent.
+- `s` works only when all searches were on the screen (section 6.3), and only for this one item. These statements are not among those of section 6.7, which are signed together.
 
 ## 7. Errors and offline
 
@@ -631,7 +669,7 @@ The client is finished when all of these can be shown, with the mock or a real s
 - [ ] Signing against the auditor is impossible without the verdict on the screen and a reason.
 - [ ] The field for the digits cannot be reached before the end of the statement. Digits that still arrive after a change of the release do nothing.
 - [ ] A foreign project is trusted only after every value has been on the screen, and `Enter` alone does not trust it.
-- [ ] After `basis_changed` and `against_mismatch` nothing is sent until the person presses a key again.
+- [ ] After `basis_changed`, `against_mismatch` and `origins_mismatch` nothing is sent until the person presses a key again.
 - [ ] A claim that changes while it is open is marked, and approvals are disabled.
 - [ ] No action exists that decides about claims without showing them.
 - [ ] The word "yes" typed with an open plan sends a message and confirms nothing.

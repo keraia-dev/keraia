@@ -1,0 +1,14 @@
+[
+ {
+  "DOI": "10.48550/arXiv.1706.03762",
+  "RA": "DataCite"
+ },
+ {
+  "DOI": "10.1038/s41586-021-03819-2",
+  "RA": "Crossref"
+ },
+ {
+  "DOI": "10.9999/nope",
+  "status": "DOI does not exist"
+ }
+]

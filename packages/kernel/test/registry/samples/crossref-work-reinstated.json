@@ -1,0 +1,290 @@
+{
+ "status": "ok",
+ "message-type": "work",
+ "message-version": "1.0.0",
+ "message": {
+  "indexed": {
+   "date-parts": [
+    [
+     2026,
+     10,
+     29
+    ]
+   ],
+   "date-time": "2026-10-29T07:07:01Z",
+   "timestamp": 1793257621472,
+   "version": "4.5.0"
+  },
+  "reference-count": 51,
+  "publisher": "American Medical Association (AMA)",
+  "issue": "9",
+  "content-domain": {
+   "domain": [],
+   "crossmark-restriction": false
+  },
+  "short-container-title": [
+   "JAMA Netw Open"
+  ],
+  "abstract": "[trimmed: abstract]",
+  "DOI": "10.1001/jamanetworkopen.2022.31321",
+  "type": "journal-article",
+  "created": {
+   "date-parts": [
+    [
+     2022,
+     9,
+     13
+    ]
+   ],
+   "date-time": "2022-09-13T15:28:12Z",
+   "timestamp": 1663082892000
+  },
+  "page": "e2231321",
+  "source": "Crossref",
+  "is-referenced-by-count": 15,
+  "title": [
+   "Effect of In-Person vs Video Training and Access to All Functions vs a Limited Subset of Functions on Portal Use Among Inpatients"
+  ],
+  "prefix": "10.1001",
+  "volume": "5",
+  "author": [
+   {
+    "given": "Ann Scheck",
+    "family": "McAlearney",
+    "sequence": "first",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Daniel M.",
+    "family": "Walker",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Cynthia J.",
+    "family": "Sieck",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Naleef",
+    "family": "Fareed",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Sarah R.",
+    "family": "MacEwan",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Jennifer L.",
+    "family": "Hefner",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Gennaro",
+    "family": "Di Tosto",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Alice",
+    "family": "Gaughan",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Lindsey N.",
+    "family": "Sova",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Laura J.",
+    "family": "Rush",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Susan",
+    "family": "Moffatt-Bruce",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Milisa K.",
+    "family": "Rizer",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Timothy R.",
+    "family": "Huerta",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   }
+  ],
+  "member": "10",
+  "published-online": {
+   "date-parts": [
+    [
+     2022,
+     9,
+     13
+    ]
+   ]
+  },
+  "reference": [],
+  "container-title": [
+   "JAMA Network Open"
+  ],
+  "original-title": [],
+  "language": "en",
+  "link": [],
+  "deposited": {
+   "date-parts": [
+    [
+     2024,
+     2,
+     20
+    ]
+   ],
+   "date-time": "2024-02-20T16:01:28Z",
+   "timestamp": 1708444888000
+  },
+  "score": 1,
+  "resource": {
+   "primary": {
+    "URL": "https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2796087"
+   }
+  },
+  "subtitle": [
+   "A Randomized Clinical Trial"
+  ],
+  "short-title": [],
+  "issued": {
+   "date-parts": [
+    [
+     2022,
+     9,
+     13
+    ]
+   ]
+  },
+  "references-count": 51,
+  "journal-issue": {
+   "issue": "9",
+   "published-print": {
+    "date-parts": [
+     [
+      2022,
+      9,
+      1
+     ]
+    ]
+   }
+  },
+  "URL": "https://doi.org/10.1001/jamanetworkopen.2022.31321",
+  "relation": {},
+  "ISSN": [
+   "2574-3805"
+  ],
+  "issn-type": [
+   {
+    "value": "2574-3805",
+    "type": "electronic"
+   }
+  ],
+  "subject": [],
+  "published": {
+   "date-parts": [
+    [
+     2022,
+     9,
+     13
+    ]
+   ]
+  }
+ }
+}

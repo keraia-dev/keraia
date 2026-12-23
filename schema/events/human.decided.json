@@ -103,6 +103,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -495,6 +499,148 @@
             "claim",
             "version",
             "on",
+            "origins"
+          ],
+          "properties": {
+            "decision": {
+              "const": "sign",
+              "type": "string"
+            },
+            "replaces": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "claim": {
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            },
+            "version": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            "on": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "item": {
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            },
+            "comment": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "sha256",
+                    "class"
+                  ],
+                  "properties": {
+                    "sha256": {
+                      "pattern": "^sha256:[0-9a-f]{64}$",
+                      "type": "string"
+                    },
+                    "class": {
+                      "anyOf": [
+                        {
+                          "const": "public",
+                          "type": "string"
+                        },
+                        {
+                          "const": "chat",
+                          "type": "string"
+                        },
+                        {
+                          "const": "work",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "sha256",
+                    "class",
+                    "sources"
+                  ],
+                  "properties": {
+                    "sha256": {
+                      "pattern": "^sha256:[0-9a-f]{64}$",
+                      "type": "string"
+                    },
+                    "class": {
+                      "const": "source_text",
+                      "type": "string"
+                    },
+                    "sources": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "sha256",
+                    "class",
+                    "sources"
+                  ],
+                  "properties": {
+                    "sha256": {
+                      "pattern": "^sha256:[0-9a-f]{64}$",
+                      "type": "string"
+                    },
+                    "class": {
+                      "const": "model_traffic",
+                      "type": "string"
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "origins": {
+              "minItems": 1,
+              "uniqueItems": true,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "const": "number_typed",
+                    "type": "string"
+                  },
+                  {
+                    "const": "own_data",
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "decision",
+            "claim",
+            "version",
+            "on",
             "check",
             "source",
             "observed",
@@ -739,6 +885,10 @@
                       "type": "string"
                     },
                     {
+                      "const": "cut_sentence",
+                      "type": "string"
+                    },
+                    {
                       "const": "number_missing",
                       "type": "string"
                     },
@@ -768,6 +918,14 @@
                     },
                     {
                       "const": "joined_number",
+                      "type": "string"
+                    },
+                    {
+                      "const": "number_typed",
+                      "type": "string"
+                    },
+                    {
+                      "const": "own_data",
                       "type": "string"
                     },
                     {
@@ -993,6 +1151,10 @@
                     {
                       "const": "model_mismatch",
                       "type": "string"
+                    },
+                    {
+                      "const": "out_of_context",
+                      "type": "string"
                     }
                   ]
                 }
@@ -1078,6 +1240,10 @@
                       "type": "string"
                     },
                     {
+                      "const": "unsigned_absence",
+                      "type": "string"
+                    },
+                    {
                       "const": "unsigned_plan",
                       "type": "string"
                     },
@@ -1115,6 +1281,14 @@
                     },
                     {
                       "const": "check_inconclusive",
+                      "type": "string"
+                    },
+                    {
+                      "const": "document_empty",
+                      "type": "string"
+                    },
+                    {
+                      "const": "disputed_quote",
                       "type": "string"
                     }
                   ]
@@ -1235,6 +1409,26 @@
                     },
                     {
                       "const": "replaced",
+                      "type": "string"
+                    },
+                    {
+                      "const": "out_of_context",
+                      "type": "string"
+                    },
+                    {
+                      "const": "points_back",
+                      "type": "string"
+                    },
+                    {
+                      "const": "number_typed",
+                      "type": "string"
+                    },
+                    {
+                      "const": "own_data",
+                      "type": "string"
+                    },
+                    {
+                      "const": "unit_differs",
                       "type": "string"
                     }
                   ]
@@ -1434,6 +1628,10 @@
                       "type": "string"
                     },
                     {
+                      "const": "cut_sentence",
+                      "type": "string"
+                    },
+                    {
                       "const": "number_missing",
                       "type": "string"
                     },
@@ -1463,6 +1661,14 @@
                     },
                     {
                       "const": "joined_number",
+                      "type": "string"
+                    },
+                    {
+                      "const": "number_typed",
+                      "type": "string"
+                    },
+                    {
+                      "const": "own_data",
                       "type": "string"
                     },
                     {
@@ -1688,8 +1894,33 @@
                     {
                       "const": "model_mismatch",
                       "type": "string"
+                    },
+                    {
+                      "const": "out_of_context",
+                      "type": "string"
                     }
                   ]
+                },
+                "plan": {
+                  "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+                  "type": "string"
+                },
+                "origins": {
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "const": "number_typed",
+                        "type": "string"
+                      },
+                      {
+                        "const": "own_data",
+                        "type": "string"
+                      }
+                    ]
+                  }
                 },
                 "probes": {
                   "additionalProperties": false,
@@ -1783,6 +2014,10 @@
                     "type": "string"
                   },
                   {
+                    "const": "colleague",
+                    "type": "string"
+                  },
+                  {
                     "const": "extractor",
                     "type": "string"
                   },
@@ -1832,6 +2067,10 @@
                       "anyOf": [
                         {
                           "const": "generator",
+                          "type": "string"
+                        },
+                        {
+                          "const": "colleague",
                           "type": "string"
                         },
                         {

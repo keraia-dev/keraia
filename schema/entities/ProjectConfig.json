@@ -208,6 +208,10 @@
           "minLength": 1,
           "type": "string"
         },
+        "colleague": {
+          "minLength": 1,
+          "type": "string"
+        },
         "extractor": {
           "minLength": 1,
           "type": "string"

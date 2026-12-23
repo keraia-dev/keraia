@@ -368,9 +368,10 @@ AgentMessage
 
 AllowedAction
   decision: "sign" | "reject" | "accept_unverified" | "request_revision" | "retract" | "override"
-  meaning?: "confirms_support" | "accepts_conclusion" | "overrules_auditor" | "vouches_for_number" | "vouches_for_sentence"
+  meaning?: "confirms_support" | "accepts_conclusion" | "overrules_auditor" | "vouches_for_number" | "vouches_for_sentence" | "vouches_for_absence"
   reasonRequired: boolean
   against?: Ulid
+  origins?: OwnNumbers[]
   check?: SourceCheckCode
   source?: SourceId
 
@@ -382,6 +383,7 @@ Approval
   version: Version
   basis: Sha256
   against?: Ulid
+  origins?: OwnNumbers[]
   reason?: string
   item?: Ulid
   replaces?: Ulid
@@ -398,6 +400,7 @@ AuditSummary
   verdicts: {pass: Count, fail: Count, inconclusive: Count}
   repeatable: Count
   probes: ProbeResult
+  controls?: {total: Count, failed: Count}
   gap: {checkerPassed: Count, auditorFailed: Count}
 
 AwaitingEscalation = {kind: "escalation", escalation: Escalation}
@@ -413,6 +416,7 @@ BibliographyReport
   sha256: Sha256
   counts: {pass: Count, fail: Count, inconclusive: Count}
   entries: {key: DisplayText, title: DisplayText, verdict: Verdict, identity: CheckState, integrity: CheckState, newerVersion?: SourceId, resolved?: SourceId}[]
+  unread: {code: "malformed" | "unclosed" | "undefined_macro" | "too_long" | "invalid_json" | "invalid_item" | "missing_file" | "encoding" | "no_entries", detail: DisplayText, line: Count}[]
   missingKeys: DisplayText[]
   bundle?: Bundle
 
@@ -476,7 +480,7 @@ CaughtUpFrame = {event: "caught_up", data: {head: Cursor}}
 
 CheckCode = "D-HANDLE" | "D-READ-ORDER" | "D-ANCHOR" | "D-QUOTE-LEN" | "D-EVIDENCE-SECTION" | "D-NUM" | "D-LINT-CITE" | "D-LINT-QUOTE" | "D-GLYPH" | "D-KIND" | "D-MOVE" | "D-ID" | "D-SNAPSHOT-ID" | "D-RETRACT" | "D-WEB-ID" | "D-ORIGIN" | "D-SANDBOX" | "D-BUILD" | "D-PREMISES" | "D-ACCESS" | "D-VERSION" | "D-SECONDARY" | "D-SECTION" | "D-NUM-AUTHORIAL" | "D-NUM-RUN" | "M-SUPPORT-CHECK" | "M-SUPPORT-AUDIT" | "H-SIGN-RELEASE"
 
-CheckReason = "offline" | "timeout" | "registry_unavailable" | "text_unavailable" | "extraction_failed" | "worker_unavailable" | "checker_error" | "plugin_error" | "unknown_handle" | "wrong_handle_kind" | "not_read_before" | "anchor_not_found" | "anchor_ambiguous" | "anchor_too_short" | "quote_mismatch" | "quote_too_long" | "source_quota_exceeded" | "reference_list" | "anchor_splits_word" | "number_missing" | "unit_conflict" | "digits_present" | "number_in_run" | "number_not_in_run" | "not_a_number" | "incomplete_number" | "joined_number" | "citation_like" | "foreign_author" | "quotation_mark" | "stray_apostrophe" | "status_glyph" | "control_character" | "unsupported_character" | "mixed_scripts" | "unbalanced_bracket" | "malformed_line" | "wrong_markers" | "missing_anchor" | "missing_trace" | "web_trace" | "missing_premise" | "inactive_premise" | "premise_rejected" | "premise_unverified" | "move_not_allowed" | "attempts_exhausted" | "premise_revised" | "not_found" | "title_mismatch" | "year_mismatch" | "author_mismatch" | "ambiguous_match" | "no_independent_record" | "no_identifier" | "other_work" | "title_not_in_text" | "retracted" | "withdrawn" | "newer_version" | "published_version" | "no_tls" | "redirects_missing" | "agent_file" | "identifier_not_found" | "identifier_conflict" | "registries_disagree" | "unrecognized_notice" | "metadata_only" | "abstract_only" | "secondary_citation" | "intro_or_related" | "sandbox_inactive" | "output_differs" | "not_supported" | "partially_supported" | "cannot_determine" | "below_threshold" | "between_thresholds" | "malformed_output" | "provider_refusal" | "provider_error" | "model_mismatch"
+CheckReason = "offline" | "timeout" | "registry_unavailable" | "text_unavailable" | "extraction_failed" | "worker_unavailable" | "checker_error" | "plugin_error" | "unknown_handle" | "wrong_handle_kind" | "not_read_before" | "anchor_not_found" | "anchor_ambiguous" | "anchor_too_short" | "quote_mismatch" | "quote_too_long" | "source_quota_exceeded" | "reference_list" | "anchor_splits_word" | "cut_sentence" | "number_missing" | "unit_conflict" | "digits_present" | "number_in_run" | "number_not_in_run" | "number_typed" | "own_data" | "not_a_number" | "incomplete_number" | "joined_number" | "citation_like" | "foreign_author" | "quotation_mark" | "stray_apostrophe" | "status_glyph" | "control_character" | "unsupported_character" | "mixed_scripts" | "unbalanced_bracket" | "malformed_line" | "wrong_markers" | "missing_anchor" | "missing_trace" | "web_trace" | "missing_premise" | "inactive_premise" | "premise_rejected" | "premise_unverified" | "move_not_allowed" | "attempts_exhausted" | "premise_revised" | "not_found" | "title_mismatch" | "year_mismatch" | "author_mismatch" | "ambiguous_match" | "no_independent_record" | "no_identifier" | "other_work" | "title_not_in_text" | "retracted" | "withdrawn" | "newer_version" | "published_version" | "no_tls" | "redirects_missing" | "agent_file" | "identifier_not_found" | "identifier_conflict" | "registries_disagree" | "unrecognized_notice" | "metadata_only" | "abstract_only" | "secondary_citation" | "intro_or_related" | "sandbox_inactive" | "output_differs" | "not_supported" | "partially_supported" | "cannot_determine" | "out_of_context" | "below_threshold" | "between_thresholds" | "malformed_output" | "provider_refusal" | "provider_error" | "model_mismatch"
 
 CheckState = {state: VerdictOrPending, reason?: CheckReason}
 
@@ -517,6 +521,7 @@ Claim =
     allowedActions: AllowedAction[]
     attempts: {failed: Count, limit: Count}
     runs: RunMatch[]
+    numbers: {number: DisplayText, origin: NumberOrigin}[]
 
 ClaimChanged = CommandResult & {claim: ClaimSummary, droppedDecision: DecisionView | null}
 
@@ -606,6 +611,7 @@ DecisionView
   check?: SourceCheckCode
   source?: SourceId
   against?: Ulid
+  origins?: OwnNumbers[]
   reason?: DisplayText
   comment?: DisplayText
   received?: Received
@@ -675,7 +681,7 @@ ErrorDetails
   total?: Count
   head?: Cursor
   current?: ClaimState
-  conflicts?: {index: Count, code: "version_conflict" | "basis_changed" | "against_mismatch" | "already_decided" | "claim_not_active", current?: ClaimState, decision?: DecisionView}[]
+  conflicts?: {index: Count, code: "version_conflict" | "basis_changed" | "against_mismatch" | "origins_mismatch" | "already_decided" | "claim_not_active", current?: ClaimState, decision?: DecisionView}[]
   problems?: {code: CheckCode, verdict: Verdict, reason: CheckReason}[]
   plan?: Ulid
   session?: Ulid
@@ -722,7 +728,7 @@ ExtractionFailure = "timeout" | "crashed" | "invalid_output" | "worker_unavailab
 
 FileRef = {path: ProjectPath, sha256: Sha256}
 
-Flag = "digits" | "secondary_citation" | "intro_or_related" | "abstract_only" | "metadata_only" | "web_source" | "hidden_text" | "glyph_fallback" | "numerals_unchecked" | "concern" | "correction" | "newer_version" | "published_version" | "post_audit_revision" | "title_variant" | "title_missing" | "year_differs" | "authors_incomplete" | "author_names_differ" | "venue_differs" | "other_version_retracted" | "replaced"
+Flag = "digits" | "secondary_citation" | "intro_or_related" | "abstract_only" | "metadata_only" | "web_source" | "hidden_text" | "glyph_fallback" | "numerals_unchecked" | "concern" | "correction" | "newer_version" | "published_version" | "post_audit_revision" | "title_variant" | "title_missing" | "year_differs" | "authors_incomplete" | "author_names_differ" | "venue_differs" | "other_version_retracted" | "replaced" | "out_of_context" | "points_back" | "number_typed" | "own_data" | "unit_differs"
 
 Fragment
   fragment: Ulid
@@ -1047,7 +1053,7 @@ ModelPrice = null | {input: DecimalString, output: DecimalString, currency: "USD
 
 ModelSetup
   needed: boolean
-  roles: {generator: RoleSetting, extractor: RoleSetting, checker: RoleSetting, auditor: RoleSetting}
+  roles: {generator: RoleSetting, colleague?: RoleSetting, extractor: RoleSetting, checker: RoleSetting, auditor: RoleSetting}
   entries: ModelEntry[]
   independence?: Independence
   problems: SettingsProblem[]
@@ -1057,19 +1063,21 @@ NewInput = {text: string, mode: "queue" | "steer"}
 NewSession
   document: Slug
   continues?: Ulid
-  roles?: {generator?: string, extractor?: string, checker?: string, auditor?: string}
+  roles?: {generator?: string, colleague?: string, extractor?: string, checker?: string, auditor?: string}
   autoConfirmPlan?: boolean
 
 NextPage = PageToken | null
+
+NumberOrigin = "number_typed" | "own_data" | "number_not_in_run" | "number_in_run"
 
 Obligation =
   ObligationFacts
   &
     session?: Ulid
-    resolve: "decide" | "acknowledge" | "rerun" | "configure"
+    resolve: "decide" | "acknowledge" | "rerun" | "configure" | "write"
     basis?: Sha256
 
-ObligationCode = "pending_check" | "unverified_claim" | "unsigned_inference" | "unsigned_digits" | "unsigned_authorial" | "unsigned_plan" | "audit_missing" | "sample_unreviewed" | "weak_auditor" | "same_family_auditor" | "flag_unresolved" | "retraction_unchecked" | "sandbox_missing" | "build_not_deterministic" | "check_inconclusive"
+ObligationCode = "pending_check" | "unverified_claim" | "unsigned_inference" | "unsigned_digits" | "unsigned_authorial" | "unsigned_absence" | "unsigned_plan" | "audit_missing" | "sample_unreviewed" | "weak_auditor" | "same_family_auditor" | "flag_unresolved" | "retraction_unchecked" | "sandbox_missing" | "build_not_deterministic" | "check_inconclusive" | "document_empty" | "disputed_quote"
 
 ObligationFacts
   code: ObligationCode
@@ -1079,6 +1087,8 @@ ObligationFacts
   flag?: Flag
   check?: CheckCode
   reason?: CheckReason
+  plan?: Ulid
+  origins?: OwnNumbers[]
   probes?: {caught: Count, total: Count}
 
 OutputHead = {blob: BlobName, preview: DisplayText}
@@ -1093,6 +1103,8 @@ Override
   reason: string
   item?: Ulid
   replaces?: Ulid
+
+OwnNumbers = "number_typed" | "own_data"
 
 PageToken = string
 
@@ -1179,10 +1191,11 @@ QueueItem
   claim: ClaimSummary | null
   vector: StatusVector | null
   source?: SourceLine
+  traces?: SearchSummary[]
   allowedActions: AllowedAction[]
   createdAt: Timestamp
 
-QueueKind = "inference" | "authorial_digits" | "authorial" | "auditor_rejected" | "inconclusive" | "verifier_disagreement" | "parked" | "retried" | "post_audit_revision" | "flag" | "source_check" | "sample"
+QueueKind = "inference" | "authorial_digits" | "authorial" | "absence" | "auditor_rejected" | "inconclusive" | "verifier_disagreement" | "parked" | "retried" | "post_audit_revision" | "flag" | "source_check" | "sample"
 
 QueuePage
   items: QueueItem[]
@@ -1276,7 +1289,7 @@ RenderedClaim = ClaimState & {segments: RenderSegment[]}
 
 RestoreRequest = {path: ProjectPath, blob: BlobName, expected: Sha256 | null}
 
-Role = "generator" | "extractor" | "checker" | "auditor"
+Role = "generator" | "colleague" | "extractor" | "checker" | "auditor"
 
 RoleBinding =
   LlmBinding
@@ -1314,7 +1327,12 @@ RoleChoice =
     model: ModelName
     keyVariable?: KeyVariable
 
-RoleChoices = {generator?: RoleChoice, extractor?: RoleChoice, checker?: RoleChoice, auditor?: RoleChoice}
+RoleChoices
+  generator?: RoleChoice
+  colleague?: RoleChoice
+  extractor?: RoleChoice
+  checker?: RoleChoice
+  auditor?: RoleChoice
 
 RoleSetting = {state: "set" | "disabled" | "never_set", entry?: string, binding?: RoleBinding}
 
@@ -1328,7 +1346,12 @@ RoleUsage
   costUsd: DecimalString | null
   unknownCalls: Count
 
-Roles = {generator: RoleBinding, extractor: RoleBinding, checker: RoleBinding, auditor: RoleBinding}
+Roles
+  generator: RoleBinding
+  colleague?: RoleBinding
+  extractor: RoleBinding
+  checker: RoleBinding
+  auditor: RoleBinding
 
 RunMatch = {run: Ulid, command: DisplayText, exit?: integer, offset: Count}
 
@@ -1353,6 +1376,7 @@ SearchSummary
   at: Timestamp
   query: DisplayText
   registries: {registry: RegistryName, outcome: "ok" | "undetermined", count?: Count, reason?: string}[]
+  limits?: {name: string, value: DisplayText}[]
   web: boolean
   opened: Count
 
@@ -1390,7 +1414,8 @@ ServiceMessage
   seq: Count
   at: Timestamp
   input: Ulid
-  origin: "gate" | "checker_result" | "plan_confirmed" | "escalation_answer" | "revision_request" | "web_candidates" | "workspace_changed"
+  origin: "gate" | "checker_result" | "plan_confirmed" | "escalation_answer" | "revision_request" | "web_candidates" | "workspace_changed" | "agent"
+  from?: {provider: string, model: string, family: string}
   text: DisplayText
 
 ServiceModel
@@ -1404,9 +1429,9 @@ ServiceModel
   tools: boolean
   structuredOutput: "schema" | "tool" | "prompt" | "none"
   price: ModelPrice
-  fits: {generator: ModelFit, extractor: ModelFit, checker: ModelFit, auditor: ModelFit}
+  fits: {generator: ModelFit, colleague?: ModelFit, extractor: ModelFit, checker: ModelFit, auditor: ModelFit}
 
-ServiceState = "ready" | "not_checked" | "key_missing" | "key_refused" | "no_credit" | "address_missing" | "not_installed" | "does_not_run" | "unsupported_version" | "signed_out" | "not_running" | "no_answer" | "unreachable"
+ServiceState = "ready" | "not_checked" | "key_missing" | "key_refused" | "no_credit" | "address_missing" | "not_installed" | "does_not_run" | "unsupported_version" | "signed_out" | "not_isolated" | "not_running" | "no_answer" | "unreachable"
 
 ServiceTerms
   plan: "free" | "paid" | "any"
@@ -1464,6 +1489,7 @@ SessionSummary
   startedAt: Timestamp
   endedAt?: Timestamp
   continues?: Ulid
+  askedBy?: {session: Ulid, invocation: Ulid}
 
 SetUp = {keyVariable?: string, page?: CatalogueLink, command?: string}
 
@@ -1492,7 +1518,7 @@ SettingsPreview =
 SettingsProblem
   role?: Role
   entry?: string
-  code: "key_missing" | "key_refused" | "no_credit" | "address_missing" | "not_installed" | "does_not_run" | "unsupported_version" | "signed_out" | "not_running" | "no_answer" | "unreachable" | "unknown_model" | "no_tools" | "no_structured_output" | "small_context" | "terms_forbid" | "unencrypted" | "minicheck_missing" | "file_not_editable"
+  code: "key_missing" | "key_refused" | "no_credit" | "address_missing" | "not_installed" | "does_not_run" | "unsupported_version" | "signed_out" | "not_isolated" | "not_running" | "no_answer" | "unreachable" | "unknown_model" | "no_tools" | "no_structured_output" | "small_context" | "terms_forbid" | "unencrypted" | "minicheck_missing" | "file_not_editable"
   blocks: boolean
   message: string
   setUp?: SetUp
@@ -1603,6 +1629,7 @@ ToolRefs
   plan?: Ulid
   escalation?: Ulid
   path?: ProjectPath
+  session?: Ulid
   claims?: ClaimRef[]
 
 Ulid = string
@@ -1653,7 +1680,7 @@ VerifyRequest = {file: ProjectPath, online?: boolean}
 Version = integer
 
 Waiting
-  on: "provider" | "registry" | "slot" | "checks" | "job"
+  on: "provider" | "registry" | "slot" | "checks" | "job" | "colleague"
   name?: string
   job?: Ulid
   until?: Timestamp

@@ -1,0 +1,96 @@
+{
+ "meta": {
+  "notice": "No API key, so this request shares one free daily budget ($0.10) with everyone on your network's IP address. Get a free key with its own $1/day at https://openalex.org/settings/api and add api_key=YOUR_KEY to your requests. An AI agent can get one for its user in one call: POST https://api.openalex.org/api-keys with {\"email\": \"<your user's email>\"}; we email them a link, and the key works once they click it. Docs for agents: https://help.openalex.org/llms.txt",
+  "count": 3,
+  "db_response_time_ms": 71,
+  "page": 1,
+  "per_page": 100,
+  "groups_count": null,
+  "x_query": {
+   "oql": "get works (all corpora) where DOI is (\"10.1016/S0140-6736(97)11096-0\" or 10.1038/s41586-021-03819-2 or 10.1038/this-doi-does-not-exist-xyz or 10.48550/arXiv.2612.25107)",
+   "x_new_oql": "get works (all corpora) where DOI is (\"10.1016/S0140-6736(97)11096-0\" or 10.1038/s41586-021-03819-2 or 10.1038/this-doi-does-not-exist-xyz or 10.48550/arXiv.2612.25107)",
+   "oqo": {
+    "get_rows": "works",
+    "corpus": "all",
+    "filter_rows": [
+     {
+      "join": "or",
+      "filters": [
+       {
+        "column_id": "doi",
+        "value": "10.1016/S0140-6736(97)11096-0"
+       },
+       {
+        "column_id": "doi",
+        "value": "10.1038/s41586-021-03819-2"
+       },
+       {
+        "column_id": "doi",
+        "value": "10.1038/this-doi-does-not-exist-xyz"
+       },
+       {
+        "column_id": "doi",
+        "value": "10.48550/arXiv.2612.25107"
+       }
+      ]
+     }
+    ]
+   },
+   "url": "/works?filter=doi:10.1016%2FS0140-6736%2897%2911096-0|10.1038%2Fs41586-021-03819-2|10.1038%2Fthis-doi-does-not-exist-xyz|10.48550%2FarXiv.2612.25107&corpus=all&per_page=100",
+   "order": "most cited (age-adjusted) first",
+   "order_default": true
+  },
+  "cost_usd": 0.0001
+ },
+ "results": [
+  {
+   "id": "https://openalex.org/W3177828909",
+   "doi": "https://doi.org/10.1038/s41586-021-03819-2",
+   "display_name": "Highly accurate protein structure prediction with AlphaFold",
+   "publication_year": 2021,
+   "type": "article",
+   "is_retracted": false,
+   "is_pulled": false,
+   "pull_notice_works": [],
+   "indexed_in": [
+    "crossref",
+    "pubmed"
+   ]
+  },
+  {
+   "id": "https://openalex.org/W2117847125",
+   "doi": "https://doi.org/10.1016/s0140-6736(97)11096-0",
+   "display_name": "RETRACTED: Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children",
+   "publication_year": 1998,
+   "type": "article",
+   "is_retracted": true,
+   "is_pulled": true,
+   "pull_notice_works": [
+    {
+     "id": "https://openalex.org/W4245876183",
+     "display_name": "Retraction—Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children",
+     "link_type": "retraction"
+    }
+   ],
+   "indexed_in": [
+    "crossref",
+    "pubmed"
+   ]
+  },
+  {
+   "id": "https://openalex.org/W7252574258",
+   "doi": "https://doi.org/10.48550/arxiv.2612.25107",
+   "display_name": "Global log canonical thresholds and basepoint-freeness thresholds on abelian varieties",
+   "publication_year": 2026,
+   "type": "preprint",
+   "is_retracted": false,
+   "is_pulled": true,
+   "pull_notice_works": [],
+   "indexed_in": [
+    "arxiv",
+    "datacite"
+   ]
+  }
+ ],
+ "group_by": []
+}

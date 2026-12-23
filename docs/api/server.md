@@ -161,6 +161,18 @@ After a restart all clients return at once. The random wait of `README.md`, sect
 - It gets a queue item, `authorial_digits` if it has the flag `digits` and otherwise `authorial`, with priority 1 like conclusions. A new version gets a new item.
 - While the signature is missing, the gate reports `unsigned_digits` or `unsigned_authorial`, one obligation for each claim. It can only be met by a decision on the claim, never by `acknowledge`. This belongs to the floor of the kernel: no setting of the policy switches it off.
 - The label does not change. It stays `authorial`, signed or not, and the signature is in `decision` and in the basis.
+- The signature on a section title says that it suits what stands under it. So it lapses when the agent writes, rewords or withdraws a statement of that section: the title comes back into the queue under the same kind, and the next `sign` names the old one in `replaces`.
+
+- Compare `origins` of the request with the flags of the version under the same lock as `against`, and record it with the decision. A signature without it does not count, so the claim would stay in the queue.
+
+**The title of the document** is no claim and has no item. A person answers for it by confirming a plan that has this title. If nobody has, because the kernel confirmed the plan (`autoConfirmPlan`), a release owes `unsigned_plan` with `resolve: "decide"` and the `plan`. `confirmPlan` on that plan without edits records `human.decided` with `sign_plan` and nothing else. With edits, or a second time, it is `plan_already_confirmed`.
+
+**Statements that a search found nothing.** The kernel can prove that a search was made and what came back, not that it was the right search, and it was the agent who judged the records. So a claim of the kind `absence` with the label `verified` needs a `sign`, too:
+
+- Its `meaning` is `vouches_for_absence`, never `vouches_for_sentence`: the kernel wrote the sentence, and the person has to look at the searches. A claim that names another search is another version and needs another signature.
+- It gets a queue item of the kind `absence`, with priority 1, behind `authorial`. The gate reports `unsigned_absence`, which only a decision on the claim resolves, never `acknowledge`.
+- Every item about such a claim, also one of another kind, has all searches in `traces`, complete and in the order of the claim. If one of them cannot be shown, do not offer `sign`: the person would vouch for something they have not seen.
+- A registry that did not answer stands there with `undetermined` and without a number. It must not look like a registry that found nothing.
 
 **Choosing the models** (`README.md`, section 6.8). The cases SETTINGS-01 to SETTINGS-26 in `docs/server/edge-cases.md` have the details. The rules behind them:
 
@@ -169,13 +181,13 @@ After a restart all clients return at once. The random wait of `README.md`, sect
 - The file is changed as text. Parse the result before the rename and compare it with what was wanted: all other settings equal, and all other lines byte for byte. If the editor cannot do that, for example for an inline table, the preview says `file_not_editable`, and its `changes` are the lines for the person.
 - An entry of `[models]` is never changed. A new choice adds one or uses an equal one. So a session finds its entry again after a restart, and the comparison of RUN-28 looks at the entries of the session's own roles only.
 - `revision`, `consent` and the address go into no event, no log line and no hash that is recorded: a short file with a private address could be guessed from its hash.
-- An unknown model at a service of the catalogue gets no `capabilities`: what the service documents in general holds, and a declaration would win over that. At an address of the person's own nothing is known, and a generator without tools or a schema could not take a single turn. There `capabilities = { tools = true }` is written, and the preview shows it as an assumption nobody has checked. If it is wrong, the first turn fails and says so. Beside a local `service` the same line is written if the server on this computer has reported the ability itself, as Ollama does: its models are not in the catalogue. The preview then names that server in `reportedBy`.
+- An unknown model at a service of the catalogue gets no `capabilities`: what the service documents in general holds, and a declaration would win over that. At an address of the person's own nothing is known, and a generator or a colleague without tools or a schema could not take a single turn. There `capabilities = { tools = true }` is written, and the preview shows it as an assumption nobody has checked. If it is wrong, the first turn fails and says so. Beside a local `service` the same line is written if the server on this computer has reported the ability itself, as Ollama does: its models are not in the catalogue. The preview then names that server in `reportedBy`.
 
 **The sample.** `sample.errors` counts the claims a person answered with `reject`, `retract` or `request_revision` while they were in the sample. A correction later does not lower it, because the number stands for how often the auditor had passed something wrong.
 
 ## 6. Providers and registries
 
-Each provider and each registry has its own limit for simultaneous calls. A 429 from outside pauses all calls to that address until the time it names, or with doubling random waits, for all roles together. The generator goes before the checker, and the checker before the auditor. Nothing is skipped to save time: a check that could not run is `pending` or `inconclusive`, never `pass`. If the cause was technical, `startAudit` asks again.
+Each provider and each registry has its own limit for simultaneous calls. A 429 from outside pauses all calls to that address until the time it names, or with doubling random waits, for all roles together. The generator goes first, then the colleague it asks, the extractor, the checker and the auditor. If the pause is longer than anybody waits, all but the generator are turned away at once; the writer that waits for a colleague then goes on without it. Nothing is skipped to save time: a check that could not run is `pending` or `inconclusive`, never `pass`. If the cause was technical, `startAudit` asks again.
 
 ## 7. Room to grow
 
@@ -270,7 +282,9 @@ The design specification (section 10) lists routes and leaves details open. This
 7. **The render model** (`Render`, `RenderSegment`) is the JSON form of the one in `packages/kernel/src/document`.
 8. **Auditor calls** (`model.requested`, `model.responded`) are recorded without `session`, so that they are not part of the history of the generator.
 
-9. **The statement.** `release.signed` has references only. The API fills in the claims, the verdict that was overruled, and who decided, when and why. The lists are the same eleven.
+9. **Requests nobody asked for.** The client of a vendor can send some by itself. `model.responded.unasked` counts them, and the API adds that number to `unknownCalls` of the role.
+10. **Conversations.** A `session.branched` with `asked` begins a conversation with a colleague and no branch. Its events have the document in `doc`, so whoever makes lists of sessions, branches or claims leaves them out by `asked`.
+11. **The statement.** `release.signed` has references only. The API fills in the claims, the verdict that was overruled, and who decided, when and why. The lists are the same eleven.
 
 Two gaps in the event format are bridged for now:
 

@@ -1,0 +1,28 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Starts Bun so that no file of the folder it is called from can run as our code: a bunfig.toml or .env there would be
+# loaded before the program, outside the sandbox, and the agent can write both. The folder is passed as an argument.
+
+folder=$(pwd -P) || exit 1
+self=$0
+case $self in /*) ;; *) self=$folder/$self ;; esac
+cd / || exit 1
+while [ -L "$self" ]; do
+  target=$(/usr/bin/readlink "$self") || exit 1
+  case $target in /*) self=$target ;; *) self=${self%/*}/$target ;; esac
+done
+package=$(cd "${self%/*}/.." && pwd -P) || exit 1
+
+for name in $(/usr/bin/env | /usr/bin/sed -nE 's/^((BUN_|DYLD_|PYTHON)[A-Za-z0-9_]*|NODE_OPTIONS|LD_PRELOAD)=.*/\1/p'); do unset "$name"; done
+
+# Relative entries of PATH would lead into the folder, and so would absolute ones below it.
+bun=
+IFS=:
+for place in $PATH; do
+  case $place/ in "$folder"/*) continue ;; /*) ;; *) continue ;; esac
+  if [ -x "$place/bun" ] && [ ! -d "$place/bun" ]; then bun=$place/bun; break; fi
+done
+unset IFS
+if [ -z "$bun" ]; then echo "keraia: Bun is not installed, or its folder is not in PATH" >&2; exit 1; fi
+exec "$bun" --config="$package/bin/bunfig.toml" --no-env-file "$package/src/main.ts" "$folder" "$@"

@@ -220,7 +220,7 @@ A verifier computes everything but `profile`, `release.id`, `document.branch` an
 For the profile `check-bib` all. For the others:
 
 1. Event 0, `glossary.updated`, `ledger.recovered`, `ledger.lock_recovered`.
-2. All events of the sessions in the history of the document, each session up to its limit (A.2).
+2. All events of the sessions in the history of the document, each session up to its limit (A.2), and all events of the conversations that this history asked for. A conversation is a session whose `session.branched` has `asked`; the history asked for it if the `tool.called` with this invocation is in the history. Its own events have no limit.
 3. All events with the `doc` of this document and without a session, except those that are only about claims of a hidden session.
 4. `document.created` and `document.branch_selected` of this document.
 5. `config.recorded` and `policy.recorded` that a full event names.
@@ -233,7 +233,7 @@ All others are stubs. The glossary belongs to the project and decides checks of 
 
 - a stub in a bundle of the profile `check-bib`;
 - a stub of `project.initialized`, `glossary.updated`, `ledger.recovered`, `ledger.lock_recovered`, `document.created` or `document.branch_selected` of this document;
-- a stub with the `doc` of this document, unless a stub of `session.started` or `session.branched` with the same `doc` stands before it or is it. *Why:* only the events of another branch of this document have a reason to be hidden.
+- a stub with the `doc` of this document, unless a stub of `session.started` or `session.branched` with the same `doc` stands before it or is it, or the history has left a session before it. That is so if a session of the lineage (A.2), other than the branch itself, has full events and no `session.ended` in the history, and the stub stands behind the last event that the history has of it. *Why:* only the events of another branch of this document have a reason to be hidden.
 
 It counts all stubs by type and by document (this one, another one, none), gives these numbers in its answer, and the report prints them (`hidden_events`).
 
@@ -254,10 +254,13 @@ What a full event refers to has to stand in the chain as a full event, before th
 | a source of a snapshot, of a merge, of a key or of a check | `source.registered`, in `source` or `aliases` |
 | `human.decided.on`, `replaces`, `against`; decisions in `release.signed` | the event with this hash; `check.recorded` for `against` |
 | `model.requested.inputs` | `input.received` with this hash |
+| `asked` of `session.branched` and `input.received` | `tool.called` with this invocation |
 | `method.call` and `call` | `model.requested` |
 | an audit, a release, an escalation | `audit.started`, `release.started`, `escalation.raised` |
 | `{bibliography, entry}` | `bibliography.recorded` with more than `entry` entries; `count` is the number of entries in the blob |
 | the target `s:` of a handle | nothing: a candidate need not have been read |
+
+A `tool.called` with `tool: "ask_colleague"` whose `tool.completed` is in the history of the document was answered, and the conversation has to be there: the first full `input.received` with this invocation in `asked` stands in a conversation that this history asked for (6.1, rule 2), and between it and the `tool.completed` stands a full `model.responded` or `session.paused` of the same session. If not, that is `refers_to_hidden` at the `tool.completed`. *Why:* otherwise an exporter could hide that a model of the auditor's family took part.
 
 ### 6.3 Shared facts
 
@@ -308,17 +311,18 @@ A missing `source_text` blob *opens* the step `blobs` as `text_not_included`; a 
 
 For every full `audit.started` with an `audit.completed` the numbers are computed again (`counts_differ`):
 
-- Its **checks** are the `M-SUPPORT-AUDIT` results between the two events whose claim version is in `claims`, given by the auditor of the audit; for each claim the last one. `verdicts` counts them.
-- Its **probes** are the `probe.recorded` with this `audit` and another `kind` than `opposite`. `probes.total` is their number, and `probes.caught` the number of those with the verdict `fail`.
-- `outcome` is `completed` exactly if there is a check for every claim and `probes.total` is not below `audit.started.probes`.
+- Its **checks** are the `M-SUPPORT-AUDIT` results between the two events whose claim version is in `claims`, whoever gave them; for each claim the last one. `verdicts` counts them.
+- Its **probes** are the `probe.recorded` with this `audit`. Those count that are not of the kind `opposite` or `context`, have no `control`, and, if their kind turns a claim round (`verdicts.TURNED`), are not `of` a claim with the check `fail` in this audit: there the altered statement may be the true one. `probes.total` is the number of those that count, and `probes.caught` how many of them have the verdict `fail`.
+- `controls` has the same two numbers, as `total` and `failed`, for the probes with `control: true`. It is absent if there are none.
+- `outcome` is `completed` exactly if there is a check for every claim and the probes of any kind but `opposite`, controls included, are not fewer than `audit.started.probes`.
 - `gap.checkerPassed` counts the claims with a check here for which an `M-SUPPORT-CHECK` with `pass` was recorded for the same version, in the history of the session of the check; `gap.auditorFailed` those of them that failed here.
-- `probes.low` and `probes.high` are the interval of 8.7 (`interval_differs`).
+- `probes.low` and `probes.high` are the interval of 8.7 for the recorded `caught` and `total` (`interval_differs`), whether or not those are right.
 
-**The auditor in office** of a history is `roles.auditor` with `prompts.auditor` of its session. The **catch rate** of a document counts the probes of all audits of this document with outcome `completed` in the history by this auditor (A.9). If the model that answered in them changed, only those count in which the last model answered; the model of an audit is the actor of its first verdict or probe that is no technical failure.
+**The auditor in office** of a history is `roles.auditor` with `prompts.auditor` of its session. The **catch rate** of a document adds up the probes that count of all audits of this document with outcome `completed` in the history by this auditor (A.9). If the model that answered in them changed, only those count in which the last model answered; the model of an audit is the actor of the first event in it that is a verdict without a technical reason on one of its claims, or a probe that is not `inconclusive`.
 
 ### 8.2 The gate and the signature
 
-A bundle of the profile `release` has to satisfy all of this. "Before" is before `release.signed`.
+A bundle of the profile `release` has to satisfy all of this. "Before" is before `release.signed`. If there is no `release.gated` before it, that is `gate_not_ready`, and of 8.2 to 8.6 only the first two rows are looked at besides.
 
 | Condition | Otherwise |
 |---|---|
@@ -327,26 +331,31 @@ A bundle of the profile `release` has to satisfy all of this. "Before" is before
 | The last `release.gated` of this release before it has the outcome `ready` and no obligations | `gate_not_ready` |
 | It is at least 0 and at most 24 hours older than the signature | `gate_expired` |
 | `ir` and `build` are equal in both, and are those of a `document.built` of the profile `release` before the gate | `gate_of_other_build` |
-| Between this gate and the signature there is no claim event, `human.decided`, check, `source.*`, `snapshot.*`, `glossary.updated` or audit of this history that would change the IR, a label or the statement | `changed_after_gate` |
+| Between this gate and the signature there is no claim event, `human.decided`, check, `source.*`, `snapshot.*`, `glossary.updated` or audit of this history that would change the IR, a label, a flag or the statement, all with the time of the gate | `changed_after_gate` |
 | Obligations: see 8.3 | |
 | The statement is the one of 8.4 | `statement_differs` |
 
 ### 8.3 Obligations
 
-The conditions of a release. A verifier computes them at the position of `release.signed`. *To be accepted* means that a `human.decided` with `decision: "acknowledge"` for this release before the last gate has an `obligation` equal to the one that is found; if there is only one that is not equal, `acknowledgement_not_valid`.
+The conditions of a release. A verifier computes them at the position of `release.signed`. Equal obligations count once. *To be accepted* means that the table says so and that a `human.decided` of a person with `decision: "acknowledge"` for this release has an `obligation` equal to the one that is found. An obligation that stays open gives the finding of the last column; but `acknowledgement_not_valid` if such a decision before the last gate has an obligation with the same `code`, `claim`, `source`, `flag` and `check`, whatever else it says.
 
 | Obligation | Condition | Settled by | Otherwise |
 |---|---|---|---|
-| `pending_check`, `unverified_claim` | every claim of the IR has a label among `verified`, `authorial`, `accepted_unverified` | a decision | `unresolved_claim` |
-| `unsigned_inference`, `unsigned_digits`, `unsigned_authorial` | every inference and every authorial claim, titles included, has a `sign` in force | a decision | `unsigned_claim` |
-| `unsigned_plan` | with `human.sign_plan`: a `sign_plan` for the confirmed plan | a decision | `plan_not_signed` |
-| `audit_missing` | with an auditor: every paraphrase has a verdict of the auditor in office from an audit that ended as `completed` | another audit | `audit_missing` |
-| `sample_unreviewed` | every claim of the sample (8.6) has a decision in force on the drawn version, or has a later version or was retracted | a decision | `sample_unreviewed` |
+| `pending_check`, `unverified_claim` | no claim of the IR has the label `pending`; none has the label `unverified`, but for an inference without a `sign` in force the next row applies instead. A `rejected` claim is none of these: it is in no text | a decision | `unresolved_claim` |
+| `unsigned_inference`, `unsigned_digits`, `unsigned_authorial`, `unsigned_absence` | a `sign` in force (A.10) stands under every inference with the label `unverified`, every claim with the label `authorial`, titles included, and every claim of absence with the label `verified`. Annex C.9 says which code a claim gets, with its `origins` | a decision | `unsigned_claim` |
+| `disputed_quote` | no quotation that is `verified` has a `fail` as the verdict of the auditor (A.9), unless a `sign` in force names it in `against` | a decision, or another statement | `unsigned_claim` |
+| `document_empty` | at least one claim of the IR that is no title has another label than `rejected` | another statement | `unresolved_claim` |
+| `unsigned_plan` | the title of the document stands word for word, as the question or as the title of a section, in a plan of it that a person has confirmed, or that a `sign_plan` of a person is for; else with the `plan` of `document.created`. And with `human.sign_plan`: a `sign_plan` for the plan in force; else with this `plan` | a decision | `plan_not_signed` |
+| `audit_missing` | with an auditor: every paraphrase that is not `rejected` has a verdict of the auditor in office (A.9) without a technical reason, and a `pass` from an audit that ended as `completed`. Left out are paraphrases of which too little of a source was read for any verdict to count (A.10): nobody asks about them. One obligation, with the `count` | another audit | `audit_missing` |
+| `sample_unreviewed` | every claim of the sample (8.6) has a decision in force on the drawn version, or has a later version or was retracted; and no draw is due that was not recorded, else with the `count` of the claims it would take | a decision | `sample_unreviewed`; for a draw that is due `sample_differs` |
 | `weak_auditor` | if a claim is `verified[M]`: the catch rate is not below `probes.min_catch_rate`; without a probe there is no rate, and the condition is not met. Compared exactly: caught · 10^k ≥ rate as a whole number · total | accepted, with `probes` | `weak_auditor` |
-| `same_family_auditor` | if a claim is `verified[M]`: the family of the model that audited is known and is not that of a model that wrote a claim version of the IR | accepted, and only if the policy says `allow_marked` | `same_family_auditor` |
-| `flag_unresolved`, `check_inconclusive` | no claim of the document has the flag `concern`, `other_version_retracted` or `hidden_text`, and no source of it a check that is `inconclusive`, unless the claim is accepted as unverified | accepted, with claim or source and flag or check | `flag_unresolved` |
-| `retraction_unchecked` | every cited source with a DOI or an arXiv ID has a D-RETRACT that is at most 24 hours older than the gate and not `inconclusive` for silence | accepted, with source and reason | `retraction_unchecked` |
-| `sandbox_missing` | every `session.started` of the history has `sandbox.active: true` | nothing | `sandbox_missing` |
+| `same_family_auditor` | for each claim that is `verified[M]`: the model whose verdict counts and every model that wrote a version of this very claim are of known and different families. A person and an auditor that is a `tool` have no family. A model that answered in a conversation with a colleague that the history asked for counts for every claim, because nobody can tell which sentences it has influenced. One obligation, with the `count` of the claims for which this does not hold | accepted, and only if the policy says `allow_marked` | `same_family_auditor` |
+| `flag_unresolved` | no claim has the flag `concern`, `other_version_retracted` or `hidden_text`, unless it is `rejected` or `accepted_unverified` | accepted, with claim and flag | `flag_unresolved` |
+| `check_inconclusive` | no result about a source that the label of such a claim rests on (A.10) is `inconclusive`, unless an `override` lifts it. A D-RETRACT of a source that does not meet the next condition is left to that one, accepted or not. It names the source of an `unverified_claim` once for all claims, with check and reason | a decision on each of the claims, or another result | `flag_unresolved` |
+| `retraction_unchecked` | every source with a DOI or an arXiv ID, among its aliases too, that a claim cites which is not `rejected` has a D-RETRACT that is not `inconclusive` for silence (`offline`, `timeout`, `registry_unavailable`, `text_unavailable`) and is at most 24 hours away from the gate, before or after it; so are all `fetch.at` of its `responses`: a cached answer keeps its age. One such check is enough. The `reason` is that of the last D-RETRACT within the 24 hours | accepted, with source, check and reason. Without a reason nobody was asked, and that cannot be accepted | `retraction_unchecked` |
+| `sandbox_missing` | every `session.started` of the history has `sandbox.active: true`: one obligation, with the `count` of those that have not. And no text that a claim of the document rests on has `unsandboxed` in its `snapshot.extracted`, unless a later one without it has the same text and structure, or the claim is accepted as unverified: one obligation for each such `source` | nothing | `sandbox_missing` |
+
+*Why families are compared by claim:* agents of several vendors may write one document. An auditor of the family of one of them is independent of the others. A correction leaves most of a sentence as it was, so every version of a claim counts and not only the last one.
 
 ### 8.4 The statement
 
@@ -356,7 +365,7 @@ The conditions of a release. A verifier computes them at the position of `releas
 |---|---|
 | `authorial` | claims in the document with the label `authorial` |
 | `acceptedUnverified` | claims in the document with the label `accepted_unverified` |
-| `signed` | claims in the document with a `sign` without `against` in force, whether the label needed it or not |
+| `signed` | claims in the document with a `sign` without `against` in force, whether the label needed it or not; with `origins` of the decision, if it has them |
 | `signedAgainstAuditor` | claims in the document with a `sign` with `against` in force; with `against` and `reason` of the decision |
 | `overrides` | the `override`s that lift a result of a source of a claim in the document |
 | `acknowledged` | every obligation that was accepted (8.3), with the decision |
@@ -364,7 +373,7 @@ The conditions of a release. A verifier computes them at the position of `releas
 | `retracted` | claims of this history that a person took out with `retract` |
 | `webSources` | for each source with a `url:` ID that a claim in the document rests on: the address that was read in the end and the time, for each snapshot that is used |
 | `glossaryTerms` | each term of the glossary in force that covers, in the typed text of a claim in the document, a number that its check would not have accepted with an empty glossary; with these claims |
-| `signedPlan` | the `sign_plan` of the confirmed plan, if the policy asks for it; else absent |
+| `signedPlan` | the last `sign_plan` for the plan in force, if the policy asks for it; else the first `sign_plan` for a plan with the title of the document, if no person has confirmed such a plan; else absent |
 
 For `glossaryTerms` the numbers are the tokens and rows of the sentence (A.4, A.6) that do not lie inside one inserted value: for an authorial claim all of them, for the others those for which A.8 finds a problem when nothing is masked. A term covers a number if this term alone masks a code point of it. If several terms cover the same number, all are listed.
 
@@ -379,12 +388,15 @@ A catch rate is the share of made-up distortions that this auditor noticed. It i
 A release has at least one `release.sampled` (`sample_differs` for everything here).
 
 - **Population** of a draw: the claim versions of the IR at this position with the label `verified[M]`, in the order of the document, without those that are in the population of an earlier draw of the same release. If it is empty, there is no draw, and none is needed.
-- **Seed**: the hash of the JCS array `[‹hash of the last audit.completed of the document before the event›, ‹hash of the IR›]`. *Why:* nobody can choose it without running another audit, which leaves a trace.
+- **Seed**: the hash of the JCS array `[‹hash of the last audit.completed of the document in the history before the event›, ‹hash of the IR›]`. *Why:* nobody can choose it without running another audit, which leaves a trace.
 - **First draw**: the size is k = max(1, `human.sample_size`). The key of a claim is the hash of the JCS array `[seed, claim, version]`. The claims with the k smallest keys are drawn, or all if there are fewer.
 - **Later draws** of the same release have the size ⌈n · s / p⌉, at least 1, where n is the size of their population, and s and p are the sizes of the first draw and of its population. The keys are made in the same way.
 - `claims` lists the drawn ones in the order of the population.
+- Every `release.sampled` of the release has to be the draw that follows at its position. Ages (`retraction_unchecked`) are measured from the time of this event or from that of the gate; it is enough if one of the two gives it.
 
-The sample of a release is the union of all its draws. Nothing is ever removed.
+The sample of a release is the union of all its draws in the history. Nothing is ever removed.
+
+While `audit_missing` or `retraction_unchecked` (8.3) is open, nothing is drawn. *Why:* the first draw sets the share for all later ones. If a registry or the auditor is silent, only a few claims may be `verified[M]`; a draw that takes all of these would make a person read all the others, too, as soon as the answers are there.
 
 ### 8.7 Bounds
 
@@ -392,7 +404,7 @@ All numbers are exact; a program with floating-point arithmetic gets the last di
 
 - P(x, n, p) = Σ for i from 0 to x of C(n, i) · p^i · (1-p)^(n-i).
 - **Upper bound** U(x, n, a): 1 if x = n, else the smallest step p with P(x, n, p) ≤ a.
-- **Interval** of x caught in n: high = U(x, n, 1/40), low = 1 - U(n-x, n, 1/40). Without probes 0.0000 and 1.0000. This is the 95% interval of Clopper and Pearson, rounded outwards.
+- **Interval** of x caught in n: high = U(x, n, 1/40), low = 1 - U(n-x, n, 1/40). Without probes 0.0000 and 1.0000. With more than 10,000 probes nothing is computed, and `interval_differs` opens. This is the 95% interval of Clopper and Pearson, rounded outwards.
 - **Residual error** of the sample: with e claims whose decision in force is a `reject`, `retract` or `request_revision`, or that got another version after the draw, among n that were reviewed: U(e, n, 1/20). Report and answer say: "with 95% confidence at most ‹bound› of the statements that only the auditor confirmed are errors that this person would find". Nothing was reviewed: no bound.
 
 `conformance/vectors/statistics.json` has draws, intervals and bounds.
@@ -459,16 +471,16 @@ A step is `failed` if one of its findings *breaks*; else `consistency_only` if o
 | registries | `check_missing` | b | an entry of a bibliography does not have exactly one D-ID, D-RETRACT and D-VERSION |
 | | `response_missing` | o | the body of an answer is not in the bundle, so a result cannot be derived |
 | claims | `content_differs` | b | `ir`, `evidence`, `premises`, `traces` or `line` of a version is not what its `cm` gives (A.3) |
-| | `fragments_differ`, `selector_differs` | b | the record of `fragments.segmented`, or its blob of selectors, is not what the text gives (A.7) |
+| | `fragments_differ`, `selector_differs` | b | the record of `fragments.segmented`, or its blob of selectors, is not what the text gives (A.7); the first also if no `snapshot.stored` of the snapshot, or no `snapshot.extracted` with this text from it, stands before |
 | | `text_missing` | o | a text is not there; what can be compared without it agrees |
 | labels | `label_differs` | b | A.10 |
-| | `decision_not_valid` | b | a decision about a claim whose actor is no person, whose `on` is not the event of its claim version, whose `against` breaks the rule in A.10, or an `override` of a result that was not there |
+| | `decision_not_valid` | b | a `human.decided` whose actor is no person; a decision about a claim whose `on` is not the event of its claim version, whose `against` breaks the rule in A.10, or an `override` whose `observed` result no check of the kernel before it has for this source, or for one that was merged into it |
 | | `other_algorithm` | o | `label` in `document.built.algorithms` is unknown |
 | document | `document_differs` | b | the IR is not that of the history; for a draft also: IR or labels at the head differ from the last build |
 | | `build_differs` | b | the report or a file of a build is not what Annex C gives, or `targets`, `policy` or the list of files |
 | | `text_missing`, `other_algorithm` | o | a file needs a text that is not there; another builder |
 | release | the codes of 8.2, 8.3, 8.6 | b | |
-| statistics | `counts_differ`, `interval_differs` | b | 8.1 |
+| statistics | `counts_differ`, `interval_differs` | b | 8.1; the second opens above 10,000 probes (8.7) |
 | report | `report_differs` | b | 10 |
 | | `other_renderer` | o | this verifier cannot make the report |
 | input | `other_file`, `entries_differ` | b | 11.1 |
@@ -525,6 +537,7 @@ It must
 - say in the first lines the profile, for a draft the word "Draft", the title, the hash of the document or of the checked file, the head, and who signed, when;
 - print the whole list of guarantees, the limits as prominently as the promises, and the sentence that a completely rewritten bundle passes;
 - show every claim with its label, class, flags and evidence, and mark what is not verified by words and not only by colour;
+- name the works that were read and are not cited, those first that a verdict found to say the opposite (Annex C, `uncited`);
 - show rejected and retracted claims with their reasons, overrides, claims signed against the auditor, and everything that was acknowledged;
 - give the catch rate and the interval, the number of probes, the gap, the sample, the residual error, whether family and model of the auditor are known, and the sandbox;
 - list the blobs that are not included with the reasons, the hidden events by type and document, every loss (`events_lost`, `unproven_end`), and every algorithm.

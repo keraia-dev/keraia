@@ -1,0 +1,668 @@
+{
+ "data": {
+  "id": "10.48550/arxiv.1706.03762",
+  "type": "dois",
+  "attributes": {
+   "doi": "10.48550/arxiv.1706.03762",
+   "prefix": "10.48550",
+   "suffix": "arxiv.1706.03762",
+   "identifiers": [
+    {
+     "identifier": "1706.03762",
+     "identifierType": "arXiv"
+    }
+   ],
+   "alternateIdentifiers": [
+    {
+     "alternateIdentifierType": "arXiv",
+     "alternateIdentifier": "1706.03762"
+    }
+   ],
+   "creators": [
+    {
+     "name": "Vaswani, Ashish",
+     "nameType": "Personal",
+     "givenName": "Ashish",
+     "familyName": "Vaswani",
+     "affiliation": [],
+     "nameIdentifiers": []
+    },
+    {
+     "name": "Shazeer, Noam",
+     "nameType": "Personal",
+     "givenName": "Noam",
+     "familyName": "Shazeer",
+     "affiliation": [],
+     "nameIdentifiers": []
+    },
+    {
+     "name": "Parmar, Niki",
+     "nameType": "Personal",
+     "givenName": "Niki",
+     "familyName": "Parmar",
+     "affiliation": [],
+     "nameIdentifiers": []
+    },
+    {
+     "name": "Uszkoreit, Jakob",
+     "nameType": "Personal",
+     "givenName": "Jakob",
+     "familyName": "Uszkoreit",
+     "affiliation": [],
+     "nameIdentifiers": []
+    },
+    {
+     "name": "Jones, Llion",
+     "nameType": "Personal",
+     "givenName": "Llion",
+     "familyName": "Jones",
+     "affiliation": [],
+     "nameIdentifiers": []
+    },
+    {
+     "name": "Gomez, Aidan N.",
+     "nameType": "Personal",
+     "givenName": "Aidan N.",
+     "familyName": "Gomez",
+     "affiliation": [],
+     "nameIdentifiers": []
+    },
+    {
+     "name": "Kaiser, Lukasz",
+     "nameType": "Personal",
+     "givenName": "Lukasz",
+     "familyName": "Kaiser",
+     "affiliation": [],
+     "nameIdentifiers": []
+    },
+    {
+     "name": "Polosukhin, Illia",
+     "nameType": "Personal",
+     "givenName": "Illia",
+     "familyName": "Polosukhin",
+     "affiliation": [],
+     "nameIdentifiers": []
+    }
+   ],
+   "titles": [
+    {
+     "title": "Attention Is All You Need"
+    }
+   ],
+   "publisher": "arXiv",
+   "container": {},
+   "publicationYear": 2017,
+   "subjects": [],
+   "contributors": [],
+   "dates": [
+    {
+     "date": "2017-06-12T17:57:34Z",
+     "dateType": "Submitted",
+     "dateInformation": "v1"
+    },
+    {
+     "date": "2017-06-13T00:13:31Z",
+     "dateType": "Updated",
+     "dateInformation": "v1"
+    },
+    {
+     "date": "2017-06-19T16:49:45Z",
+     "dateType": "Submitted",
+     "dateInformation": "v2"
+    },
+    {
+     "date": "2017-06-20T00:14:05Z",
+     "dateType": "Updated",
+     "dateInformation": "v2"
+    },
+    {
+     "date": "2017-06-20T05:20:02Z",
+     "dateType": "Submitted",
+     "dateInformation": "v3"
+    },
+    {
+     "date": "2017-06-21T00:04:53Z",
+     "dateType": "Updated",
+     "dateInformation": "v3"
+    },
+    {
+     "date": "2017-06-30T17:29:30Z",
+     "dateType": "Submitted",
+     "dateInformation": "v4"
+    },
+    {
+     "date": "2017-07-03T00:08:10Z",
+     "dateType": "Updated",
+     "dateInformation": "v4"
+    },
+    {
+     "date": "2017-12-06T03:30:32Z",
+     "dateType": "Submitted",
+     "dateInformation": "v5"
+    },
+    {
+     "date": "2017-12-07T01:03:11Z",
+     "dateType": "Updated",
+     "dateInformation": "v5"
+    },
+    {
+     "date": "2023-07-24T00:48:54Z",
+     "dateType": "Submitted",
+     "dateInformation": "v6"
+    },
+    {
+     "date": "2023-07-25T00:34:06Z",
+     "dateType": "Updated",
+     "dateInformation": "v6"
+    },
+    {
+     "date": "2023-08-02T00:41:18Z",
+     "dateType": "Submitted",
+     "dateInformation": "v7"
+    },
+    {
+     "date": "2023-08-03T00:07:25Z",
+     "dateType": "Updated",
+     "dateInformation": "v7"
+    },
+    {
+     "date": "2017-06",
+     "dateType": "Available",
+     "dateInformation": "v1"
+    },
+    {
+     "date": "2017",
+     "dateType": "Issued"
+    }
+   ],
+   "language": null,
+   "types": {
+    "ris": "GEN",
+    "bibtex": "misc",
+    "citeproc": "article",
+    "schemaOrg": "CreativeWork",
+    "resourceType": "Article",
+    "resourceTypeGeneral": "Preprint"
+   },
+   "relatedIdentifiers": [],
+   "relatedItems": [],
+   "sizes": [],
+   "formats": [],
+   "version": "7",
+   "rightsList": [
+    {
+     "rights": "arXiv.org perpetual, non-exclusive license",
+     "rightsUri": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    }
+   ],
+   "descriptions": [
+    {
+     "description": "[trimmed: abstract]",
+     "descriptionType": "Abstract"
+    },
+    {
+     "description": "15 pages, 5 figures",
+     "descriptionType": "Other"
+    }
+   ],
+   "geoLocations": [],
+   "fundingReferences": [],
+   "xml": "[trimmed: base64 XML]",
+   "url": "https://arxiv.org/abs/1706.03762",
+   "contentUrl": null,
+   "metadataVersion": 2,
+   "schemaVersion": "http://datacite.org/schema/kernel-4",
+   "source": "mds",
+   "isActive": true,
+   "state": "findable",
+   "reason": null,
+   "viewCount": 0,
+   "viewsOverTime": [],
+   "downloadCount": 0,
+   "downloadsOverTime": [],
+   "referenceCount": 2,
+   "citationCount": 96,
+   "citationsOverTime": [],
+   "partCount": 0,
+   "partOfCount": 0,
+   "versionCount": 0,
+   "versionOfCount": 0,
+   "created": "2022-03-04T06:13:33.000Z",
+   "registered": "2022-03-04T06:13:34.000Z",
+   "published": "2017",
+   "updated": "2025-04-09T22:52:25.000Z"
+  },
+  "relationships": {
+   "client": {
+    "data": {
+     "id": "arxiv.content",
+     "type": "clients"
+    }
+   },
+   "provider": {
+    "data": {
+     "id": "arxiv",
+     "type": "providers"
+    }
+   },
+   "media": {
+    "data": {
+     "id": "10.48550/arxiv.1706.03762",
+     "type": "media"
+    }
+   },
+   "references": {
+    "data": [
+     {
+      "id": "10.5281/zenodo.17459697",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.17459696",
+      "type": "dois"
+     }
+    ]
+   },
+   "citations": {
+    "data": [
+     {
+      "id": "10.5281/zenodo.25304049",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.25304048",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.25302422",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.25302423",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.25176962",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24762395",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.25176630",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24762635",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.20328350",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.17193256",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24923338",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24923337",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.14607601",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24762636",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24762396",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24536783",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24536782",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24486839",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24486838",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24414471",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24414472",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24377808",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24377809",
+      "type": "dois"
+     },
+     {
+      "id": "10.60797/irj.2026.173.67.3",
+      "type": "dois"
+     },
+     {
+      "id": "10.60797/irj.2026.173.67.2",
+      "type": "dois"
+     },
+     {
+      "id": "10.60797/irj.2026.173.67.4",
+      "type": "dois"
+     },
+     {
+      "id": "10.60797/irj.2026.173.67.1",
+      "type": "dois"
+     },
+     {
+      "id": "10.60797/irj.2026.173.67",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.21685712",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.24096774",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.23898013",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.23898012",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.22778603",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.23605043",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.23605042",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.22962074",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.22799689",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.22778602",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.19847348",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.20347695",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.20347694",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.20328351",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.19490262",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.21916913",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.21916912",
+      "type": "dois"
+     },
+     {
+      "id": "10.60797/irj.2026.167.100.3",
+      "type": "dois"
+     },
+     {
+      "id": "10.60797/irj.2026.167.100",
+      "type": "dois"
+     },
+     {
+      "id": "10.60797/irj.2026.167.100.2",
+      "type": "dois"
+     },
+     {
+      "id": "10.60797/irj.2026.167.100.1",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.20024213",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.19847349",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.19490263",
+      "type": "dois"
+     },
+     {
+      "id": "10.17175/sb007_005",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.18383733",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.18553990",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.18501161",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.18445696",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.18383734",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.18295747",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.18295746",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.17696100",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.17193257",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.15185971",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.14894877",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.14894878",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.14608740",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.14607602",
+      "type": "dois"
+     },
+     {
+      "id": "10.4230/oasics.dx.2024.29",
+      "type": "dois"
+     },
+     {
+      "id": "10.6084/m9.figshare.26607052",
+      "type": "dois"
+     },
+     {
+      "id": "10.6084/m9.figshare.26607052.v1",
+      "type": "dois"
+     },
+     {
+      "id": "10.6084/m9.figshare.26595608.v1",
+      "type": "dois"
+     },
+     {
+      "id": "10.6084/m9.figshare.26595608",
+      "type": "dois"
+     },
+     {
+      "id": "10.4230/lipics.icdt.2024.1",
+      "type": "dois"
+     },
+     {
+      "id": "10.6084/m9.figshare.21563913.v1",
+      "type": "dois"
+     },
+     {
+      "id": "10.6084/m9.figshare.21563913",
+      "type": "dois"
+     },
+     {
+      "id": "10.1007/s12652-022-03860-7",
+      "type": "dois"
+     },
+     {
+      "id": "10.1016/j.media.2022.102474",
+      "type": "dois"
+     },
+     {
+      "id": "10.1016/j.energy.2022.124179",
+      "type": "dois"
+     },
+     {
+      "id": "10.1145/3396956.3397001",
+      "type": "dois"
+     },
+     {
+      "id": "10.3390/s22093283",
+      "type": "dois"
+     },
+     {
+      "id": "10.1080/09540091.2022.2061915",
+      "type": "dois"
+     },
+     {
+      "id": "10.1145/3485447.3512026",
+      "type": "dois"
+     },
+     {
+      "id": "10.1007/s10489-022-03523-2",
+      "type": "dois"
+     },
+     {
+      "id": "10.3390/electronics11081275",
+      "type": "dois"
+     },
+     {
+      "id": "10.1145/3524086.3524092",
+      "type": "dois"
+     },
+     {
+      "id": "10.1155/2022/5024399",
+      "type": "dois"
+     },
+     {
+      "id": "10.1145/3529388",
+      "type": "dois"
+     },
+     {
+      "id": "10.1007/s13042-022-01548-0",
+      "type": "dois"
+     },
+     {
+      "id": "10.1007/s43681-022-00148-6",
+      "type": "dois"
+     },
+     {
+      "id": "10.2196/preprints.37897",
+      "type": "dois"
+     },
+     {
+      "id": "10.1145/3412841.3441977",
+      "type": "dois"
+     },
+     {
+      "id": "10.1145/3508230.3508250",
+      "type": "dois"
+     },
+     {
+      "id": "10.1038/s41598-022-07846-5",
+      "type": "dois"
+     },
+     {
+      "id": "10.1145/3446132.3446403",
+      "type": "dois"
+     },
+     {
+      "id": "10.1073/pnas.2113348119",
+      "type": "dois"
+     },
+     {
+      "id": "10.1073/pnas.2102421118",
+      "type": "dois"
+     }
+    ]
+   },
+   "parts": {
+    "data": []
+   },
+   "partOf": {
+    "data": []
+   },
+   "versions": {
+    "data": []
+   },
+   "versionOf": {
+    "data": []
+   }
+  }
+ }
+}

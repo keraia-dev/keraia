@@ -1,0 +1,11 @@
+{
+  "about": "`stored` is the file of the blob in hexadecimal digits. Blobs of three classes begin with 16 random bytes that belong to the hash and not to the content.",
+  "blobs": [
+    {"class":"public","content":"","stored":"","sha256":"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","path":"blobs/sha256/e3/b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+    {"class":"public","content":"yes, delete it","stored":"7965732c2064656c657465206974","sha256":"sha256:815e5579968616e3166dbaae1886ddff62c872320101eb2de95ac006e1ba68a7","path":"blobs/sha256/81/5e5579968616e3166dbaae1886ddff62c872320101eb2de95ac006e1ba68a7"},
+    {"class":"source_text","content":"Ein Text\n","stored":"45696e20546578740a","sha256":"sha256:fc7c10289db5bc30d2f6a433128de5890a5dc18fb1571d9381ef63e2818d3a2e","path":"blobs/sha256/fc/7c10289db5bc30d2f6a433128de5890a5dc18fb1571d9381ef63e2818d3a2e"},
+    {"class":"chat","content":"yes, delete it","stored":"00102030405060708090a0b0c0d0e0f07965732c2064656c657465206974","sha256":"sha256:382c89c0e12bd83e06f9ba7e4cc8ae3a484f670af1065a2182f8d69610377f46","path":"blobs/sha256/38/2c89c0e12bd83e06f9ba7e4cc8ae3a484f670af1065a2182f8d69610377f46"},
+    {"class":"work","content":"","stored":"00102030405060708090a0b0c0d0e0f0","sha256":"sha256:3efad976b6cadb87c7da03753e8b485335cb19111f23a0c5aea321094cac8629","path":"blobs/sha256/3e/fad976b6cadb87c7da03753e8b485335cb19111f23a0c5aea321094cac8629"},
+    {"class":"model_traffic","content":"{}","stored":"00102030405060708090a0b0c0d0e0f07b7d","sha256":"sha256:c70a3306c7643e4b8a38dfcaf7359aef9c900d5de5c7ae643f370ee69e8a18bc","path":"blobs/sha256/c7/0a3306c7643e4b8a38dfcaf7359aef9c900d5de5c7ae643f370ee69e8a18bc"}
+  ]
+}

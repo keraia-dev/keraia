@@ -67,7 +67,10 @@ describe("capabilities", () => {
     const api = capabilitiesOf({ provider: "openai-chat", model: "gpt-6.2-sol" });
     const client = capabilitiesOf({ provider: "codex-cli", model: "gpt-6.2-sol" });
     assert.ok(client.context_window < api.context_window && client.context_window * 3 < 2 ** 20, "a prompt that fills the window must not be longer than codex takes");
-    assert.deepEqual([client.tools, client.structured_output], [false, "json_schema"]);
+    // Also one that no table knows. Arguments are for our gate to check, so no client is said to do it.
+    for (const { tools, strict_tools, structured_output, prompt_cache } of [client, capabilitiesOf({ provider: "claude-cli", model: "claude-opus-5-6" }), capabilitiesOf({ provider: "codex-cli", model: "gpt-9" })]) {
+      assert.deepEqual([tools, strict_tools, structured_output, prompt_cache], [true, false, "json_schema", true]);
+    }
   });
 
   test("an undescribed model gets nothing it did not declare", () => {

@@ -96,6 +96,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -280,6 +284,26 @@
             "high": {
               "pattern": "^(0(\\.\\d+)?|1(\\.0+)?)$",
               "type": "string"
+            }
+          }
+        },
+        "controls": {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "total",
+            "failed"
+          ],
+          "properties": {
+            "total": {
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            "failed": {
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
             }
           }
         },

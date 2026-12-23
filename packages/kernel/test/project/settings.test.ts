@@ -81,6 +81,19 @@ describe("configuration", () => {
     for (const roles of [{ generator: "other" }, { generator: "minicheck" }, { extractor: "minicheck" }, { auditor: "toString" }]) assert.throws(() => parseConfig({ ...minimal, models, roles }), SettingsError);
   });
 
+  test("a colleague is optional: nobody has to name one, and it is a model like any other", () => {
+    const models = { gen: { provider: "faux", model: "m" }, other: { provider: "faux", model: "n" } };
+    assert.ok(!("colleague" in parseConfig(minimal).roles));
+    assert.equal(parseConfig({ ...minimal, models, roles: { generator: "gen", colleague: "other" } }).roles.colleague, "other");
+    for (const colleague of ["minicheck", "third", "toString"]) assert.throws(() => parseConfig({ ...minimal, models, roles: { colleague } }), SettingsError);
+  });
+
+  test("no colleague is recorded in one way, whether the file says none or nothing", () => {
+    const recorded = (roles: object) => recordedConfig(parseConfig({ ...minimal, models: { gen: { provider: "faux", model: "m" } }, roles }));
+    assert.equal(hashJson(recorded({ generator: "gen", colleague: "none" })), hashJson(recorded({ generator: "gen" })));
+    assert.equal(recorded({ colleague: "gen" }).roles.colleague, "gen");
+  });
+
   test("refuses unknown keys and a broken base_url", () => {
     assert.throws(() => parseConfig({ ...minimal, sources: { contact: "x" } }), SchemaError);
     assert.throws(() => parseConfig({ ...minimal, models: { a: { provider: "openai-chat", model: "m", base_url: "not a url" } } }), SettingsError);

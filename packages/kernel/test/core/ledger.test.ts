@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { appendFileSync, copyFileSync, fstatSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import type { LedgerEvent, NewEvent } from "@keraia/schema";
 import { GENESIS, Ledger, LedgerError, type LedgerErrorCode, type LedgerIo, type Projection, jcs, readChain, sha256 } from "../../src/core/index.ts";
 import { fakeRuntime, tempDir } from "../support/env.ts";
 import { KERNEL, glossary, handleData, hashOf } from "../support/events.ts";
-import { initProject, openProject } from "../../src/project/index.ts";
+import { initProject } from "../../src/project/index.ts";
+import { openProject } from "../support/project.ts";
 import { Random, forAll } from "../support/random.ts";
 
 const init: NewEvent = { type: "project.initialized", actor: KERNEL, data: { kind: "project", name: "test", format: "keraia/ledger@1" } };
@@ -166,8 +167,8 @@ describe("tampering: load refuses", () => {
     assert.equal(readChain(rechain(events)).length, 4);
     refuses("corrupt", () => readChain(rechain(events.slice(1))), "seq starts at 1");
     refuses("corrupt", () => readChain(rechain(events.with(2, { ...events[2]!, seq: 7 } as LedgerEvent))), "seq jumps");
-    refuses("corrupt", () => readChain(rechain(events.with(2, { ...events[2]!, data: { added: ["x"] } } as unknown as LedgerEvent))), "invalid payload");
-    refuses("corrupt", () => readChain(rechain(events.with(2, { ...events[2]!, type: "claim.verified" } as unknown as LedgerEvent))), "unknown type");
+    refuses("too_new", () => readChain(rechain(events.with(2, { ...events[2]!, data: { added: ["x"] } } as unknown as LedgerEvent))), "nothing is damaged, so no backup would help");
+    refuses("too_new", () => readChain(rechain(events.with(2, { ...events[2]!, type: "claim.verified" } as unknown as LedgerEvent))), "unknown type");
   });
 
   test("a complete, valid ledger that is not the one the head file describes", () => {
@@ -329,19 +330,30 @@ describe("a ledger that lost acknowledged events", () => {
     refuses("head_mismatch", () => Ledger.recover(other, options), "a different history is not a shorter one");
   });
 
-  test("a crash before the head is updated leads to another refusal, not to a silent acceptance", () => {
+  test("START-09 killed before the head was updated: the ledger already names the person and the loss, so it opens, and nobody is asked twice", () => {
+    for (const lost of [1, 2, 3]) {
+      const dir = sample(4);
+      const oldHead = readFileSync(join(dir, HEAD));
+      lose(dir, lost);
+      Ledger.recover(dir, { runtime: fakeRuntime(5), acceptLostEventsBy: person }).close();
+      const [head, recovered] = [readFileSync(join(dir, HEAD)), readFileSync(join(dir, EVENTS))];
+      writeFileSync(join(dir, HEAD), oldHead);
+      refuses("nothing_to_recover", () => Ledger.recover(dir, { acceptLostEventsBy: person }), `${lost} lost`);
+      assert.equal(Ledger.read(dir).length, 6 - lost);
+      Ledger.open(dir).close();
+      assert.deepEqual([readFileSync(join(dir, HEAD)), readFileSync(join(dir, EVENTS))], [head, recovered], `${lost} lost`);
+    }
+  });
+
+  test("the old head proves nothing any more once the ledger has gone on", () => {
     const dir = sample(4);
     const oldHead = readFileSync(join(dir, HEAD));
-    lose(dir, 3);
-    Ledger.recover(dir, { runtime: fakeRuntime(5), acceptLostEventsBy: person }).close();
-    writeFileSync(join(dir, HEAD), oldHead);
-    refuses("truncated", () => Ledger.open(dir));
-    const ledger = Ledger.recover(dir, { runtime: fakeRuntime(6), acceptLostEventsBy: person });
-    const records = ledger.events.slice(2) as LedgerEvent<"ledger.recovered">[];
-    assert.deepEqual(records.map((record) => record.data.lost?.from), [2, 3]);
-    assert.equal(records[0]!.data.lost?.head.hash, records[1]!.data.lost?.head.hash);
+    lose(dir, 1);
+    const ledger = Ledger.recover(dir, { runtime: fakeRuntime(5), acceptLostEventsBy: person });
+    ledger.append([glossary("life goes on")]);
     ledger.close();
-    Ledger.open(dir).close();
+    writeFileSync(join(dir, HEAD), oldHead);
+    refuses("head_mismatch", () => Ledger.open(dir), "a later end could be missing, and nothing would show it");
   });
 });
 
@@ -439,10 +451,13 @@ describe("durability", () => {
     const visible = () => ledger?.events.length ?? 0;
     const io: LedgerIo = { write: (fd, bytes, position) => { log.push(`write with ${visible()} visible`); writeSync(fd, bytes, 0, bytes.length, position); } };
     const runtime = { ...fakeRuntime(), sync: () => { log.push(`sync with ${visible()} visible`); } };
-    // What a killed process wrote may still be only in the page cache.
+    // What a killed process wrote may still be only in the page cache, and so may the name of the file.
     ledger = Ledger.open(dir, { runtime, io });
     ledger.append([glossary("a"), glossary("b")]);
-    assert.deepEqual(log, ["sync with 0 visible", "write with 1 visible", "sync with 1 visible"]);
+    const opened = log.indexOf("write with 1 visible");
+    assert.ok(opened > 0);
+    assert.deepEqual(new Set(log.slice(0, opened)), new Set(["sync with 0 visible"]));
+    assert.deepEqual(log.slice(opened), ["write with 1 visible", "sync with 1 visible"]);
     assert.equal(ledger.events.length, 3);
     ledger.close();
   });
@@ -461,6 +476,52 @@ describe("durability", () => {
       refuses("write_failed", () => ledger.append([glossary("b")]));
       ledger.close();
     }
+  });
+
+  test("events the head does not name are written again before anybody sees them, and then the head names them", () => {
+    const dir = sample(1);
+    const head = readFileSync(join(dir, HEAD));
+    const ledger = Ledger.open(dir, { runtime: fakeRuntime(3) });
+    ledger.append([glossary("é😀"), glossary("b")]);
+    ledger.close();
+    const bytes = readFileSync(join(dir, EVENTS));
+    const behind = linesOf(dir).slice(2).map((line) => `${line}\n`).join("");
+    // As it is after a failed sync: the lines are in the file, and nothing but a new write brings them to the disk.
+    writeFileSync(join(dir, HEAD), head);
+    const log: string[] = [];
+    const io: LedgerIo = {
+      write: (fd, written, position) => { log.push(`${position}: ${Buffer.from(written).toString()}`); writeSync(fd, written, 0, written.length, position); },
+      head: (fd, written) => { log.push("head"); writeSync(fd, written, 0, written.length, 0); },
+    };
+    const places = new Map([[statSync(dir).ino, "folder"], [statSync(join(dir, EVENTS)).ino, "events"]]);
+    /** Everything from the first touch of the events on; what the lock does before is its own matter. */
+    const open = () => {
+      log.length = 0;
+      Ledger.open(dir, { runtime: { ...fakeRuntime(4), sync: (fd) => { log.push(`sync ${places.get(fstatSync(fd).ino) ?? "other"}`); } }, io }).close();
+      return log.slice(log.findIndex((entry) => /^\d|events/.test(entry)));
+    };
+    assert.deepEqual(open(), [`${bytes.length - Buffer.byteLength(behind)}: ${behind}`, "sync events", "head", "sync folder"]);
+    assert.deepEqual(readFileSync(join(dir, EVENTS)), bytes);
+    assert.deepEqual(open(), ["sync events", "sync folder"], "the head names everything now");
+  });
+
+  test("a ledger whose last events cannot be written again is not opened", () => {
+    const dir = sample(1);
+    writeFileSync(join(dir, HEAD), `${JSON.stringify({ hash: JSON.parse(linesOf(dir)[0]!).hash, seq: 0 }).padEnd(127)}\n`);
+    const before = readFileSync(join(dir, HEAD));
+    assert.throws(() => Ledger.open(dir, { io: { write: () => { throw new Error("EIO"); } } }), /EIO/);
+    assert.deepEqual(readFileSync(join(dir, HEAD)), before);
+    Ledger.open(dir).close();
+    assert.equal(JSON.parse(readFileSync(join(dir, HEAD), "utf8")).seq, 1);
+  });
+
+  test("a head that cannot be updated makes the append fail, although the events are durable", () => {
+    const dir = sample(0);
+    const ledger = Ledger.open(dir, { runtime: fakeRuntime(), io: { write: (fd, bytes, position) => { writeSync(fd, bytes, 0, bytes.length, position); }, head: () => { throw new Error("EIO"); } } });
+    refuses("write_failed", () => ledger.append([glossary("a")]));
+    assert.equal(ledger.events.length, 1);
+    ledger.close();
+    assert.equal(Ledger.read(dir).length, 2);
   });
 
   test("a ledger that cannot be synced is not opened, and its lock is given back", () => {
@@ -491,6 +552,54 @@ describe("durability", () => {
     appendFileSync(join(dir, EVENTS), "{}\n");
     refuses("foreign_write", () => ledger.append([glossary("a")]));
     ledger.close();
+  });
+
+  const tampering: [string, (dir: string) => void][] = [
+    ["a line was added", (dir) => appendFileSync(join(dir, EVENTS), "{}\n")],
+    ["the end was cut", (dir) => truncateSync(join(dir, EVENTS), 100)],
+    ["an equal copy was put in its place", (dir) => { copyFileSync(join(dir, EVENTS), join(dir, "copy")); renameSync(join(dir, "copy"), join(dir, EVENTS)); }],
+    ["the file was deleted", (dir) => rmSync(join(dir, EVENTS))],
+    ["the file was moved", (dir) => renameSync(join(dir, EVENTS), join(dir, "elsewhere"))],
+  ];
+  test("a file that is not the one at the path any more takes no event", () => {
+    for (const [what, tamper] of tampering) {
+      const dir = sample(1);
+      let writes = 0;
+      const ledger = Ledger.open(dir, { runtime: fakeRuntime(), io: { write: () => { writes++; } } });
+      tamper(dir);
+      refuses("foreign_write", () => ledger.append([glossary("a")]), what);
+      assert.equal(writes, 0, what);
+      ledger.close();
+    }
+  });
+
+  test("an event is not confirmed if the file was changed during its write", () => {
+    for (const [what, tamper] of tampering) {
+      const dir = sample(1);
+      let armed = false;
+      const ledger = Ledger.open(dir, { runtime: { ...fakeRuntime(), sync: () => { if (armed) tamper(dir); } } });
+      armed = true;
+      refuses("write_failed", () => ledger.append([glossary("a")]), what);
+      assert.equal(ledger.events.length, 2, what);
+      ledger.close();
+    }
+  });
+
+  test("an append above the limit is refused before the first byte, and the next one is accepted", () => {
+    const dir = sample(0);
+    const line = glossary("x".repeat(500));
+    const size = readFileSync(join(dir, EVENTS)).length;
+    const ledger = Ledger.open(dir, { runtime: fakeRuntime(), maxBytes: 1_700 });
+    const command = (n: number) => ({ key: `command-number-${n}`, fingerprint: `hmac-sha256:${"0".repeat(64)}` as const });
+    refuses("too_large", () => ledger.append([line, line], command(1)));
+    assert.equal(readFileSync(join(dir, EVENTS)).length, size);
+    assert.equal(ledger.append([line], command(1)).length, 1, "neither its events nor its key count");
+    const written = readFileSync(join(dir, EVENTS)).length - size;
+    ledger.close();
+    const exact = Ledger.open(dir, { runtime: fakeRuntime(2), maxBytes: written });
+    assert.equal(exact.append([line], command(2)).length, 1, "the limit itself is allowed");
+    refuses("too_large", () => exact.append([glossary("x".repeat(501))], command(3)));
+    exact.close();
   });
 
   test("a closed ledger refuses to append", () => {

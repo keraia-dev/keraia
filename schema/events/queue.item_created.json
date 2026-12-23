@@ -96,6 +96,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -236,6 +240,10 @@
             },
             {
               "const": "authorial",
+              "type": "string"
+            },
+            {
+              "const": "absence",
               "type": "string"
             },
             {

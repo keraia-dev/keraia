@@ -75,7 +75,8 @@ export type ReadAs = Static<typeof ReadAs>;
 export const RegistryName = Type.String({ pattern: "^(web:)?[a-z0-9][a-z0-9_.-]*$" });
 export type RegistryName = Static<typeof RegistryName>;
 
-export const Role = OneOf("generator", "extractor", "checker", "auditor");
+/** `colleague`: another model that the generator asks. What it says is never evidence, and it writes nothing. */
+export const Role = OneOf("generator", "colleague", "extractor", "checker", "auditor");
 export type Role = Static<typeof Role>;
 
 /** For models, `model` and `family` are the ones the provider's response named, not the configured ones. */

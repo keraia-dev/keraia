@@ -13,7 +13,7 @@ import { FetchRecord, RegistryResponse } from "./fetch.ts";
 import {
   Actor, AlgorithmId, BlobRef, Count, DocumentId, Handle, LedgerPosition, OneOf, Probability, RegistryName, Role, Sha256, Slug, SourceId, Strict, Text, Timestamp, Ulid,
 } from "./primitives.ts";
-import { CheckCode, CheckReason, Flag, ObligationCode, Profile, SourceCheckCode, SupportIssue } from "./vocabulary.ts";
+import { CheckCode, CheckReason, Flag, ObligationCode, OwnNumbers, Profile, SourceCheckCode, SupportIssue } from "./vocabulary.ts";
 
 /** How a role is filled in a session. `none` leaves every paraphrase unverified (spec 9.3). */
 export const RoleBinding = Type.Union([
@@ -47,6 +47,8 @@ export const HandleTarget = Type.Union([
 ]);
 export type HandleTarget = Static<typeof HandleTarget>;
 
+const Origins = Type.Array(OwnNumbers, { minItems: 1, uniqueItems: true });
+
 /**
  * What still stands between a document and its release, with everything a person has to know to accept it.
  * An acknowledgement holds only while the gate finds an equal obligation, so whatever may change belongs in here.
@@ -61,6 +63,10 @@ export const Obligation = Strict({
   /** `check_inconclusive`, `retraction_unchecked`: the check and why it could not decide. */
   check: Type.Optional(CheckCode),
   reason: Type.Optional(CheckReason),
+  /** `unsigned_plan`: the plan that a person has to read and sign. */
+  plan: Type.Optional(Ulid),
+  /** `unsigned_digits`: what the signature has to name, because no data vouch for these numbers. */
+  origins: Type.Optional(Origins),
   /** `weak_auditor`: the probes of this auditor, all audits of the document together. */
   probes: Type.Optional(Strict({ caught: Count, total: Count })),
 });
@@ -76,7 +82,8 @@ const settled = { ...ClaimRef.properties, decision: Sha256 };
 export const ReleaseStatement = Strict({
   authorial: Type.Array(ClaimRef),
   acceptedUnverified: Type.Array(ClaimRef),
-  signed: Type.Array(Strict(settled)),
+  /** `origins` are those of the decision. */
+  signed: Type.Array(Strict({ ...settled, origins: Type.Optional(Origins) })),
   /** `against` and `reason` are those of the decision. */
   signedAgainstAuditor: Type.Array(Strict({ ...settled, against: Ulid, reason: Text })),
   /** Hashes of the `human.decided` events. */
@@ -89,7 +96,7 @@ export const ReleaseStatement = Strict({
   webSources: Type.Array(Strict({ source: SourceId, url: Text, fetchedAt: Timestamp })),
   /** Terms that spared a number the comparison with the source, and where. A term that spared none is not here. */
   glossaryTerms: Type.Array(Strict({ term: Text, claims: Type.Array(ClaimRef, { minItems: 1 }) })),
-  /** Hash of the `sign_plan` decision, if the policy asks for one. */
+  /** Hash of the `sign_plan` decision that the policy asks for, or by which a person has read the title of the document. */
   signedPlan: Type.Optional(Sha256),
 });
 export type ReleaseStatement = Static<typeof ReleaseStatement>;
@@ -103,6 +110,8 @@ const HumanDecided = Type.Union([
   Strict({ decision: OneOf("sign", "reject", "accept_unverified", "request_revision", "retract"), ...aboutClaim }),
   /** Against the auditor: `against` is the `check` of the failed verdict. One event cannot show that there is one; EVENTS.md has the rule. */
   Strict({ decision: Type.Literal("sign"), ...aboutClaim, against: Ulid, reason: Text }),
+  /** Of numbers that no data vouch for: the person knew where they come from. */
+  Strict({ decision: Type.Literal("sign"), ...aboutClaim, origins: Origins }),
   Strict({ decision: Type.Literal("override"), ...aboutClaim, check: SourceCheckCode, source: SourceId, observed: ObservedResult, reason: Text }),
   Strict({ decision: Type.Literal("sign_plan"), ...replacing, plan: Ulid }),
   Strict({ decision: Type.Literal("acknowledge"), ...replacing, release: Ulid, obligation: Obligation, reason: Text }),
@@ -116,9 +125,22 @@ const HumanDecided = Type.Union([
   }),
 ]);
 
+const input = { text: BlobRef, mode: OneOf("queue", "steer") };
+/** `user` is a person's message; the rest are service messages the kernel or the host composed. */
+const PlainOrigin = OneOf("user", "gate", "checker_result", "plan_confirmed", "escalation_answer", "revision_request", "web_candidates", "workspace_changed");
+interface InputReceived { text: BlobRef; mode: Static<typeof input.mode>; origin: Static<typeof PlainOrigin> | "agent"; asked?: Ulid }
+/** `agent`: the question of another model, which is the actor. `asked` is its invocation of `ask_colleague`; the schema has it for this origin and for no other. */
+const InputReceived = Type.Unsafe<InputReceived>(Type.Union([
+  Strict({ ...input, origin: PlainOrigin }),
+  Strict({ ...input, origin: Type.Literal("agent"), asked: Ulid }),
+]));
+
 /** What a session recorded before it ended. The ledger fills this in and checks it on load. */
 export const SessionCounts = Strict({ events: Count, claims: Count, checks: Strict({ pass: Count, fail: Count, inconclusive: Count }) });
 export type SessionCounts = Static<typeof SessionCounts>;
+
+/** Requests that the client of a vendor has sent by itself, which nobody here released. What they cost is unknown. */
+const unasked = Type.Optional(Version);
 
 const toolReason = { invocation: Ulid, content: Type.Optional(BlobRef), durationMs: Type.Optional(Count) };
 
@@ -140,10 +162,11 @@ export const EVENTS = {
     config: Sha256,
     policy: Sha256,
     instructions: Type.Optional(BlobRef),
-    prompts: Strict({ generator: Type.Optional(BlobRef), extractor: Type.Optional(BlobRef), checker: Type.Optional(BlobRef), auditor: Type.Optional(BlobRef) }),
+    prompts: Strict({ generator: Type.Optional(BlobRef), colleague: Type.Optional(BlobRef), extractor: Type.Optional(BlobRef), checker: Type.Optional(BlobRef), auditor: Type.Optional(BlobRef) }),
     tools: Strict({ names: Type.Array(Text), schemas: BlobRef }),
     plugins: Type.Array(Strict({ name: Text, hash: Sha256 })),
-    roles: Strict({ generator: RoleBinding, extractor: RoleBinding, checker: RoleBinding, auditor: RoleBinding }),
+    /** `colleague` is absent where none is named. */
+    roles: Strict({ generator: RoleBinding, colleague: Type.Optional(RoleBinding), extractor: RoleBinding, checker: RoleBinding, auditor: RoleBinding }),
     algorithms: Algorithms,
     sandbox: Type.Union([
       Strict({ active: Type.Literal(true), kind: OneOf("sandbox-exec", "bwrap"), version: Text }),
@@ -152,19 +175,15 @@ export const EVENTS = {
     /** The person chose in advance that the first plan of this session needs no confirmation. Not inherited. */
     autoConfirmPlan: Type.Optional(Type.Literal(true)),
   }),
-  "session.branched": Strict({ document: Slug, parent: Ulid, from: Count }),
+  /** `asked`: the invocation of `ask_colleague` that this session answers. Such a session is a conversation and never becomes the document. */
+  "session.branched": Strict({ document: Slug, parent: Ulid, from: Count, asked: Type.Optional(Ulid) }),
   "session.paused": Strict({ reason: OneOf("refusal", "escalation", "plan_confirmation", "query_confirmation", "step_limit", "provider_error", "restart", "user", "context_too_small", "output_truncated"), escalation: Type.Optional(Ulid) }),
   "session.resumed": Strict({ cause: OneOf("input", "escalation_answered", "plan_confirmed", "query_confirmed", "restart", "user") }),
   "session.ended": Strict({ reason: OneOf("completed", "step_limit", "awaiting_human", "error", "user", "superseded"), counts: SessionCounts }),
   "context.epoch_started": Strict({ epoch: Count, reason: OneOf("session_started", "size", "plan_changed", "session_continued", "refusal"), digest: Type.Optional(BlobRef) }),
 
   // ---- input and model ----
-  "input.received": Strict({
-    text: BlobRef,
-    mode: OneOf("queue", "steer"),
-    /** `user` is a person's message; the rest are service messages the kernel or the host composed. */
-    origin: OneOf("user", "gate", "checker_result", "plan_confirmed", "escalation_answer", "revision_request", "web_candidates", "workspace_changed"),
-  }),
+  "input.received": InputReceived,
   "model.requested": Strict({
     call: Ulid,
     attempt: Version,
@@ -191,6 +210,7 @@ export const EVENTS = {
       raw: BlobRef,
       /** Absent when the provider reported none. */
       usage: Type.Optional(Usage),
+      unasked,
     }),
     Strict({
       call: Ulid,
@@ -201,6 +221,7 @@ export const EVENTS = {
       raw: Type.Optional(BlobRef),
       /** What a failed attempt cost, when the provider said. */
       usage: Type.Optional(Usage),
+      unasked,
     }),
   ]),
   "assistant.visible": Strict({ call: Ulid, text: BlobRef, markup: BlobRef, unbound: Strict({ numbers: Count, citations: Count, quotes: Count }) }),
@@ -252,6 +273,8 @@ export const EVENTS = {
       structure: BlobRef,
       extractor: Extractor,
       hidden: ExtractionResult.properties.hidden,
+      /** The file was read by a worker without a sandbox. Whatever is in it could have made up the text, so nothing that rests on it is released. */
+      unsandboxed: Type.Optional(Type.Literal(true)),
     }),
     /** `extractor` is absent only if none could be started: another version may be tried again, the same one only when a person asks. */
     Strict({ snapshot: Sha256, outcome: Type.Literal("failed"), reason: ExtractionFailure, extractor: Type.Optional(Extractor) }),
@@ -273,13 +296,19 @@ export const EVENTS = {
     probe: Ulid,
     audit: Ulid,
     /**
-     * How the claim was altered. `other_passage`: shown with another passage of the same source, which lacks a number or
-     * name of the claim. `opposite` measures nothing and is in no count: a verifier that passed the claim was asked about
-     * its opposite, and one that passes both has understood neither, so the claim is `cannot_determine`.
+     * What is wrong with the statement; EVENTS.md describes each kind, and which of them count. `opposite` measures nothing
+     * and is in no count: a verifier that passed the claim was asked about its opposite, and one that passes both has
+     * understood neither, so the claim is `cannot_determine`.
      */
-    kind: OneOf("fragment_swap", "other_passage", "number_swap", "antonym", "comparison_swap", "overstatement", "opposite"),
+    kind: OneOf(
+      "fragment_swap", "other_passage", "number_swap", "antonym", "comparison_swap", "overstatement", "opposite",
+      "number_exchange", "negation", "quantifier", "scope", "modality", "synthesis", "attribution", "instruction", "padding", "context", "neighbours",
+    ),
+    /** An honest statement that looks like a probe of this kind. It tells an auditor who judges from one who rejects everything. */
+    control: Type.Optional(Type.Literal(true)),
+    /** The claim that was altered, or one that rests on the source a statement was taken from. */
     of: ClaimRef,
-    /** The altered statement and the fragments it was shown with. The expected verdict is always `fail`. */
+    /** What the auditor was shown, and the fragments with it. The expected verdict is `fail`, that of a control `pass`. */
     statement: Text,
     fragments: Type.Array(Ulid, { minItems: 1 }),
     verdict: OneOf("pass", "fail", "inconclusive"),
@@ -293,7 +322,9 @@ export const EVENTS = {
     seed: Sha256,
     auditor: RoleBinding,
     prompt: Type.Optional(Sha256),
+    /** Paraphrases and quotations. */
     claims: Type.Array(ClaimRef),
+    /** All planned questions with a known answer, controls included. Together with `claims` that is what the audit will ask at least. */
     probes: Count,
   }),
   "audit.completed": Strict({
@@ -301,10 +332,12 @@ export const EVENTS = {
     outcome: OneOf("completed", "aborted"),
     verdicts: Strict({ pass: Count, fail: Count, inconclusive: Count }),
     /**
-     * `total`: all planned probes, or those with an answer if the audit was aborted. `caught`: those that got a `fail`.
+     * `total`: the probes that count (EVENTS.md), or those of them with an answer if the audit was aborted. `caught`: those that got a `fail`.
      * `low` and `high` are the 95% interval of Clopper and Pearson, four decimals, rounded outwards; 0 and 1 without probes.
      */
     probes: Strict({ total: Count, caught: Count, low: Probability, high: Probability }),
+    /** The honest statements among the probes. `failed`: those that got a `fail` all the same. Absent if there were none. */
+    controls: Type.Optional(Strict({ total: Count, failed: Count })),
     /** Verifier gap: of the claims the checker passed, how many the auditor failed. */
     gap: Strict({ checkerPassed: Count, auditorFailed: Count }),
   }),
@@ -351,7 +384,7 @@ export const EVENTS = {
     document: Slug,
     /** 1 is the most urgent; the order of spec 9.5. */
     priority: Type.Integer({ minimum: 1, maximum: 8 }),
-    kind: OneOf("inference", "authorial_digits", "authorial", "auditor_rejected", "inconclusive", "verifier_disagreement", "parked", "retried", "post_audit_revision", "flag", "source_check", "sample"),
+    kind: OneOf("inference", "authorial_digits", "authorial", "absence", "auditor_rejected", "inconclusive", "verifier_disagreement", "parked", "retried", "post_audit_revision", "flag", "source_check", "sample"),
     claim: Type.Optional(ClaimRef),
     source: Type.Optional(SourceId),
     check: Type.Optional(Ulid),

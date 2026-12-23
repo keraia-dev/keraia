@@ -150,6 +150,10 @@
           {
             "const": "metadata_only",
             "type": "string"
+          },
+          {
+            "const": "hidden_text",
+            "type": "string"
           }
         ]
       }

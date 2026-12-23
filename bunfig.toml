@@ -1,2 +1,4 @@
 [install]
 exact = true
+# The Claude Agent SDK names zod and the MCP SDK as peers. At run time it uses neither, and they would bring about 90 packages.
+peer = false

@@ -74,7 +74,7 @@ export interface Service {
   /** Where to get the program or the server. */
   page?: string;
   /** Roles that its terms do not allow it. */
-  forbids?: readonly ("generator" | "extractor" | "checker" | "auditor")[];
+  forbids?: readonly ("generator" | "colleague" | "extractor" | "checker" | "auditor")[];
 }
 
 const DATE = "2026-12-23";
@@ -352,12 +352,20 @@ export const SERVICES: readonly Service[] = [
   {
     id: "claude-agent", name: "Claude Agent", kind: "agent", program: "claude", client: "claude-cli", signIn: "claude auth login", page: "https://code.claude.com/docs/en/setup", ways: [], keyVariable: null, keyPage: null,
     checked: documented("https://code.claude.com/docs/en/agent-sdk/overview"),
-    terms: [terms("any", "unknown", "unknown", "The terms of your account with Anthropic apply. They differ between personal and commercial plans.", "https://privacy.claude.com")],
+    terms: [
+      terms("any", "unknown", "unknown", "The terms of your account with Anthropic apply. They differ between personal and commercial plans. Claude Code sends your account's e-mail address to Anthropic with each request; we have seen that in its requests, not on this page. The address is not kept in the project.", "https://privacy.claude.com"),
+      terms("any", "unknown", "unknown", "Requests use the limits of your Claude plan, the same ones as your chats. If you have switched on usage credits there, Claude Code can go on with them when the limits are used up. Keraia then stops until you have checked the client again.", "https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan"),
+      terms("any", "unknown", "unknown", "Whether a program may work through the Claude Agent SDK with your subscription is not settled: this page asks for an approval, and Keraia has none. In the worst case Anthropic can close your account without a refund. An API key raises no such question.", "https://code.claude.com/docs/en/agent-sdk/overview"),
+    ],
   },
   {
     id: "codex", name: "Codex", kind: "agent", program: "codex", client: "codex-cli", signIn: "codex login", page: "https://developers.openai.com/codex/cli", ways: [], keyVariable: null, keyPage: null,
     checked: documented("https://developers.openai.com/codex"),
-    terms: [terms("any", "unknown", "unknown", "The terms of your account with OpenAI apply. They differ between personal and business plans.", "https://openai.com/policies/how-your-data-is-used-to-improve-model-performance/")],
+    terms: [
+      terms("any", "unknown", "unknown", "The terms of your account with OpenAI apply. They differ between personal and business plans.", "https://openai.com/policies/how-your-data-is-used-to-improve-model-performance/"),
+      terms("any", "unknown", "unknown", "Requests use the Codex allowance of your ChatGPT plan. After that, on Plus and Pro, Codex can go on with credits you already have. Keraia then stops until you have checked the client again.", "https://learn.chatgpt.com/docs/pricing"),
+      terms("any", "unknown", "unknown", "OpenAI allows this way for programs that are local or open source, like Keraia, and not for paid or hosted services.", "https://learn.chatgpt.com/docs/app-server"),
+    ],
   },
 ];
 

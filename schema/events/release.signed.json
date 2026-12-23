@@ -96,6 +96,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -311,6 +315,23 @@
                   "decision": {
                     "pattern": "^sha256:[0-9a-f]{64}$",
                     "type": "string"
+                  },
+                  "origins": {
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "const": "number_typed",
+                          "type": "string"
+                        },
+                        {
+                          "const": "own_data",
+                          "type": "string"
+                        }
+                      ]
+                    }
                   }
                 }
               }
@@ -399,6 +420,10 @@
                             "type": "string"
                           },
                           {
+                            "const": "unsigned_absence",
+                            "type": "string"
+                          },
+                          {
                             "const": "unsigned_plan",
                             "type": "string"
                           },
@@ -436,6 +461,14 @@
                           },
                           {
                             "const": "check_inconclusive",
+                            "type": "string"
+                          },
+                          {
+                            "const": "document_empty",
+                            "type": "string"
+                          },
+                          {
+                            "const": "disputed_quote",
                             "type": "string"
                           }
                         ]
@@ -556,6 +589,26 @@
                           },
                           {
                             "const": "replaced",
+                            "type": "string"
+                          },
+                          {
+                            "const": "out_of_context",
+                            "type": "string"
+                          },
+                          {
+                            "const": "points_back",
+                            "type": "string"
+                          },
+                          {
+                            "const": "number_typed",
+                            "type": "string"
+                          },
+                          {
+                            "const": "own_data",
+                            "type": "string"
+                          },
+                          {
+                            "const": "unit_differs",
                             "type": "string"
                           }
                         ]
@@ -755,6 +808,10 @@
                             "type": "string"
                           },
                           {
+                            "const": "cut_sentence",
+                            "type": "string"
+                          },
+                          {
                             "const": "number_missing",
                             "type": "string"
                           },
@@ -784,6 +841,14 @@
                           },
                           {
                             "const": "joined_number",
+                            "type": "string"
+                          },
+                          {
+                            "const": "number_typed",
+                            "type": "string"
+                          },
+                          {
+                            "const": "own_data",
                             "type": "string"
                           },
                           {
@@ -1009,8 +1074,33 @@
                           {
                             "const": "model_mismatch",
                             "type": "string"
+                          },
+                          {
+                            "const": "out_of_context",
+                            "type": "string"
                           }
                         ]
+                      },
+                      "plan": {
+                        "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+                        "type": "string"
+                      },
+                      "origins": {
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "const": "number_typed",
+                              "type": "string"
+                            },
+                            {
+                              "const": "own_data",
+                              "type": "string"
+                            }
+                          ]
+                        }
                       },
                       "probes": {
                         "additionalProperties": false,
@@ -1189,6 +1279,10 @@
                         "type": "string"
                       },
                       {
+                        "const": "cut_sentence",
+                        "type": "string"
+                      },
+                      {
                         "const": "number_missing",
                         "type": "string"
                       },
@@ -1218,6 +1312,14 @@
                       },
                       {
                         "const": "joined_number",
+                        "type": "string"
+                      },
+                      {
+                        "const": "number_typed",
+                        "type": "string"
+                      },
+                      {
+                        "const": "own_data",
                         "type": "string"
                       },
                       {
@@ -1443,6 +1545,10 @@
                       {
                         "const": "model_mismatch",
                         "type": "string"
+                      },
+                      {
+                        "const": "out_of_context",
+                        "type": "string"
                       }
                     ]
                   },
@@ -1537,6 +1643,26 @@
                         },
                         {
                           "const": "replaced",
+                          "type": "string"
+                        },
+                        {
+                          "const": "out_of_context",
+                          "type": "string"
+                        },
+                        {
+                          "const": "points_back",
+                          "type": "string"
+                        },
+                        {
+                          "const": "number_typed",
+                          "type": "string"
+                        },
+                        {
+                          "const": "own_data",
+                          "type": "string"
+                        },
+                        {
+                          "const": "unit_differs",
                           "type": "string"
                         }
                       ]

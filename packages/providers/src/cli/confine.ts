@@ -8,6 +8,7 @@
 // many services of the system to list them, so this says what is out of reach.
 
 import { realpathSync } from "node:fs";
+import { userInfo } from "node:os";
 import { basename, dirname, join } from "node:path";
 
 /** What on this machine a client may use. */
@@ -25,12 +26,25 @@ export interface Confinement {
   protect?: readonly string[];
   /** Only for tests, which have a server or a record here: what every start may use besides. */
   open?: Partial<Reach>;
+  /**
+   * For a client with an invented login, in a rehearsal or a test: no keychain of this computer, neither for reading nor for
+   * writing. It would otherwise find the login of the person, send it to our server, and store the invented one in its place.
+   */
+  keychain?: false;
 }
 
 const SANDBOX_EXEC = "/usr/bin/sandbox-exec";
+/**
+ * What opens a keychain for a program: `SecurityServer` the files, `securityd.xpc` the entries of newer programs, the
+ * others their parts and helpers (macOS 27). `authd` asks the person: a program that finds no keychain would otherwise put
+ * a dialog of the system on the screen that offers to reset theirs, and wait for it. `trustd` checks certificates and stays.
+ */
+const KEYCHAIN_SERVICES = String.raw`^com\.apple\.(SecurityServer|securityd|systemkeychain|keychain|authd|security\.(agent|XPCKeychain|Keychain|cloudkeychain|octagon|kcsharing))`;
+/** The files themselves, by the name of the account: the client may have been told another home. */
+const keychains = (): string[] => [join(userInfo().homedir, "Library/Keychains"), "/Library/Keychains"];
 
 /** The text never contains a path: a folder named `x")) (allow default` would otherwise write its own rules. */
-export function profileText({ write, begin, protect, above, ports }: { write: number; begin: number; protect: number; above: number; ports: readonly number[] }): string {
+export function profileText({ write, begin, protect, above, ports, keychain = true }: { write: number; begin: number; protect: number; above: number; ports: readonly number[]; keychain?: boolean }): string {
   const list = (filter: string, name: string, count: number) => Array.from({ length: count }, (_, i) => `(${filter} (param "${name}${i}"))`).join(" ");
   return `${[
     "(version 1)", "(allow default)",
@@ -43,6 +57,7 @@ export function profileText({ write, begin, protect, above, ports }: { write: nu
     ...ports.map((port) => `(allow network-outbound (remote ip "localhost:${port}"))`),
     // What another program does for it is not confined.
     "(deny job-creation) (deny lsopen) (deny appleevent-send)",
+    ...(keychain ? [] : [`(deny mach-lookup (global-name-regex #"${KEYCHAIN_SERVICES}") (xpc-service-name-regex #"${KEYCHAIN_SERVICES}"))`]),
     // The arguments and the environment of other programs hold keys.
     "(deny signal) (allow signal (target same-sandbox)) (deny process-info*) (allow process-info* (target same-sandbox))",
     // `file-write*` by its name: what was allowed under that name above is not taken back by `file*`.
@@ -65,12 +80,12 @@ const real = (path: string): string => {
 const foldersAbove = (path: string): string[] => (dirname(path) === path ? [] : [dirname(path), ...foldersAbove(dirname(path))]);
 
 /** The command that runs `command` confined. */
-export function confined({ protect = [], open = {} }: Confinement, reach: Reach, command: readonly string[]): [program: string, ...args: string[]] {
+export function confined({ protect = [], open = {}, keychain }: Confinement, reach: Reach, command: readonly string[]): [program: string, ...args: string[]] {
   const write = [...reach.write, ...(open.write ?? [])];
   const ports = [...reach.ports, ...(open.ports ?? [])];
-  const [begin, closed] = [[...(reach.begin ?? []), ...(open.begin ?? [])].map(real), protect.map(real)];
+  const [begin, closed] = [[...(reach.begin ?? []), ...(open.begin ?? [])].map(real), [...protect, ...(keychain === false ? keychains() : [])].map(real)];
   const above = [...new Set(closed.flatMap(foldersAbove))];
   const named = { WRITE: write.map(real), BEGIN: begin, PROTECT: closed, ABOVE: above };
   const defines = Object.entries(named).flatMap(([name, paths]) => paths.flatMap((path, i) => ["-D", `${name}${i}=${path}`]));
-  return [SANDBOX_EXEC, ...defines, "-p", profileText({ write: write.length, begin: begin.length, protect: closed.length, above: above.length, ports }), "--", ...command];
+  return [SANDBOX_EXEC, ...defines, "-p", profileText({ write: write.length, begin: begin.length, protect: closed.length, above: above.length, ports, keychain: keychain !== false }), "--", ...command];
 }

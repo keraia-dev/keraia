@@ -7,18 +7,15 @@ import { type Runtime, systemRuntime } from "./runtime.ts";
 
 type Sync = Runtime["sync"];
 
-/** Syncs what others have written to a file, or the names in a directory. */
-export function syncFile(path: string, sync: Sync = systemRuntime.sync): void {
-  const fd = openSync(path, "r");
+/** A new name in a directory survives a power loss only after the directory itself is synced. */
+export function syncDirectory(dir: string, sync: Sync = systemRuntime.sync): void {
+  const fd = openSync(dir, "r");
   try {
     sync(fd);
   } finally {
     closeSync(fd);
   }
 }
-
-/** A new name in a directory survives a power loss only after the directory itself is synced. */
-export const syncDirectory = (dir: string, sync?: Sync): void => syncFile(dir, sync);
 
 export function ensureDirectory(dir: string, sync?: Sync): void {
   const first = mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -38,8 +35,20 @@ export function writeFileDurably(path: string, content: string | Uint8Array, syn
     }
     renameSync(temporary, path);
   } catch (error) {
-    rmSync(temporary, { force: true });
+    discard(temporary);
     throw error;
   }
   syncDirectory(dirname(path), sync);
+}
+
+/**
+ * Removes what an error has left. If that fails as well, the first error is the one that counts: after a failed write a
+ * volume is often read-only, and a caller that hears only of that would go on after a sync that has failed.
+ */
+export function discard(path: string): void {
+  try {
+    rmSync(path, { force: true });
+  } catch {
+    // See above.
+  }
 }

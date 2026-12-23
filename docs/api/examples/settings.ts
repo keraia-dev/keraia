@@ -6,8 +6,10 @@
 
 import { createHash } from "node:crypto";
 
-export const ROLES = ["generator", "extractor", "checker", "auditor"] as const;
+export const ROLES = ["generator", "colleague", "extractor", "checker", "auditor"] as const;
 export type Role = (typeof ROLES)[number];
+/** The writer, and the colleague it may ask. */
+const callsTools = (role: Role): boolean => role === "generator" || role === "colleague";
 export interface Entry { service?: string; provider: string; model: string; host?: string; address?: string; keyVariable?: string; capabilities?: string }
 /** `undefined` for a role: keraia.toml does not mention it. */
 export interface Setup { entries: Record<string, Entry>; roles: Partial<Record<Role, string>> }
@@ -24,7 +26,7 @@ const DATE = "2026-12-23";
 const price = (input: string, output: string) => ({ input, output, currency: "USD", source: "https://example.org/prices", date: DATE });
 const yes = { fit: "yes" };
 const not = (fit: "weak" | "no", reason: string) => ({ fit, reason });
-const everywhere = (fit: any) => ({ generator: fit, extractor: fit, checker: fit, auditor: fit });
+const everywhere = (fit: any) => ({ generator: fit, colleague: fit, extractor: fit, checker: fit, auditor: fit });
 const model = (name: string, family: string, more: any = {}) => ({
   model: name, name, family, known: true, contextWindow: 200_000, maxOutput: 32_000, tools: true, structuredOutput: "schema", price: null, fits: everywhere(yes), ...more,
 });
@@ -158,7 +160,7 @@ export function describe(services: any[], setup: Setup): any {
     const known = serviceOf(services, setup.entries[name]);
     if (STATE_PROBLEMS[entry.state]) problems.push({ role, entry: name, code: entry.state, blocks: false, message: STATE_PROBLEMS[entry.state], setUp: known.setUp });
     const fit = (modelOf(services, setup.entries[name])?.fits ?? (entry.family === "unknown" ? everywhere(not("weak", "unknown_model")) : everywhere(yes)))[role];
-    const assumed = setup.entries[name]!.capabilities && role === "generator" ? " That it can call tools is an assumption nobody has checked." : "";
+    const assumed = setup.entries[name]!.capabilities && callsTools(role) ? " That it can call tools is an assumption nobody has checked." : "";
     if (fit.reason) problems.push({ role, entry: name, code: fit.reason, blocks: fit.fit === "no", message: FIT_PROBLEMS[fit.reason] + assumed });
     if (setup.entries[name]!.address?.startsWith("http://") && !isLoopback(entry.host)) {
       const message = entry.keyVariable ? "The key would cross the network unencrypted. Use an https address." : "The texts cross the network unencrypted.";
@@ -168,11 +170,12 @@ export function describe(services: any[], setup: Setup): any {
     return { state: "set", entry: name, binding: { method: "llm", provider, model, family, endpoint } };
   };
   const roles = Object.fromEntries(ROLES.map((role) => [role, settingOf(role)]));
-  const [generator, auditor] = [roles.generator.binding?.family, roles.auditor.binding?.family];
-  const relation = generator === "unknown" || auditor === "unknown" ? "unknown" : generator === auditor ? "same" : "different";
+  const [generator, colleague, auditor] = [roles.generator.binding?.family, roles.colleague.binding?.family, roles.auditor.binding?.family];
+  const others = [generator, colleague].filter(Boolean);
+  const relation = auditor === "unknown" ? "unknown" : others.includes(auditor) ? "same" : others.includes("unknown") ? "unknown" : "different";
   const message = {
-    different: `The auditor (${auditor}) is of another family than the generator (${generator}).`,
-    same: `Generator and auditor are of the same family (${auditor}). They may share their mistakes, and a permanent warning says so.`,
+    different: `The auditor (${auditor}) is of another family than the generator (${generator})${colleague ? ` and the colleague (${colleague})` : ""}.`,
+    same: `${generator === auditor ? "Generator" : "Colleague"} and auditor are of the same family (${auditor}). They may share their mistakes, and a permanent warning says so.`,
     unknown: "The family of one of them is not known, so nobody can say that the auditor is independent.",
   }[relation];
   return {
@@ -205,7 +208,7 @@ function differing(a: Setup, b: Setup): string[] {
   return [...new Set([...mine.keys(), ...theirs.keys()])].filter((name) => mine.get(name) !== theirs.get(name));
 }
 
-const SENDS: Record<Role, string[]> = { generator: ["conversation", "draft", "source_texts", "work_files"], extractor: ["plan_question", "source_texts"], checker: ["sentences"], auditor: ["sentences"] };
+const SENDS: Record<Role, string[]> = { generator: ["conversation", "draft", "source_texts", "work_files"], colleague: ["conversation", "plan_question", "sentences", "source_texts"], extractor: ["plan_question", "source_texts"], checker: ["sentences"], auditor: ["sentences"] };
 
 function destinations(services: any[], before: Setup, after: Setup): any[] {
   const goal = (setup: Setup, role: Role): string | undefined => {
@@ -270,7 +273,7 @@ function choose(services: any[], before: Setup, roles: any): Setup | { path: str
     const entry: Entry = clean({
       service: known?.service, provider: known ? (PROTOCOLS[known.service] ?? "openai-chat") : choice.provider, model: choice.model, address: choice.address, host: choice.address && new URL(choice.address).host, keyVariable: choice.keyVariable,
     });
-    if (!known && describe(services, { entries: { own: entry }, roles: {} }).entries[0].family === "unknown" && role === "generator") entry.capabilities = "{ tools = true }";
+    if (!known && describe(services, { entries: { own: entry }, roles: {} }).entries[0].family === "unknown" && callsTools(role)) entry.capabilities = "{ tools = true }";
     // An entry is never changed, because a session may still use it. An equal one is used again.
     const wanted = known?.service ?? "own";
     let name = Object.keys(after.entries).find((one) => hash(clean(after.entries[one])) === hash(entry));

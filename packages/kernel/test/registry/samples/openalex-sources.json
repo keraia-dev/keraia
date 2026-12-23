@@ -1,0 +1,87 @@
+{
+ "meta": {
+  "count": 11
+ },
+ "results": [
+  {
+   "id": "https://openalex.org/S22004576",
+   "display_name": "Bulletin of the World Health Organization",
+   "hint": "World Health Organization",
+   "works_count": 5541,
+   "entity_type": "source",
+   "external_id": "0042-9686"
+  },
+  {
+   "id": "https://openalex.org/S4306464319",
+   "display_name": "World Health Organization eBooks",
+   "hint": "World Health Organization",
+   "works_count": 1282,
+   "entity_type": "source",
+   "external_id": null
+  },
+  {
+   "id": "https://openalex.org/S4306483041",
+   "display_name": "World Health Organization, Regional Office for Europe eBooks",
+   "hint": "host organization unknown",
+   "works_count": 78,
+   "entity_type": "source",
+   "external_id": null
+  },
+  {
+   "id": "https://openalex.org/S166023911",
+   "display_name": "Technical Report Series 936",
+   "hint": "World Health Organization",
+   "works_count": 13,
+   "entity_type": "source",
+   "external_id": "0512-3054"
+  },
+  {
+   "id": "https://openalex.org/S2764491769",
+   "display_name": "WHO regional publications. European series",
+   "hint": "World Health Organization",
+   "works_count": 8,
+   "entity_type": "source",
+   "external_id": "0378-2255"
+  },
+  {
+   "id": "https://openalex.org/S2764976424",
+   "display_name": "WHO chronicle",
+   "hint": "World Health Organization",
+   "works_count": 5,
+   "entity_type": "source",
+   "external_id": "0042-9694"
+  },
+  {
+   "id": "https://openalex.org/S4306487683",
+   "display_name": "Geneva: World Health Organization and the World Bank eBooks",
+   "hint": "host organization unknown",
+   "works_count": 1,
+   "entity_type": "source",
+   "external_id": null
+  },
+  {
+   "id": "https://openalex.org/S4393916504",
+   "display_name": "Chronicle of the World Health Organization",
+   "hint": "host organization unknown",
+   "works_count": 1,
+   "entity_type": "source",
+   "external_id": "1010-3090"
+  },
+  {
+   "id": "https://openalex.org/S4306490661",
+   "display_name": "Washington, DC: World Health Organization eBooks",
+   "hint": "host organization unknown",
+   "works_count": 1,
+   "entity_type": "source",
+   "external_id": null
+  },
+  {
+   "id": "https://openalex.org/S2764990084",
+   "display_name": "Monograph series - World Health Organization",
+   "hint": "host organization unknown",
+   "works_count": 1,
+   "entity_type": "source",
+   "external_id": "0512-3038"
+  }
+ ]
+}

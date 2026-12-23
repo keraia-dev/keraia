@@ -12,3 +12,6 @@
 | S8. `head.json` of a draft has no place for a signature, and that of a release does not do without one. | `test/bundle.test.ts`: "head.json of a draft has no place for a release, and that of a release does not do without one" |
 | S9. An answer of `verify` without a verdict cannot be read as one with a verdict. | `test/bundle.test.ts`: "an answer without a verdict cannot be read as one" |
 | S10. The words of a version of the promises never change. | `test/bundle.test.ts`: "the words of guarantees@1 never change" |
+| S11. A question of another model names the call that asked it, and no other input does. | `test/events.test.ts`: "a question of another model names the call that asked it, and no other input does" |
+| S12. A request that nobody released is counted, with an answer and without. | `test/events.test.ts`: "requests that a client sent by itself are counted from one, with an answer and without" |
+| S13. A colleague that nobody has named leaves no trace, and every other role is always there. | `test/events.test.ts`: "a colleague that was never named is absent, and the other roles are always there" |

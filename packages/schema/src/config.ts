@@ -54,8 +54,8 @@ const Timeouts = Strict({ first_byte_s: Type.Optional(Seconds), gap_s: Type.Opti
 
 const Project = Strict({ name: Text, language: Type.String({ pattern: "^[a-z]{2,3}(-[A-Z]{2})?$" }) });
 
-/** Values are names from `[models]`; `checker` and `auditor` may also be `minicheck`, and any role may be `none`. */
-const Roles = Strict({ generator: Text, extractor: Text, checker: Text, auditor: Text });
+/** Values are names from `[models]`; `checker` and `auditor` may also be `minicheck`, and any role may be `none`. Without `colleague` nobody can be asked: absent means `none`. */
+const Roles = Strict({ generator: Text, colleague: Type.Optional(Text), extractor: Text, checker: Text, auditor: Text });
 
 const Tools = Strict({ shell: Type.Boolean(), workspace: Type.Boolean(), web_read: Type.Boolean(), web_search: Type.Boolean() });
 

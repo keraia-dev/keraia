@@ -1,0 +1,74 @@
+2026-12-23T11:43:42.052067Z DEBUG hallucinator_core::rate_limit: query complete db="Standards" title="Deep residual learning for image recognition" elapsed_ms=6 ok=true
+2026-12-23T11:43:42.052119Z DEBUG hallucinator_core::rate_limit: query complete db="Standards" title="XGBoost: A Scalable Tree Boosting System" elapsed_ms=0 ok=true
+2026-12-23T11:43:42.052156Z DEBUG hallucinator_core::rate_limit: query complete db="Standards" title="Hierarchical Sparse Routing for Long-Context Retrieval Transformers" elapsed_ms=0 ok=true
+2026-12-23T11:43:42.052190Z DEBUG hallucinator_core::rate_limit: query complete db="Standards" title="Deep Learning" elapsed_ms=0 ok=true
+2026-12-23T11:43:42.052212Z DEBUG hallucinator_core::rate_limit: query complete db="Standards" title="BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding" elapsed_ms=0 ok=true
+2026-12-23T11:43:42.052233Z DEBUG hallucinator_core::rate_limit: query complete db="Standards" title="On the Uniform Convergence of Relative Frequencies of Events to Their Probabilities" elapsed_ms=0 ok=true
+2026-12-23T11:43:42.052258Z DEBUG hallucinator_core::rate_limit: query complete db="Standards" title="Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children" elapsed_ms=0 ok=true
+2026-12-23T11:43:42.052277Z DEBUG hallucinator_core::rate_limit: query complete db="Standards" title="Deep residual learning for speech recognition" elapsed_ms=0 ok=true
+2026-12-23T11:43:42.052293Z DEBUG hallucinator_core::rate_limit: query complete db="Standards" title="Attention is all you need" elapsed_ms=0 ok=true
+2026-12-23T11:43:42.644515Z DEBUG hallucinator_core::rate_limit: query complete db="PubMed" title="Deep residual learning for image recognition" elapsed_ms=599 ok=false
+2026-12-23T11:43:43.360900Z DEBUG hallucinator_core::rate_limit: query complete db="ACL Anthology" title="Deep residual learning for image recognition" elapsed_ms=1316 ok=true
+2026-12-23T11:43:43.406860Z DEBUG hallucinator_core::rate_limit: query complete db="DBLP" title="Deep residual learning for image recognition" elapsed_ms=1362 ok=false
+2026-12-23T11:43:43.450893Z DEBUG hallucinator_core::rate_limit: query complete db="Open Library" title="Deep residual learning for image recognition" elapsed_ms=1405 ok=true
+2026-12-23T11:43:43.595740Z DEBUG hallucinator_core::rate_limit: query complete db="ACL Anthology" title="XGBoost: A Scalable Tree Boosting System" elapsed_ms=234 ok=true
+2026-12-23T11:43:43.934235Z DEBUG hallucinator_core::rate_limit: query complete db="DBLP" title="XGBoost: A Scalable Tree Boosting System" elapsed_ms=527 ok=false
+2026-12-23T11:43:43.934299Z DEBUG hallucinator_core::rate_limit: query complete db="Open Library" title="XGBoost: A Scalable Tree Boosting System" elapsed_ms=483 ok=true
+2026-12-23T11:43:43.934641Z DEBUG hallucinator_core::rate_limit: query complete db="PubMed" title="XGBoost: A Scalable Tree Boosting System" elapsed_ms=1290 ok=false
+2026-12-23T11:43:43.935674Z DEBUG hallucinator_core::rate_limit: query complete db="Europe PMC" title="Deep residual learning for image recognition" elapsed_ms=1891 ok=true
+2026-12-23T11:43:44.304480Z DEBUG hallucinator_core::rate_limit: query complete db="ACL Anthology" title="Hierarchical Sparse Routing for Long-Context Retrieval Transformers" elapsed_ms=439 ok=true
+2026-12-23T11:43:44.567683Z DEBUG hallucinator_core::rate_limit: query complete db="Europe PMC" title="XGBoost: A Scalable Tree Boosting System" elapsed_ms=631 ok=true
+2026-12-23T11:43:44.570060Z DEBUG hallucinator_core::rate_limit: query complete db="DOI" title="XGBoost: A Scalable Tree Boosting System" elapsed_ms=2525 ok=true
+2026-12-23T11:43:44.765269Z DEBUG hallucinator_core::rate_limit: query complete db="PubMed" title="Hierarchical Sparse Routing for Long-Context Retrieval Transformers" elapsed_ms=830 ok=false
+2026-12-23T11:43:44.770030Z DEBUG hallucinator_core::rate_limit: query complete db="ACL Anthology" title="Deep Learning" elapsed_ms=403 ok=true
+2026-12-23T11:43:45.073331Z DEBUG hallucinator_core::rate_limit: query complete db="Open Library" title="Hierarchical Sparse Routing for Long-Context Retrieval Transformers" elapsed_ms=620 ok=true
+2026-12-23T11:43:45.073335Z DEBUG hallucinator_core::rate_limit: query complete db="DBLP" title="Hierarchical Sparse Routing for Long-Context Retrieval Transformers" elapsed_ms=664 ok=false
+2026-12-23T11:43:45.227360Z DEBUG hallucinator_core::rate_limit: query complete db="Europe PMC" title="Hierarchical Sparse Routing for Long-Context Retrieval Transformers" elapsed_ms=659 ok=true
+2026-12-23T11:43:45.248152Z DEBUG hallucinator_core::rate_limit: query complete db="ACL Anthology" title="BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding" elapsed_ms=374 ok=true
+2026-12-23T11:43:45.456600Z DEBUG hallucinator_core::rate_limit: query complete db="Semantic Scholar" title="Deep residual learning for image recognition" elapsed_ms=3412 ok=false
+2026-12-23T11:43:45.491612Z DEBUG hallucinator_core::rate_limit: query complete db="PubMed" title="Deep Learning" elapsed_ms=726 ok=false
+2026-12-23T11:43:45.497154Z DEBUG hallucinator_core::rate_limit: query complete db="DOI" title="BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding" elapsed_ms=927 ok=true
+2026-12-23T11:43:45.584564Z DEBUG hallucinator_core::rate_limit: query complete db="ACL Anthology" title="On the Uniform Convergence of Relative Frequencies of Events to Their Probabilities" elapsed_ms=207 ok=true
+2026-12-23T11:43:45.659996Z DEBUG hallucinator_core::rate_limit: query complete db="DBLP" title="Deep Learning" elapsed_ms=250 ok=false
+2026-12-23T11:43:45.797334Z DEBUG hallucinator_core::rate_limit: query complete db="Open Library" title="Deep Learning" elapsed_ms=340 ok=true
+2026-12-23T11:43:45.830970Z DEBUG hallucinator_core::rate_limit: query complete db="Europe PMC" title="Deep Learning" elapsed_ms=602 ok=true
+2026-12-23T11:43:46.045865Z DEBUG hallucinator_core::rate_limit: query complete db="PubMed" title="BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding" elapsed_ms=554 ok=false
+2026-12-23T11:43:46.078339Z DEBUG hallucinator_core::rate_limit: query complete db="ACL Anthology" title="Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children" elapsed_ms=198 ok=true
+2026-12-23T11:43:46.472767Z DEBUG hallucinator_core::rate_limit: query complete db="Europe PMC" title="BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding" elapsed_ms=641 ok=true
+2026-12-23T11:43:46.595600Z DEBUG hallucinator_core::rate_limit: query complete db="ACL Anthology" title="Deep residual learning for speech recognition" elapsed_ms=211 ok=true
+2026-12-23T11:43:46.623279Z DEBUG hallucinator_core::rate_limit: query complete db="PubMed" title="On the Uniform Convergence of Relative Frequencies of Events to Their Probabilities" elapsed_ms=577 ok=false
+2026-12-23T11:43:46.730332Z DEBUG hallucinator_core::rate_limit: query complete db="DBLP" title="BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding" elapsed_ms=316 ok=false
+2026-12-23T11:43:46.746525Z DEBUG hallucinator_core::rate_limit: query complete db="Open Library" title="BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding" elapsed_ms=285 ok=true
+2026-12-23T11:43:46.929470Z DEBUG hallucinator_core::rate_limit: query complete db="DOI" title="Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children" elapsed_ms=1432 ok=true
+2026-12-23T11:43:46.947110Z DEBUG hallucinator_core::rate_limit: query complete db="Europe PMC" title="On the Uniform Convergence of Relative Frequencies of Events to Their Probabilities" elapsed_ms=473 ok=true
+2026-12-23T11:43:47.092190Z DEBUG hallucinator_core::rate_limit: query complete db="ACL Anthology" title="Attention is all you need" elapsed_ms=205 ok=true
+2026-12-23T11:43:47.172011Z DEBUG hallucinator_core::rate_limit: query complete db="PubMed" title="Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children" elapsed_ms=548 ok=false
+2026-12-23T11:43:47.215186Z DEBUG hallucinator_core::rate_limit: query complete db="CrossRef" title="Deep residual learning for image recognition" elapsed_ms=5170 ok=true
+2026-12-23T11:43:47.579635Z DEBUG hallucinator_core::rate_limit: query complete db="Europe PMC" title="Deep residual learning for speech recognition" elapsed_ms=600 ok=true
+2026-12-23T11:43:47.665876Z DEBUG hallucinator_core::rate_limit: query complete db="DBLP" title="On the Uniform Convergence of Relative Frequencies of Events to Their Probabilities" elapsed_ms=251 ok=false
+2026-12-23T11:43:47.741114Z DEBUG hallucinator_core::rate_limit: query complete db="PubMed" title="Deep residual learning for speech recognition" elapsed_ms=568 ok=false
+2026-12-23T11:43:47.764363Z DEBUG hallucinator_core::rate_limit: query complete db="Open Library" title="On the Uniform Convergence of Relative Frequencies of Events to Their Probabilities" elapsed_ms=298 ok=true
+2026-12-23T11:43:48.231624Z DEBUG hallucinator_core::rate_limit: query complete db="Europe PMC" title="Attention is all you need" elapsed_ms=651 ok=true
+2026-12-23T11:43:48.373174Z DEBUG hallucinator_core::rate_limit: query complete db="PubMed" title="Attention is all you need" elapsed_ms=631 ok=false
+2026-12-23T11:43:48.463402Z DEBUG hallucinator_core::rate_limit: query complete db="arXiv" title="Deep residual learning for image recognition" elapsed_ms=6418 ok=true
+2026-12-23T11:43:48.673978Z DEBUG hallucinator_core::rate_limit: query complete db="DBLP" title="Deep residual learning for speech recognition" elapsed_ms=251 ok=false
+2026-12-23T11:43:48.788171Z DEBUG hallucinator_core::rate_limit: query complete db="Open Library" title="Deep residual learning for speech recognition" elapsed_ms=318 ok=true
+2026-12-23T11:43:49.083453Z DEBUG hallucinator_core::rate_limit: query complete db="PubMed" title="Deep residual learning for image recognition" elapsed_ms=710 ok=false
+2026-12-23T11:43:49.677167Z DEBUG hallucinator_core::rate_limit: query complete db="DBLP" title="Attention is all you need" elapsed_ms=251 ok=false
+2026-12-23T11:43:49.831275Z DEBUG hallucinator_core::rate_limit: query complete db="Open Library" title="Attention is all you need" elapsed_ms=358 ok=true
+2026-12-23T11:43:50.682196Z DEBUG hallucinator_core::rate_limit: query complete db="DBLP" title="Deep residual learning for image recognition" elapsed_ms=250 ok=false
+2026-12-23T11:43:51.639783Z DEBUG hallucinator_core::rate_limit: query complete db="arXiv" title="XGBoost: A Scalable Tree Boosting System" elapsed_ms=3176 ok=true
+2026-12-23T11:43:51.948310Z DEBUG hallucinator_core::rate_limit: query complete db="CrossRef" title="XGBoost: A Scalable Tree Boosting System" elapsed_ms=4733 ok=true
+2026-12-23T11:43:53.739459Z DEBUG hallucinator_core::rate_limit: query complete db="Semantic Scholar" title="XGBoost: A Scalable Tree Boosting System" elapsed_ms=2586 ok=false
+2026-12-23T11:43:54.672435Z DEBUG hallucinator_core::rate_limit: query complete db="arXiv" title="Hierarchical Sparse Routing for Long-Context Retrieval Transformers" elapsed_ms=3032 ok=true
+2026-12-23T11:43:57.995789Z DEBUG hallucinator_core::rate_limit: query complete db="arXiv" title="BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding" elapsed_ms=3322 ok=true
+2026-12-23T11:43:58.105070Z DEBUG hallucinator_core::rate_limit: query complete db="CrossRef" title="Hierarchical Sparse Routing for Long-Context Retrieval Transformers" elapsed_ms=6156 ok=true
+2026-12-23T11:44:01.017752Z DEBUG hallucinator_core::rate_limit: query complete db="arXiv" title="On the Uniform Convergence of Relative Frequencies of Events to Their Probabilities" elapsed_ms=3021 ok=true
+2026-12-23T11:44:03.258184Z DEBUG hallucinator_core::rate_limit: query complete db="CrossRef" title="On the Uniform Convergence of Relative Frequencies of Events to Their Probabilities" elapsed_ms=5151 ok=true
+2026-12-23T11:44:03.959018Z DEBUG hallucinator_core::rate_limit: query complete db="arXiv" title="Deep residual learning for speech recognition" elapsed_ms=2941 ok=true
+2026-12-23T11:44:06.358480Z DEBUG hallucinator_core::rate_limit: query complete db="Semantic Scholar" title="Hierarchical Sparse Routing for Long-Context Retrieval Transformers" elapsed_ms=964 ok=true
+2026-12-23T11:44:07.057339Z DEBUG hallucinator_core::rate_limit: query complete db="arXiv" title="Attention is all you need" elapsed_ms=3098 ok=true
+2026-12-23T11:44:13.259991Z DEBUG hallucinator_core::rate_limit: query complete db="CrossRef" title="Deep residual learning for speech recognition" elapsed_ms=10001 ok=false
+2026-12-23T11:44:19.874416Z DEBUG hallucinator_core::rate_limit: query complete db="Semantic Scholar" title="Deep residual learning for speech recognition" elapsed_ms=2475 ok=false
+2026-12-23T11:44:20.005013Z DEBUG hallucinator_core::rate_limit: query complete db="CrossRef" title="Attention is all you need" elapsed_ms=6744 ok=true
+2026-12-23T11:44:46.604376Z DEBUG hallucinator_core::rate_limit: query complete db="Semantic Scholar" title="Attention is all you need" elapsed_ms=2954 ok=false

@@ -11,24 +11,30 @@ import { type Node, SyntaxKind } from "typescript/ast";
 import { API } from "typescript/sync";
 
 const ROOT = join(import.meta.dirname, "..");
-const KERNEL_LINE_BUDGET = 8000;
+/** Decision of the owner, docs/decisions/2026-12-23-kernel-and-audit.md. */
+const KERNEL_LINE_BUDGET = 10_500;
 
 /** Which workspace packages and which npm packages each package may use. */
 const LAYERS: Record<string, { internal: string[]; external: string[] }> = {
   schema: { internal: [], external: ["@sinclair/typebox"] },
   kernel: { internal: ["schema"], external: [] },
+  audit: { internal: ["kernel", "schema"], external: [] },
   workers: { internal: ["kernel", "schema"], external: [] },
   sources: { internal: ["kernel", "workers", "schema"], external: [] },
-  providers: { internal: ["schema"], external: ["@anthropic-ai/sdk", "openai"] },
+  providers: { internal: ["schema"], external: ["@anthropic-ai/claude-agent-sdk", "@anthropic-ai/sdk", "openai"] },
   host: { internal: ["kernel", "sources", "providers", "schema"], external: [] },
+  server: { internal: ["host", "audit", "kernel", "sources", "workers", "providers", "schema"], external: [] },
   tui: { internal: [], external: ["ink", "react", "string-width"] },
-  cli: { internal: ["schema", "kernel", "workers", "sources", "providers", "host"], external: [] },
+  cli: { internal: ["schema", "kernel", "audit", "workers", "sources", "providers", "host", "server", "tui"], external: [] },
 };
 
 const mayUseNetwork = (path: string) => path.startsWith("packages/kernel/src/net/") || path.startsWith("packages/providers/src/");
-const mayStartProcesses = (path: string) => path === "packages/tui/src/launcher.ts" || path.startsWith("packages/workers/src/") || /^packages\/providers\/src\/.*cli/.test(path);
+/** The client of the server speaks to its socket. */
+const mayFetch = (path: string) => mayUseNetwork(path) || path.startsWith("packages/server/src/client/");
+/** The launchers in cli and tui start the server. */
+const mayStartProcesses = (path: string) => path === "packages/tui/src/launcher.ts" || /^packages\/(workers\/src|cli\/src\/serve)\//.test(path) || /^packages\/providers\/src\/.*cli/.test(path);
 /** The trusted base and its schemas run on plain Node as well. */
-const isPortable = (path: string) => /^packages\/(kernel|schema)\//.test(path);
+const isPortable = (path: string) => /^packages\/(kernel|audit|schema)\//.test(path);
 
 const NETWORK_MODULES = /^node:(http|https|http2|net|tls|dns|dns\/promises|dgram)$/;
 const PROCESS_MODULES = /^node:child_process$/;
@@ -39,6 +45,48 @@ const FORBIDDEN_GLOBALS = new Set(["globalThis", "global", "eval", "Function", "
 const FORBIDDEN_MEMBERS = new Set(["getBuiltinModule", "binding", "dlopen", "createRequire"]);
 const BUN_PROCESS = new Set(["spawn", "spawnSync", "$"]);
 const BUN_HARMLESS = new Set(["TOML", "version", "argv", "main"]);
+/** Members of Bun that only some files may use. */
+const BUN_RESTRICTED: Readonly<Record<string, RegExp>> = {
+  // One listener, so one place decides who can connect.
+  serve: /^packages\/server\/src\/http\/listener\.ts$/,
+  // Reads ranges of stored bytes without loading them.
+  file: /^packages\/server\/src\/(http|writer)\//,
+};
+/**
+ * Rules between the modules of the server and of host (packages/server/ARCHITECTURE.md). `object.member` may occur only
+ * in these files of the two packages; `*` stands for any object.
+ */
+const SERVICES = /^packages\/(server|host|cli)\/src\//;
+const RESERVED_ACCESS: readonly { object: string; member: string; allowed: RegExp; why: string }[] = [
+  { object: "Ledger", member: "*", allowed: /^packages\/(server\/src\/writer|cli\/src)\//, why: "only WRITER opens a ledger" },
+  { object: "*", member: "commit", allowed: /^packages\/server\/src\/commands\//, why: "only CMD commits; use a CommandHandler or the journal" },
+  { object: "*", member: "enqueue", allowed: /^packages\/(server\/src\/(stream\/follower|http\/answers)|providers\/src\/http)\.ts$/, why: "only a connection of STREAM writes frames; HTTP passes its bytes on" },
+  { object: "HumanContext", member: "*", allowed: /^packages\/(server\/src\/http|cli\/src)\//, why: "only a request of a person makes a HumanContext" },
+  { object: "*", member: "changeover", allowed: /^packages\/server\/src\/settings\//, why: "only SETTINGS replaces the settings in force" },
+  { object: "changeover", member: "*", allowed: /^packages\/server\/src\/settings\//, why: "only SETTINGS replaces the settings in force" },
+  { object: "Date", member: "now", allowed: /^packages\/(server\/src\/(seams\.ts|client\/)|cli\/src\/)/, why: "use the Clock" },
+  { object: "performance", member: "*", allowed: /^packages\/(server\/src\/(seams\.ts|client\/)|cli\/src\/)/, why: "use the Clock" },
+  { object: "Math", member: "random", allowed: /^packages\/(server\/src\/client|cli\/src)\//, why: "use the random source of the ports" },
+];
+/** Globals that a test could not control. */
+const TIMERS = new Set(["setTimeout", "setInterval", "setImmediate"]);
+const mayUseTimers = (path: string) => /^packages\/(server\/src\/(seams\.ts|client\/)|cli\/src\/)/.test(path);
+/** What every module folder of the server may import besides its own files. */
+const SERVER_COMMON = /^packages\/server\/src\/(ports|contract)\/|^packages\/server\/src\/(codes|fault|limits|seams|text)\.ts$/;
+/** app.ts puts the modules together, seams.ts names the real sync, run.ts and main.ts start app.ts. */
+const SERVER_ROOT = /^packages\/server\/src\/(app|run|main|seams)\.ts$/;
+
+function moduleImport(path: string, target: string): string | undefined {
+  const folder = /^packages\/(server|host)\/src\/[^/]+\//.exec(path)?.[0];
+  if (path.startsWith("packages/server/src/")) {
+    if (SERVER_ROOT.test(path) || SERVER_COMMON.test(target) || (folder && target.startsWith(folder))) return undefined;
+    return "a module of the server imports only its own files, ports, contract, codes, fault, limits, seams and text";
+  }
+  // What the generator is told is decided in one place, and never by code that knows verdicts.
+  if ((folder === "packages/host/src/loop/" || folder === "packages/host/src/agents/") && /^packages\/host\/src\/(verify|queue|release)\//.test(target)) return "what writes and answers must not know what checks and people said";
+  return undefined;
+}
+
 /** Nodes whose first identifier only names a member. */
 const MEMBER_NAMES = new Set([SyntaxKind.PropertyAssignment, SyntaxKind.MethodDeclaration, SyntaxKind.MethodSignature, SyntaxKind.PropertySignature, SyntaxKind.PropertyDeclaration, SyntaxKind.GetAccessor, SyntaxKind.ImportSpecifier, SyntaxKind.ExportSpecifier]);
 
@@ -55,6 +103,8 @@ export function violations(path: string, text: string): string[] {
     if (specifier.startsWith(".")) {
       const target = join(dirname(path), specifier);
       if (!target.startsWith(`packages/${packageName}/`)) found.push(`relative import leaves the package: ${specifier}`);
+      const problem = moduleImport(path, target);
+      if (problem) found.push(`${problem}: ${specifier}`);
       if (path.startsWith("packages/kernel/src/core/") && !target.startsWith("packages/kernel/src/core/") && target !== "packages/kernel/src/version.ts") found.push(`core must not depend on ${specifier}`);
     } else if (specifier.startsWith("@keraia/")) {
       const target = specifier.split("/")[1]!;
@@ -96,7 +146,13 @@ export function violations(path: string, text: string): string[] {
         if (children[0]?.kind === SyntaxKind.Identifier && object === "Bun") {
           if (isPortable(path)) found.push(`Bun.${member} in portable code`);
           else if (BUN_PROCESS.has(member)) { if (!mayStartProcesses(path)) found.push(`Bun.${member}`); }
+          else if (BUN_RESTRICTED[member]?.test(path)) break;
           else if (!BUN_HARMLESS.has(member)) found.push(`Bun.${member} is not on the list of harmless members`);
+        }
+        if (SERVICES.test(path)) {
+          for (const { object: owner, member: name, allowed, why } of RESERVED_ACCESS) {
+            if ((owner === "*" || owner === object) && (name === "*" || name === member) && !allowed.test(path)) found.push(`${object || "…"}.${member}: ${why}`);
+          }
         }
         break;
       }
@@ -104,7 +160,9 @@ export function violations(path: string, text: string): string[] {
         const name = textOf(node);
         const isMember = parent !== undefined && ((parent.kind === SyntaxKind.PropertyAccessExpression && position > 0) || (MEMBER_NAMES.has(parent.kind) && position === 0));
         if (isMember) break;
-        if (NETWORK_GLOBALS.has(name) && !mayUseNetwork(path)) found.push(`global ${name}`);
+        if (NETWORK_GLOBALS.has(name) && !(name === "fetch" ? mayFetch(path) : mayUseNetwork(path))) found.push(`global ${name}`);
+        if (TIMERS.has(name) && SERVICES.test(path) && !mayUseTimers(path)) found.push(`global ${name}: use the Clock`);
+        if (name === "Worker" && parent?.kind === SyntaxKind.NewExpression && !path.startsWith("packages/server/src/")) found.push("global Worker");
         if (FORBIDDEN_GLOBALS.has(name)) found.push(`forbidden global ${name}`);
         if (name === "Bun" && parent?.kind !== SyntaxKind.PropertyAccessExpression) found.push("Bun used other than as Bun.member");
         break;
@@ -176,8 +234,52 @@ describe("the rules catch what they are for", () => {
     ["packages/providers/src/claude-cli.ts", 'import { spawn } from "node:child_process";', false],
     ["packages/providers/src/anthropic.ts", 'import { spawn } from "node:child_process";', true],
     ["packages/providers/src/anthropic.ts", 'import Anthropic from "@anthropic-ai/sdk";', false],
+    ["packages/providers/src/cli/claude-agent.ts", 'const { query } = await import("@anthropic-ai/claude-agent-sdk");', false],
+    ["packages/host/src/x.ts", 'await import("@anthropic-ai/claude-agent-sdk");', true],
     ["packages/host/src/x.ts", 'import Anthropic from "@anthropic-ai/sdk";', true],
     ["packages/host/src/x.ts", 'import { exec } from "@keraia/workers";', true],
+    ["packages/server/src/http/listener.ts", "Bun.serve({ unix });", false],
+    ["packages/server/src/http/index.ts", "Bun.serve({ unix });", true],
+    ["packages/cli/src/x.ts", "Bun.serve({ port });", true],
+    ["packages/server/src/http/raw.ts", "Bun.file(path).slice(0, 10);", false],
+    ["packages/server/src/read/x.ts", "Bun.file(path);", true],
+    ["packages/server/src/client/x.ts", "await fetch(url, { unix });", false],
+    ["packages/server/src/client/x.ts", 'import { connect } from "node:net";', true],
+    ["packages/server/src/read/x.ts", "await fetch(url);", true],
+    ["packages/server/src/read/x.ts", "new Worker(url);", false],
+    ["packages/host/src/x.ts", "new Worker(url);", true],
+    ["packages/cli/src/serve/x.ts", 'import { spawn } from "node:child_process";', false],
+    ["packages/cli/src/x.ts", 'import { spawn } from "node:child_process";', true],
+    ["packages/server/src/start/x.ts", 'import { spawn } from "node:child_process";', true],
+    ["packages/server/src/start/x.ts", 'import { dlopen } from "bun:ffi";', false],
+    ["packages/server/src/read/x.ts", 'import type { State } from "../ports/index.ts"; import { refuse } from "../codes.ts"; import { x } from "./y.ts";', false],
+    ["packages/server/src/read/x.ts", 'import { LedgerWriter } from "../writer/writer.ts";', true],
+    ["packages/server/src/read/x.ts", 'import type { Server } from "../app.ts";', true],
+    ["packages/server/src/ports/x.ts", 'import type { LedgerWriter } from "../writer/writer.ts";', true],
+    ["packages/server/src/app.ts", 'import { createLife } from "./life/index.ts";', false],
+    ["packages/host/src/loop/x.ts", 'import { audit } from "../verify/index.ts";', true],
+    ["packages/host/src/agents/x.ts", 'import { audit } from "../verify/index.ts";', true],
+    ["packages/host/src/agents/x.ts", 'import { queued } from "../queue/index.ts";', true],
+    ["packages/host/src/agents/x.ts", 'import { gate } from "../release/index.ts";', true],
+    ["packages/host/src/agents/x.ts", 'import { barred } from "../loop/index.ts";', false],
+    ["packages/host/src/release/x.ts", 'import { audit } from "../verify/index.ts";', false],
+    ["packages/host/src/x.ts", 'import type { Server } from "@keraia/server";', true],
+    ["packages/server/src/writer/x.ts", "Ledger.open(dir);", false],
+    ["packages/server/src/read/x.ts", "Ledger.open(dir);", true],
+    ["packages/host/src/loop/x.ts", "Ledger.open(dir);", true],
+    ["packages/server/src/commands/x.ts", "deps.writer.commit(decide);", false],
+    ["packages/server/src/jobs/x.ts", "deps.writer.commit(decide);", true],
+    ["packages/server/src/settings/x.ts", "core.changeover.take(next);", false],
+    ["packages/server/src/sessions/x.ts", "core.changeover.sync(fd);", true],
+    ["packages/server/src/sessions/x.ts", "changeover.take(next);", true],
+    ["packages/server/src/stream/follower.ts", "controller.enqueue(bytes);", false],
+    ["packages/server/src/stream/feed.ts", "controller.enqueue(bytes);", true],
+    ["packages/server/src/http/x.ts", "HumanContext.of(identity);", false],
+    ["packages/server/src/jobs/x.ts", "HumanContext.of(identity);", true],
+    ["packages/server/src/seams.ts", "Date.now(); setTimeout(task, 1);", false],
+    ["packages/server/src/life/x.ts", "Date.now();", true],
+    ["packages/host/src/loop/x.ts", "setTimeout(task, 1);", true],
+    ["packages/server/src/life/x.ts", "clock.after(1, task); new Date(clock.now());", false],
     ["packages/kernel/src/core/x.ts", 'eval("1");', true],
     ["packages/kernel/src/core/x.ts", 'new Function("return 1")();', true],
   ];

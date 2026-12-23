@@ -117,7 +117,7 @@ export const fragmentFacts = {
   numbers: Type.Array(Type.Tuple([Text, Type.Union([Text, Type.Null()])])),
   page: Type.Optional(Version),
   section: Type.Optional(Strict({ label: Type.String(), kind: SectionKind })),
-  flags: Type.Array(OneOf("secondary_citation", "intro_or_related", "abstract_only", "metadata_only"), { uniqueItems: true }),
+  flags: Type.Array(OneOf("secondary_citation", "intro_or_related", "abstract_only", "metadata_only", "hidden_text"), { uniqueItems: true }),
 };
 export const FragmentRecord = Strict(fragmentFacts);
 export type FragmentRecord = Static<typeof FragmentRecord>;
@@ -176,7 +176,8 @@ export const execStartFacts = {
 /** Changes that the list beside it leaves out, because one event cannot hold them all. The manifests have every file. */
 export const changesOmitted = Type.Optional(Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }));
 export const execEndFacts = {
-  after: BlobRef,
+  /** Absent if the files could not all be listed after the command. Then `changed` is empty, and nobody knows what has changed. */
+  after: Type.Optional(BlobRef),
   changed: Type.Array(WorkChange),
   changesOmitted,
   exit: Type.Optional(Type.Integer()),
@@ -239,7 +240,7 @@ export const Evidence = Strict({
   within: Type.Optional(Anchor),
   /** Computed by the kernel from the anchor: code point offsets inside the snapshot text. */
   span: Type.Optional(Span),
-  /** For quotes and values: the characters the kernel cut out of the snapshot (NFC). */
+  /** The characters at `span`, cut out of the snapshot by the kernel (NFC). */
   quote: Type.Optional(Text),
   /** `value` is a number the kernel copies from the fragment into the sentence. */
   relation: OneOf("quotes", "supportedBy", "value"),
@@ -326,6 +327,8 @@ const checkCommon = {
   resolved: Type.Optional(SourceId),
   /** D-NUM-RUN: where the numbers of the claim appear in recorded shell output. */
   runs: Type.Optional(Type.Array(Strict({ exec: Ulid, blob: Sha256, offset: Count }))),
+  /** D-NUM-RUN: each number of the claim once, and what the ledger knows of where it comes from. */
+  numbers: Type.Optional(Type.Array(Strict({ number: Text, origin: OneOf("number_typed", "own_data", "number_not_in_run", "number_in_run") }))),
 };
 const passed = {
   ...checkCommon,

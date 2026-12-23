@@ -330,8 +330,8 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Settings'}
               examples:
-                settings: {value: {cursor: 202.990b37207e1115ec, revision: 'sha256:0afaca1fc56f3511fead42a6080e122da96432e061da16645fba4e164c306307', file: {state: in_force, edited: [], needsRestart: []}, setup: {needed: false, roles: {generator: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, extractor: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, checker: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, auditor: {state: set, entry: google, binding: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote}}}, entries: [{entry: main, connection: api_key, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote, host: models.example.net, keyVariable: MAIN_API_KEY, state: ready, pays: unknown, price: null, usedBy: [generator, extractor, checker]}, {entry: google, service: google, name: Google, connection: api_key, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, state: ready, pays: per_token, price: {input: '1.50', output: '7.50', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, usedBy: [auditor]}], independence: {generator: example/alpha, auditor: google/gemini, relation: different, policy: allow_marked, message: The auditor (google/gemini) is of another family than the generator (example/alpha).}, problems: []}}}
-                settingsNeverSet: {value: {cursor: 200.1bd4eb9e15f36192, revision: 'sha256:693b4cc19abbe40faa4761586122424f392b80ab6bb2f8f57dbd21ef5869d396', file: {state: in_force, edited: [], needsRestart: []}, setup: {needed: true, roles: {generator: {state: never_set, binding: {method: none}}, extractor: {state: never_set, binding: {method: none}}, checker: {state: never_set, binding: {method: none}}, auditor: {state: never_set, binding: {method: none}}}, entries: [], problems: []}}}
+                settings: {value: {cursor: 202.990b37207e1115ec, revision: 'sha256:0afaca1fc56f3511fead42a6080e122da96432e061da16645fba4e164c306307', file: {state: in_force, edited: [], needsRestart: []}, setup: {needed: false, roles: {generator: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, colleague: {state: never_set, binding: {method: none}}, extractor: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, checker: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, auditor: {state: set, entry: google, binding: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote}}}, entries: [{entry: main, connection: api_key, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote, host: models.example.net, keyVariable: MAIN_API_KEY, state: ready, pays: unknown, price: null, usedBy: [generator, extractor, checker]}, {entry: google, service: google, name: Google, connection: api_key, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, state: ready, pays: per_token, price: {input: '1.50', output: '7.50', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, usedBy: [auditor]}], independence: {generator: example/alpha, auditor: google/gemini, relation: different, policy: allow_marked, message: The auditor (google/gemini) is of another family than the generator (example/alpha).}, problems: []}}}
+                settingsNeverSet: {value: {cursor: 200.1bd4eb9e15f36192, revision: 'sha256:693b4cc19abbe40faa4761586122424f392b80ab6bb2f8f57dbd21ef5869d396', file: {state: in_force, edited: [], needsRestart: []}, setup: {needed: true, roles: {generator: {state: never_set, binding: {method: none}}, colleague: {state: never_set, binding: {method: none}}, extractor: {state: never_set, binding: {method: none}}, checker: {state: never_set, binding: {method: none}}, auditor: {state: never_set, binding: {method: none}}}, entries: [], problems: []}}}
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -358,7 +358,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ServiceList'}
               examples:
-                services: {value: {services: [{service: claude-agent, name: Claude Agent, connection: agent, state: not_checked, setUp: {page: 'https://code.claude.com/docs', command: claude auth login}, pays: unknown, passesOn: false, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [{plan: any, training: unknown, humanReview: unknown, note: Depends on the account the client is signed in with. Example text., source: 'https://example.org/terms', date: '2026-12-23'}], modelsFrom: catalogue, models: [{model: claude-opus-5-6, name: claude-opus-5-6, family: anthropic/claude, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}, {model: claude-haiku-5-5, name: claude-haiku-5-5, family: anthropic/claude, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}]}, {service: codex, name: Codex, connection: agent, state: not_checked, setUp: {page: 'https://learn.chatgpt.com/docs', command: codex login}, pays: unknown, passesOn: false, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [{plan: any, training: unknown, humanReview: unknown, note: Depends on the account the client is signed in with. Example text., source: 'https://example.org/terms', date: '2026-12-23'}], modelsFrom: catalogue, models: [{model: example-codex-1, name: example-codex-1, family: openai/gpt, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}]}, {service: google, name: Google, connection: api_key, state: ready, setUp: {keyVariable: GEMINI_API_KEY, page: 'https://aistudio.google.com/apikey'}, pays: per_token, passesOn: false, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [{plan: free, training: 'yes', humanReview: 'yes', note: 'On unpaid use people may read what you send. In the EEA, Switzerland and the UK only paid use is allowed.', source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}, {plan: paid, training: unknown, humanReview: unknown, note: Not looked up for this example., source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}], modelsFrom: catalogue, models: [{model: gemini-helium, name: gemini-helium, family: google/gemini, known: true, contextWindow: 1000000, maxOutput: 32000, tools: true, structuredOutput: schema, price: {input: '1.50', output: '7.50', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, fits: {generator: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}], host: generativelanguage.googleapis.com}, {service: anthropic, name: Anthropic, connection: api_key, state: key_missing, setUp: {keyVariable: ANTHROPIC_API_KEY, page: 'https://platform.claude.com/settings/keys'}, pays: per_token, passesOn: false, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [], modelsFrom: catalogue, models: [{model: claude-opus-5-6, name: claude-opus-5-6, family: anthropic/claude, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: {input: '5.00', output: '25.00', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, fits: {generator: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}], host: api.anthropic.com}, {service: openrouter, name: OpenRouter, connection: api_key, state: key_missing, setUp: {keyVariable: OPENROUTER_API_KEY, page: 'https://openrouter.ai/keys'}, pays: per_token, passesOn: true, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [{plan: any, training: unknown, humanReview: unknown, note: 'Passes the text on to the provider of the model, which has terms of its own. Example text.', source: 'https://example.org/terms', date: '2026-12-23'}], modelsFrom: catalogue, models: [{model: example/beta-large, name: example/beta-large, family: example/beta, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: {input: '0.40', output: '1.20', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, fits: {generator: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}], host: openrouter.ai}, {service: azure, name: Azure, connection: api_key, state: address_missing, setUp: {keyVariable: AZURE_API_KEY}, pays: per_token, passesOn: false, address: required, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [], modelsFrom: catalogue, models: [{model: example-azure-1, name: example-azure-1, family: openai/gpt, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}]}, {service: ollama, name: Ollama, connection: local, state: ready, setUp: {page: 'https://ollama.com/download'}, pays: nothing, passesOn: false, address: optional, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [], modelsFrom: service, models: [{model: 'example-small:8b', name: 'example-small:8b', family: example/gamma, known: true, contextWindow: 32000, maxOutput: 4096, tools: false, structuredOutput: none, price: null, fits: {generator: {fit: 'no', reason: no_tools}, extractor: {fit: weak, reason: small_context}, checker: {fit: weak, reason: no_structured_output}, auditor: {fit: weak, reason: no_structured_output}}, runsOn: this_computer}, {model: 'example-new:30b', name: 'example-new:30b', family: unknown, known: false, contextWindow: 32000, maxOutput: 4096, tools: false, structuredOutput: none, price: null, fits: {generator: {fit: weak, reason: unknown_model}, extractor: {fit: weak, reason: unknown_model}, checker: {fit: weak, reason: unknown_model}, auditor: {fit: weak, reason: unknown_model}}, runsOn: this_computer}, {model: 'example-large:120b-cloud', name: 'example-large:120b-cloud', family: example/gamma, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}, runsOn: elsewhere}], host: '127.0.0.1:11434'}, {service: lm-studio, name: LM Studio, connection: local, state: not_running, setUp: {page: 'https://lmstudio.ai/download'}, pays: nothing, passesOn: false, address: optional, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [], modelsFrom: service, models: [], host: '127.0.0.1:1234'}], suggestions: [{role: auditor, service: google, model: gemini-helium, message: The default auditor. It is of another family than the model that writes.}]}}
+                services: {value: {services: [{service: claude-agent, name: Claude Agent, connection: agent, state: not_checked, setUp: {page: 'https://code.claude.com/docs', command: claude auth login}, pays: unknown, passesOn: false, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [{plan: any, training: unknown, humanReview: unknown, note: Depends on the account the client is signed in with. Example text., source: 'https://example.org/terms', date: '2026-12-23'}], modelsFrom: catalogue, models: [{model: claude-opus-5-6, name: claude-opus-5-6, family: anthropic/claude, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, colleague: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}, {model: claude-haiku-5-5, name: claude-haiku-5-5, family: anthropic/claude, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, colleague: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}]}, {service: codex, name: Codex, connection: agent, state: not_checked, setUp: {page: 'https://learn.chatgpt.com/docs', command: codex login}, pays: unknown, passesOn: false, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [{plan: any, training: unknown, humanReview: unknown, note: Depends on the account the client is signed in with. Example text., source: 'https://example.org/terms', date: '2026-12-23'}], modelsFrom: catalogue, models: [{model: example-codex-1, name: example-codex-1, family: openai/gpt, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, colleague: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}]}, {service: google, name: Google, connection: api_key, state: ready, setUp: {keyVariable: GEMINI_API_KEY, page: 'https://aistudio.google.com/apikey'}, pays: per_token, passesOn: false, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [{plan: free, training: 'yes', humanReview: 'yes', note: 'On unpaid use people may read what you send. In the EEA, Switzerland and the UK only paid use is allowed.', source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}, {plan: paid, training: unknown, humanReview: unknown, note: Not looked up for this example., source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}], modelsFrom: catalogue, models: [{model: gemini-helium, name: gemini-helium, family: google/gemini, known: true, contextWindow: 1000000, maxOutput: 32000, tools: true, structuredOutput: schema, price: {input: '1.50', output: '7.50', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, fits: {generator: {fit: 'yes'}, colleague: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}], host: generativelanguage.googleapis.com}, {service: anthropic, name: Anthropic, connection: api_key, state: key_missing, setUp: {keyVariable: ANTHROPIC_API_KEY, page: 'https://platform.claude.com/settings/keys'}, pays: per_token, passesOn: false, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [], modelsFrom: catalogue, models: [{model: claude-opus-5-6, name: claude-opus-5-6, family: anthropic/claude, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: {input: '5.00', output: '25.00', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, fits: {generator: {fit: 'yes'}, colleague: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}], host: api.anthropic.com}, {service: openrouter, name: OpenRouter, connection: api_key, state: key_missing, setUp: {keyVariable: OPENROUTER_API_KEY, page: 'https://openrouter.ai/keys'}, pays: per_token, passesOn: true, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [{plan: any, training: unknown, humanReview: unknown, note: 'Passes the text on to the provider of the model, which has terms of its own. Example text.', source: 'https://example.org/terms', date: '2026-12-23'}], modelsFrom: catalogue, models: [{model: example/beta-large, name: example/beta-large, family: example/beta, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: {input: '0.40', output: '1.20', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, fits: {generator: {fit: 'yes'}, colleague: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}], host: openrouter.ai}, {service: azure, name: Azure, connection: api_key, state: address_missing, setUp: {keyVariable: AZURE_API_KEY}, pays: per_token, passesOn: false, address: required, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [], modelsFrom: catalogue, models: [{model: example-azure-1, name: example-azure-1, family: openai/gpt, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, colleague: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}]}, {service: ollama, name: Ollama, connection: local, state: ready, setUp: {page: 'https://ollama.com/download'}, pays: nothing, passesOn: false, address: optional, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [], modelsFrom: service, models: [{model: 'example-small:8b', name: 'example-small:8b', family: example/gamma, known: true, contextWindow: 32000, maxOutput: 4096, tools: false, structuredOutput: none, price: null, fits: {generator: {fit: 'no', reason: no_tools}, extractor: {fit: weak, reason: small_context}, checker: {fit: weak, reason: no_structured_output}, auditor: {fit: weak, reason: no_structured_output}}, runsOn: this_computer}, {model: 'example-new:30b', name: 'example-new:30b', family: unknown, known: false, contextWindow: 32000, maxOutput: 4096, tools: false, structuredOutput: none, price: null, fits: {generator: {fit: weak, reason: unknown_model}, colleague: {fit: weak, reason: unknown_model}, extractor: {fit: weak, reason: unknown_model}, checker: {fit: weak, reason: unknown_model}, auditor: {fit: weak, reason: unknown_model}}, runsOn: this_computer}, {model: 'example-large:120b-cloud', name: 'example-large:120b-cloud', family: example/gamma, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, colleague: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}, runsOn: elsewhere}], host: '127.0.0.1:11434'}, {service: lm-studio, name: LM Studio, connection: local, state: not_running, setUp: {page: 'https://lmstudio.ai/download'}, pays: nothing, passesOn: false, address: optional, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [], modelsFrom: service, models: [], host: '127.0.0.1:1234'}], suggestions: [{role: auditor, service: google, model: gemini-helium, message: The default auditor. It is of another family than the model that writes.}]}}
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -398,8 +398,8 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ServiceAsked'}
               examples:
-                askAgent: {value: {changed: false, cursor: 200.1bd4eb9e15f36192, service: {service: claude-agent, name: Claude Agent, connection: agent, state: ready, setUp: {page: 'https://code.claude.com/docs', command: claude auth login}, pays: plan, passesOn: false, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [{plan: any, training: unknown, humanReview: unknown, note: Depends on the account the client is signed in with. Example text., source: 'https://example.org/terms', date: '2026-12-23'}], modelsFrom: catalogue, models: [{model: claude-opus-5-6, name: claude-opus-5-6, family: anthropic/claude, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}, {model: claude-haiku-5-5, name: claude-haiku-5-5, family: anthropic/claude, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}], askedAt: '2026-12-23T09:02:44.598Z'}}}
-                askSignedOut: {value: {changed: false, cursor: 200.1bd4eb9e15f36192, service: {service: codex, name: Codex, connection: agent, state: signed_out, setUp: {page: 'https://learn.chatgpt.com/docs', command: codex login}, pays: unknown, passesOn: false, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [{plan: any, training: unknown, humanReview: unknown, note: Depends on the account the client is signed in with. Example text., source: 'https://example.org/terms', date: '2026-12-23'}], modelsFrom: catalogue, models: [{model: example-codex-1, name: example-codex-1, family: openai/gpt, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}], askedAt: '2026-12-23T09:02:45.638Z'}}}
+                askAgent: {value: {changed: false, cursor: 200.1bd4eb9e15f36192, service: {service: claude-agent, name: Claude Agent, connection: agent, state: ready, setUp: {page: 'https://code.claude.com/docs', command: claude auth login}, pays: plan, passesOn: false, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [{plan: any, training: unknown, humanReview: unknown, note: Depends on the account the client is signed in with. Example text., source: 'https://example.org/terms', date: '2026-12-23'}], modelsFrom: catalogue, models: [{model: claude-opus-5-6, name: claude-opus-5-6, family: anthropic/claude, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, colleague: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}, {model: claude-haiku-5-5, name: claude-haiku-5-5, family: anthropic/claude, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, colleague: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}], askedAt: '2026-12-23T09:02:44.598Z'}}}
+                askSignedOut: {value: {changed: false, cursor: 200.1bd4eb9e15f36192, service: {service: codex, name: Codex, connection: agent, state: signed_out, setUp: {page: 'https://learn.chatgpt.com/docs', command: codex login}, pays: unknown, passesOn: false, address: fixed, checked: {how: documentation, date: '2026-12-23', sources: ['https://example.org/docs']}, terms: [{plan: any, training: unknown, humanReview: unknown, note: Depends on the account the client is signed in with. Example text., source: 'https://example.org/terms', date: '2026-12-23'}], modelsFrom: catalogue, models: [{model: example-codex-1, name: example-codex-1, family: openai/gpt, known: true, contextWindow: 200000, maxOutput: 32000, tools: true, structuredOutput: schema, price: null, fits: {generator: {fit: 'yes'}, colleague: {fit: 'yes'}, extractor: {fit: 'yes'}, checker: {fit: 'yes'}, auditor: {fit: 'yes'}}}], askedAt: '2026-12-23T09:02:45.638Z'}}}
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -444,9 +444,9 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/SettingsPreview'}
               examples:
-                previewSettings: {value: {changed: false, cursor: 200.1bd4eb9e15f36192, revision: 'sha256:693b4cc19abbe40faa4761586122424f392b80ab6bb2f8f57dbd21ef5869d396', consent: 'sha256:017f205a7666c065ff1d10e35b5b2e0c56d35d03c8541308c24b8d11198898e0', changes: [{name: models.claude-agent.service, value: '"claude-agent"', by: choice}, {name: models.claude-agent.provider, value: '"claude-cli"', by: choice}, {name: models.claude-agent.model, value: '"claude-opus-5-6"', by: choice}, {name: models.ollama.service, value: '"ollama"', by: choice}, {name: models.ollama.provider, value: '"openai-chat"', by: choice}, {name: models.ollama.model, value: '"example-new:30b"', by: choice}, {name: models.google.service, value: '"google"', by: choice}, {name: models.google.provider, value: '"gemini"', by: choice}, {name: models.google.model, value: '"gemini-helium"', by: choice}, {name: roles.generator, value: '"claude-agent"', by: choice}, {name: roles.extractor, value: '"ollama"', by: choice}, {name: roles.auditor, value: '"google"', by: choice}], setup: {needed: false, roles: {generator: {state: set, entry: claude-agent, binding: {method: llm, provider: claude-cli, model: claude-opus-5-6, family: anthropic/claude, endpoint: remote}}, extractor: {state: set, entry: ollama, binding: {method: llm, provider: openai-chat, model: 'example-new:30b', family: unknown, endpoint: local}}, checker: {state: never_set, binding: {method: none}}, auditor: {state: set, entry: google, binding: {method: llm, provider: gemini, model: gemini-helium, family: google/gemini, endpoint: remote}}}, entries: [{entry: claude-agent, service: claude-agent, name: Claude Agent, connection: agent, provider: claude-cli, model: claude-opus-5-6, family: anthropic/claude, endpoint: remote, state: ready, pays: plan, price: null, usedBy: [generator]}, {entry: ollama, service: ollama, name: Ollama, connection: local, provider: openai-chat, model: 'example-new:30b', family: unknown, endpoint: local, host: '127.0.0.1:11434', state: ready, pays: nothing, price: null, usedBy: [extractor]}, {entry: google, service: google, name: Google, connection: api_key, provider: gemini, model: gemini-helium, family: google/gemini, endpoint: remote, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, state: ready, pays: per_token, price: {input: '1.50', output: '7.50', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, usedBy: [auditor]}], independence: {generator: anthropic/claude, auditor: google/gemini, relation: different, policy: allow_marked, message: The auditor (google/gemini) is of another family than the generator (anthropic/claude).}, problems: [{role: extractor, entry: ollama, code: unknown_model, blocks: false, message: 'Keraia does not know this model and assumes little about it. If it cannot do what the role needs, its first call fails and says so.'}]}, destinations: [{service: claude-agent, name: Claude Agent, connection: agent, roles: [generator], sends: [conversation, draft, source_texts, work_files], isNew: true, passesOn: false, terms: [{plan: any, training: unknown, humanReview: unknown, note: Depends on the account the client is signed in with. Example text., source: 'https://example.org/terms', date: '2026-12-23'}]}, {service: google, name: Google, connection: api_key, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, roles: [auditor], sends: [sentences], isNew: true, passesOn: false, terms: [{plan: free, training: 'yes', humanReview: 'yes', note: 'On unpaid use people may read what you send. In the EEA, Switzerland and the UK only paid use is allowed.', source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}, {plan: paid, training: unknown, humanReview: unknown, note: Not looked up for this example., source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}]}], sessions: []}}
-                previewAddress: {value: {changed: false, cursor: 202.990b37207e1115ec, revision: 'sha256:0afaca1fc56f3511fead42a6080e122da96432e061da16645fba4e164c306307', consent: 'sha256:df96d63208c98dcd0d6371b6184b3375ced32c22c03ac6f10e7eaf2803787b50', changes: [{name: roles.extractor, value: '"own"', was: '"main"', by: choice}, {name: models.own.provider, value: '"openai-chat"', by: choice}, {name: models.own.model, value: '"example-extractor-1"', by: choice}, {name: models.own.base_url, value: '"https://models.example.org/v1"', by: choice}, {name: models.own.api_key_env, value: '"EXAMPLE_API_KEY"', by: choice}], setup: {needed: false, roles: {generator: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, extractor: {state: set, entry: own, binding: {method: llm, provider: openai-chat, model: example-extractor-1, family: unknown, endpoint: remote}}, checker: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, auditor: {state: set, entry: google, binding: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote}}}, entries: [{entry: main, connection: api_key, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote, host: models.example.net, keyVariable: MAIN_API_KEY, state: ready, pays: unknown, price: null, usedBy: [generator, checker]}, {entry: google, service: google, name: Google, connection: api_key, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, state: ready, pays: per_token, price: {input: '1.50', output: '7.50', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, usedBy: [auditor]}, {entry: own, connection: api_key, provider: openai-chat, model: example-extractor-1, family: unknown, endpoint: remote, host: models.example.org, keyVariable: EXAMPLE_API_KEY, state: ready, pays: unknown, price: null, usedBy: [extractor]}], independence: {generator: example/alpha, auditor: google/gemini, relation: different, policy: allow_marked, message: The auditor (google/gemini) is of another family than the generator (example/alpha).}, problems: [{role: extractor, entry: own, code: unknown_model, blocks: false, message: 'Keraia does not know this model and assumes little about it. If it cannot do what the role needs, its first call fails and says so.'}]}, destinations: [{name: models.example.net, connection: api_key, host: models.example.net, keyVariable: MAIN_API_KEY, roles: [generator, checker], sends: [conversation, draft, source_texts, work_files, sentences], isNew: false, passesOn: false, terms: []}, {name: models.example.org, connection: api_key, host: models.example.org, keyVariable: EXAMPLE_API_KEY, roles: [extractor], sends: [plan_question, source_texts], isNew: true, passesOn: false, terms: []}, {service: google, name: Google, connection: api_key, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, roles: [auditor], sends: [sentences], isNew: false, passesOn: false, terms: [{plan: free, training: 'yes', humanReview: 'yes', note: 'On unpaid use people may read what you send. In the EEA, Switzerland and the UK only paid use is allowed.', source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}, {plan: paid, training: unknown, humanReview: unknown, note: Not looked up for this example., source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}]}], sessions: [{session: 01MAH2248V0RDRM8501A2Y1VYR, document: retrieval-grounding, roles: [extractor]}]}}
-                previewBlocked: {value: {changed: false, cursor: 202.990b37207e1115ec, revision: 'sha256:0afaca1fc56f3511fead42a6080e122da96432e061da16645fba4e164c306307', changes: [{name: roles.extractor, value: '"own"', was: '"main"', by: choice}, {name: models.own.provider, value: '"openai-chat"', by: choice}, {name: models.own.model, value: '"example-extractor-1"', by: choice}, {name: models.own.base_url, value: '"http://192.168.1.20:8000/v1"', by: choice}, {name: models.own.api_key_env, value: '"EXAMPLE_API_KEY"', by: choice}], setup: {needed: false, roles: {generator: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, extractor: {state: set, entry: own, binding: {method: llm, provider: openai-chat, model: example-extractor-1, family: unknown, endpoint: remote}}, checker: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, auditor: {state: set, entry: google, binding: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote}}}, entries: [{entry: main, connection: api_key, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote, host: models.example.net, keyVariable: MAIN_API_KEY, state: ready, pays: unknown, price: null, usedBy: [generator, checker]}, {entry: google, service: google, name: Google, connection: api_key, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, state: ready, pays: per_token, price: {input: '1.50', output: '7.50', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, usedBy: [auditor]}, {entry: own, connection: api_key, provider: openai-chat, model: example-extractor-1, family: unknown, endpoint: remote, host: '192.168.1.20:8000', keyVariable: EXAMPLE_API_KEY, state: ready, pays: unknown, price: null, usedBy: [extractor]}], independence: {generator: example/alpha, auditor: google/gemini, relation: different, policy: allow_marked, message: The auditor (google/gemini) is of another family than the generator (example/alpha).}, problems: [{role: extractor, entry: own, code: unknown_model, blocks: false, message: 'Keraia does not know this model and assumes little about it. If it cannot do what the role needs, its first call fails and says so.'}, {role: extractor, entry: own, code: unencrypted, blocks: true, message: The key would cross the network unencrypted. Use an https address.}]}, destinations: [{name: models.example.net, connection: api_key, host: models.example.net, keyVariable: MAIN_API_KEY, roles: [generator, checker], sends: [conversation, draft, source_texts, work_files, sentences], isNew: false, passesOn: false, terms: []}, {name: '192.168.1.20:8000', connection: api_key, host: '192.168.1.20:8000', keyVariable: EXAMPLE_API_KEY, roles: [extractor], sends: [plan_question, source_texts], isNew: true, passesOn: false, terms: []}, {service: google, name: Google, connection: api_key, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, roles: [auditor], sends: [sentences], isNew: false, passesOn: false, terms: [{plan: free, training: 'yes', humanReview: 'yes', note: 'On unpaid use people may read what you send. In the EEA, Switzerland and the UK only paid use is allowed.', source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}, {plan: paid, training: unknown, humanReview: unknown, note: Not looked up for this example., source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}]}], sessions: []}}
+                previewSettings: {value: {changed: false, cursor: 200.1bd4eb9e15f36192, revision: 'sha256:693b4cc19abbe40faa4761586122424f392b80ab6bb2f8f57dbd21ef5869d396', consent: 'sha256:017f205a7666c065ff1d10e35b5b2e0c56d35d03c8541308c24b8d11198898e0', changes: [{name: models.claude-agent.service, value: '"claude-agent"', by: choice}, {name: models.claude-agent.provider, value: '"claude-cli"', by: choice}, {name: models.claude-agent.model, value: '"claude-opus-5-6"', by: choice}, {name: models.ollama.service, value: '"ollama"', by: choice}, {name: models.ollama.provider, value: '"openai-chat"', by: choice}, {name: models.ollama.model, value: '"example-new:30b"', by: choice}, {name: models.google.service, value: '"google"', by: choice}, {name: models.google.provider, value: '"gemini"', by: choice}, {name: models.google.model, value: '"gemini-helium"', by: choice}, {name: roles.generator, value: '"claude-agent"', by: choice}, {name: roles.extractor, value: '"ollama"', by: choice}, {name: roles.auditor, value: '"google"', by: choice}], setup: {needed: false, roles: {generator: {state: set, entry: claude-agent, binding: {method: llm, provider: claude-cli, model: claude-opus-5-6, family: anthropic/claude, endpoint: remote}}, colleague: {state: never_set, binding: {method: none}}, extractor: {state: set, entry: ollama, binding: {method: llm, provider: openai-chat, model: 'example-new:30b', family: unknown, endpoint: local}}, checker: {state: never_set, binding: {method: none}}, auditor: {state: set, entry: google, binding: {method: llm, provider: gemini, model: gemini-helium, family: google/gemini, endpoint: remote}}}, entries: [{entry: claude-agent, service: claude-agent, name: Claude Agent, connection: agent, provider: claude-cli, model: claude-opus-5-6, family: anthropic/claude, endpoint: remote, state: ready, pays: plan, price: null, usedBy: [generator]}, {entry: ollama, service: ollama, name: Ollama, connection: local, provider: openai-chat, model: 'example-new:30b', family: unknown, endpoint: local, host: '127.0.0.1:11434', state: ready, pays: nothing, price: null, usedBy: [extractor]}, {entry: google, service: google, name: Google, connection: api_key, provider: gemini, model: gemini-helium, family: google/gemini, endpoint: remote, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, state: ready, pays: per_token, price: {input: '1.50', output: '7.50', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, usedBy: [auditor]}], independence: {generator: anthropic/claude, auditor: google/gemini, relation: different, policy: allow_marked, message: The auditor (google/gemini) is of another family than the generator (anthropic/claude).}, problems: [{role: extractor, entry: ollama, code: unknown_model, blocks: false, message: 'Keraia does not know this model and assumes little about it. If it cannot do what the role needs, its first call fails and says so.'}]}, destinations: [{service: claude-agent, name: Claude Agent, connection: agent, roles: [generator], sends: [conversation, draft, source_texts, work_files], isNew: true, passesOn: false, terms: [{plan: any, training: unknown, humanReview: unknown, note: Depends on the account the client is signed in with. Example text., source: 'https://example.org/terms', date: '2026-12-23'}]}, {service: google, name: Google, connection: api_key, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, roles: [auditor], sends: [sentences], isNew: true, passesOn: false, terms: [{plan: free, training: 'yes', humanReview: 'yes', note: 'On unpaid use people may read what you send. In the EEA, Switzerland and the UK only paid use is allowed.', source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}, {plan: paid, training: unknown, humanReview: unknown, note: Not looked up for this example., source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}]}], sessions: []}}
+                previewAddress: {value: {changed: false, cursor: 202.990b37207e1115ec, revision: 'sha256:0afaca1fc56f3511fead42a6080e122da96432e061da16645fba4e164c306307', consent: 'sha256:df96d63208c98dcd0d6371b6184b3375ced32c22c03ac6f10e7eaf2803787b50', changes: [{name: roles.extractor, value: '"own"', was: '"main"', by: choice}, {name: models.own.provider, value: '"openai-chat"', by: choice}, {name: models.own.model, value: '"example-extractor-1"', by: choice}, {name: models.own.base_url, value: '"https://models.example.org/v1"', by: choice}, {name: models.own.api_key_env, value: '"EXAMPLE_API_KEY"', by: choice}], setup: {needed: false, roles: {generator: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, colleague: {state: never_set, binding: {method: none}}, extractor: {state: set, entry: own, binding: {method: llm, provider: openai-chat, model: example-extractor-1, family: unknown, endpoint: remote}}, checker: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, auditor: {state: set, entry: google, binding: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote}}}, entries: [{entry: main, connection: api_key, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote, host: models.example.net, keyVariable: MAIN_API_KEY, state: ready, pays: unknown, price: null, usedBy: [generator, checker]}, {entry: google, service: google, name: Google, connection: api_key, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, state: ready, pays: per_token, price: {input: '1.50', output: '7.50', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, usedBy: [auditor]}, {entry: own, connection: api_key, provider: openai-chat, model: example-extractor-1, family: unknown, endpoint: remote, host: models.example.org, keyVariable: EXAMPLE_API_KEY, state: ready, pays: unknown, price: null, usedBy: [extractor]}], independence: {generator: example/alpha, auditor: google/gemini, relation: different, policy: allow_marked, message: The auditor (google/gemini) is of another family than the generator (example/alpha).}, problems: [{role: extractor, entry: own, code: unknown_model, blocks: false, message: 'Keraia does not know this model and assumes little about it. If it cannot do what the role needs, its first call fails and says so.'}]}, destinations: [{name: models.example.net, connection: api_key, host: models.example.net, keyVariable: MAIN_API_KEY, roles: [generator, checker], sends: [conversation, draft, source_texts, work_files, sentences], isNew: false, passesOn: false, terms: []}, {name: models.example.org, connection: api_key, host: models.example.org, keyVariable: EXAMPLE_API_KEY, roles: [extractor], sends: [plan_question, source_texts], isNew: true, passesOn: false, terms: []}, {service: google, name: Google, connection: api_key, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, roles: [auditor], sends: [sentences], isNew: false, passesOn: false, terms: [{plan: free, training: 'yes', humanReview: 'yes', note: 'On unpaid use people may read what you send. In the EEA, Switzerland and the UK only paid use is allowed.', source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}, {plan: paid, training: unknown, humanReview: unknown, note: Not looked up for this example., source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}]}], sessions: [{session: 01MAH2248V0RDRM8501A2Y1VYR, document: retrieval-grounding, roles: [extractor]}]}}
+                previewBlocked: {value: {changed: false, cursor: 202.990b37207e1115ec, revision: 'sha256:0afaca1fc56f3511fead42a6080e122da96432e061da16645fba4e164c306307', changes: [{name: roles.extractor, value: '"own"', was: '"main"', by: choice}, {name: models.own.provider, value: '"openai-chat"', by: choice}, {name: models.own.model, value: '"example-extractor-1"', by: choice}, {name: models.own.base_url, value: '"http://192.168.1.20:8000/v1"', by: choice}, {name: models.own.api_key_env, value: '"EXAMPLE_API_KEY"', by: choice}], setup: {needed: false, roles: {generator: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, colleague: {state: never_set, binding: {method: none}}, extractor: {state: set, entry: own, binding: {method: llm, provider: openai-chat, model: example-extractor-1, family: unknown, endpoint: remote}}, checker: {state: set, entry: main, binding: {method: llm, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote}}, auditor: {state: set, entry: google, binding: {method: llm, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote}}}, entries: [{entry: main, connection: api_key, provider: faux, model: example-generator-1, family: example/alpha, endpoint: remote, host: models.example.net, keyVariable: MAIN_API_KEY, state: ready, pays: unknown, price: null, usedBy: [generator, checker]}, {entry: google, service: google, name: Google, connection: api_key, provider: openai-chat, model: gemini-helium, family: google/gemini, endpoint: remote, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, state: ready, pays: per_token, price: {input: '1.50', output: '7.50', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, usedBy: [auditor]}, {entry: own, connection: api_key, provider: openai-chat, model: example-extractor-1, family: unknown, endpoint: remote, host: '192.168.1.20:8000', keyVariable: EXAMPLE_API_KEY, state: ready, pays: unknown, price: null, usedBy: [extractor]}], independence: {generator: example/alpha, auditor: google/gemini, relation: different, policy: allow_marked, message: The auditor (google/gemini) is of another family than the generator (example/alpha).}, problems: [{role: extractor, entry: own, code: unknown_model, blocks: false, message: 'Keraia does not know this model and assumes little about it. If it cannot do what the role needs, its first call fails and says so.'}, {role: extractor, entry: own, code: unencrypted, blocks: true, message: The key would cross the network unencrypted. Use an https address.}]}, destinations: [{name: models.example.net, connection: api_key, host: models.example.net, keyVariable: MAIN_API_KEY, roles: [generator, checker], sends: [conversation, draft, source_texts, work_files, sentences], isNew: false, passesOn: false, terms: []}, {name: '192.168.1.20:8000', connection: api_key, host: '192.168.1.20:8000', keyVariable: EXAMPLE_API_KEY, roles: [extractor], sends: [plan_question, source_texts], isNew: true, passesOn: false, terms: []}, {service: google, name: Google, connection: api_key, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, roles: [auditor], sends: [sentences], isNew: false, passesOn: false, terms: [{plan: free, training: 'yes', humanReview: 'yes', note: 'On unpaid use people may read what you send. In the EEA, Switzerland and the UK only paid use is allowed.', source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}, {plan: paid, training: unknown, humanReview: unknown, note: Not looked up for this example., source: 'https://aistudio.google.com/docs/terms', date: '2026-12-23'}]}], sessions: []}}
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -504,7 +504,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/SettingsApplied'}
               examples:
-                applySettings: {value: {changed: true, cursor: 202.990b37207e1115ec, settings: {cursor: 202.990b37207e1115ec, revision: 'sha256:0c57e0b000de63832e4a09666ef684c68cc3ccee68058c45113678409a802234', file: {state: in_force, edited: [], needsRestart: []}, setup: {needed: false, roles: {generator: {state: set, entry: claude-agent, binding: {method: llm, provider: claude-cli, model: claude-opus-5-6, family: anthropic/claude, endpoint: remote}}, extractor: {state: set, entry: ollama, binding: {method: llm, provider: openai-chat, model: 'example-new:30b', family: unknown, endpoint: local}}, checker: {state: never_set, binding: {method: none}}, auditor: {state: set, entry: google, binding: {method: llm, provider: gemini, model: gemini-helium, family: google/gemini, endpoint: remote}}}, entries: [{entry: claude-agent, service: claude-agent, name: Claude Agent, connection: agent, provider: claude-cli, model: claude-opus-5-6, family: anthropic/claude, endpoint: remote, state: ready, pays: plan, price: null, usedBy: [generator]}, {entry: ollama, service: ollama, name: Ollama, connection: local, provider: openai-chat, model: 'example-new:30b', family: unknown, endpoint: local, host: '127.0.0.1:11434', state: ready, pays: nothing, price: null, usedBy: [extractor]}, {entry: google, service: google, name: Google, connection: api_key, provider: gemini, model: gemini-helium, family: google/gemini, endpoint: remote, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, state: ready, pays: per_token, price: {input: '1.50', output: '7.50', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, usedBy: [auditor]}], independence: {generator: anthropic/claude, auditor: google/gemini, relation: different, policy: allow_marked, message: The auditor (google/gemini) is of another family than the generator (anthropic/claude).}, problems: [{role: extractor, entry: ollama, code: unknown_model, blocks: false, message: 'Keraia does not know this model and assumes little about it. If it cannot do what the role needs, its first call fails and says so.'}]}}}}
+                applySettings: {value: {changed: true, cursor: 202.990b37207e1115ec, settings: {cursor: 202.990b37207e1115ec, revision: 'sha256:0c57e0b000de63832e4a09666ef684c68cc3ccee68058c45113678409a802234', file: {state: in_force, edited: [], needsRestart: []}, setup: {needed: false, roles: {generator: {state: set, entry: claude-agent, binding: {method: llm, provider: claude-cli, model: claude-opus-5-6, family: anthropic/claude, endpoint: remote}}, colleague: {state: never_set, binding: {method: none}}, extractor: {state: set, entry: ollama, binding: {method: llm, provider: openai-chat, model: 'example-new:30b', family: unknown, endpoint: local}}, checker: {state: never_set, binding: {method: none}}, auditor: {state: set, entry: google, binding: {method: llm, provider: gemini, model: gemini-helium, family: google/gemini, endpoint: remote}}}, entries: [{entry: claude-agent, service: claude-agent, name: Claude Agent, connection: agent, provider: claude-cli, model: claude-opus-5-6, family: anthropic/claude, endpoint: remote, state: ready, pays: plan, price: null, usedBy: [generator]}, {entry: ollama, service: ollama, name: Ollama, connection: local, provider: openai-chat, model: 'example-new:30b', family: unknown, endpoint: local, host: '127.0.0.1:11434', state: ready, pays: nothing, price: null, usedBy: [extractor]}, {entry: google, service: google, name: Google, connection: api_key, provider: gemini, model: gemini-helium, family: google/gemini, endpoint: remote, host: generativelanguage.googleapis.com, keyVariable: GEMINI_API_KEY, state: ready, pays: per_token, price: {input: '1.50', output: '7.50', currency: USD, source: 'https://example.org/prices', date: '2026-12-23'}, usedBy: [auditor]}], independence: {generator: anthropic/claude, auditor: google/gemini, relation: different, policy: allow_marked, message: The auditor (google/gemini) is of another family than the generator (anthropic/claude).}, problems: [{role: extractor, entry: ollama, code: unknown_model, blocks: false, message: 'Keraia does not know this model and assumes little about it. If it cannot do what the role needs, its first call fails and says so.'}]}}}}
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
@@ -669,6 +669,8 @@ paths:
       operationId: listSessions
       tags: [Sessions]
       summary: List sessions, newest first
+      description: 'Without the conversations with colleagues. These are found through `refs.session` of the call that asked, and read with `getSession` and
+        `listSessionItems`.'
       x-keraia-phase: 1
       x-keraia-acts-as: none
       x-keraia-used-by: [session]
@@ -710,7 +712,8 @@ paths:
       tags: [Sessions]
       summary: Start or continue work on a document
       description: 'A document has at most one live session. `continues` names the session to go on from. If that one is live, it is stopped and ended in the same
-        step, and its open question and unread messages move to the new one. Changing a model always takes a new session.'
+        step, and its open question and unread messages move to the new one. Changing a model always takes a new session. A conversation with a colleague cannot
+        be continued: `invalid_request`.'
       x-keraia-phase: 1
       x-keraia-acts-as: human
       x-keraia-used-by: [session]
@@ -1242,7 +1245,8 @@ paths:
       operationId: branchSession
       tags: [Sessions]
       summary: Start again from an earlier point
-      description: Creates a session on a new branch. The document keeps its active branch until `selectBranch`.
+      description: 'Creates a session on a new branch. The document keeps its active branch until `selectBranch`. A conversation with a colleague cannot be branched:
+        `not_branchable`.'
       x-keraia-phase: 2
       x-keraia-acts-as: human
       x-keraia-used-by: [session]
@@ -1478,7 +1482,8 @@ paths:
       tags: [Sessions]
       summary: Confirm a plan, with or without edits
       description: With edits the kernel records a new version by the human and confirms that one; the response has its ID. To decline a plan, tell the
-        agent what to change with `sendInput`.
+        agent what to change with `sendInput`. A plan that only the kernel has confirmed (`autoConfirmPlan`) can be read and signed later, once and without
+        edits. Then only `human.decided` with `sign_plan` is recorded, and the work goes on as before.
       x-keraia-phase: 1
       x-keraia-acts-as: human
       x-keraia-approval: true
@@ -1859,6 +1864,7 @@ paths:
       operationId: selectBranch
       tags: [Documents]
       summary: Make another branch the document
+      description: 'A conversation with a colleague is no branch: `not_found`.'
       x-keraia-phase: 2
       x-keraia-acts-as: human
       x-keraia-used-by: [document]
@@ -1920,10 +1926,11 @@ paths:
     post:
       operationId: startAudit
       tags: [Documents]
-      summary: Audit paraphrases without a verdict that counts
+      summary: Audit paraphrases and quotations without a verdict that counts
       description: Runs by itself after every submission and in the release gate. This is for results that are missing or failed for a technical reason,
-        such as a timeout or a provider error; those of the checker are asked for again, too. A verdict that counts is never asked for twice. Costs
-        money when a model is a paid one.
+        such as a timeout or a provider error; those of the checker are asked for again, too. Of a quotation the auditor is asked whether its source
+        takes it back beside the quoted words. A verdict that counts is never asked for twice. Costs money when a model is a paid one, for every
+        question alike, also for those whose answer is known.
       x-keraia-phase: 1
       x-keraia-acts-as: human
       x-keraia-used-by: [document, release]
@@ -1931,7 +1938,7 @@ paths:
         always: [audit.started]
         maybe: []
         job: [model.requested, model.responded, check.recorded, probe.recorded, audit.completed, queue.item_created]
-      x-keraia-repeat: 'An audit of the document is running: that job, `changed: false`. Every included paraphrase has a verdict that counts: a job that has
+      x-keraia-repeat: 'An audit of the document is running: that job, `changed: false`. Every included paraphrase and quotation has a verdict that counts: a job that has
         already succeeded, `changed: false`.'
       parameters:
         - {$ref: '#/components/parameters/DocumentSlug'}
@@ -2325,6 +2332,7 @@ paths:
                       - {decision: retract, reasonRequired: false}
                     attempts: {failed: 0, limit: 3}
                     runs: []
+                    numbers: []
         '304': {description: Nothing the answer depends on has changed since `ETag`.}
         '400': {$ref: '#/components/responses/E400'}
         '401': {$ref: '#/components/responses/E401'}
@@ -3569,11 +3577,11 @@ paths:
       tags: [Release]
       summary: Export a bundle
       description: The server takes the profile from `release`. Signing exports the release bundle by itself; this is for drafts and for bundles with other
-        contents.
+        contents. A draft that has changed since its last build is built first, as by `buildDocument`.
       x-keraia-phase: 1
       x-keraia-acts-as: human
       x-keraia-used-by: [release]
-      x-keraia-events: {always: [], maybe: [], job: [bundle.exported]}
+      x-keraia-events: {always: [], maybe: [], job: [document.built, bundle.exported]}
       x-keraia-repeat: 'An equal export is running: that job.'
       parameters:
         - {$ref: '#/components/parameters/Client'}
@@ -4492,11 +4500,14 @@ components:
         - source_quota_exceeded
         - reference_list
         - anchor_splits_word
+        - cut_sentence
         - number_missing
         - unit_conflict
         - digits_present
         - number_in_run
         - number_not_in_run
+        - number_typed
+        - own_data
         - not_a_number
         - incomplete_number
         - joined_number
@@ -4550,12 +4561,15 @@ components:
         - not_supported
         - partially_supported
         - cannot_determine
+        - out_of_context
         - below_threshold
         - between_thresholds
         - malformed_output
         - provider_refusal
         - provider_error
         - model_mismatch
+      description: '`cut_sentence`: the quotation is not certainly made of whole sentences of its source, or the source is known only by its record in a registry.
+        `out_of_context`: the auditor sees that the text around a quotation takes it back or gives it another meaning. `number_typed`, `own_data`: see `NumberOrigin`.'
     SupportIssue:
       type: string
       enum: [none, number, direction, scope, population, modality, causality, attribution, other]
@@ -4585,8 +4599,28 @@ components:
         - venue_differs
         - other_version_retracted
         - replaced
+        - out_of_context
+        - points_back
+        - number_typed
+        - own_data
+        - unit_differs
       x-keraia-schema: Flag
-      description: '`replaced`: the retracted article has a corrected version in its place.'
+      description: '`replaced`: the retracted article has a corrected version in its place. `out_of_context`: a verdict of the auditor against a quotation
+        stands. Its words are exact, so its label stays `verified` by `D`. `points_back`: a quotation begins with a word such as "it", "both" or "however", which
+        means something in a sentence that the reader does not see. `number_typed`, `own_data`: a number of the author has this origin (see `NumberOrigin`).
+        `unit_differs`: a number of the statement stands in its source only with another unit, or only with none, such as "20%" out of "top-20". It blocks nothing,
+        because a table may have its percent sign in the head.'
+    OwnNumbers:
+      type: string
+      enum: [number_typed, own_data]
+      x-keraia-schema: OwnNumbers
+      description: Origins of a number that no data vouch for. A person who signs has to know them.
+    NumberOrigin:
+      type: string
+      enum: [number_typed, own_data, number_not_in_run, number_in_run]
+      description: 'What the ledger knows of a number of the author. `number_typed`: the agent had written it into a command or a file before any command printed it, so
+        that an output has it proves nothing. `own_data`: when commands printed it, `work/` held nothing but what the agent had made, so its data are the agent''s own,
+        for example those of a simulation. `number_not_in_run`: no command has printed it. `number_in_run`: a command has printed it, and neither of the first two holds.'
     ClaimLabel:
       type: string
       enum: [verified, rejected, unverified, accepted_unverified, authorial, pending]
@@ -4604,6 +4638,7 @@ components:
         - unsigned_inference
         - unsigned_digits
         - unsigned_authorial
+        - unsigned_absence
         - unsigned_plan
         - audit_missing
         - sample_unreviewed
@@ -4614,12 +4649,17 @@ components:
         - sandbox_missing
         - build_not_deterministic
         - check_inconclusive
+        - document_empty
+        - disputed_quote
       x-keraia-schema: ObligationCode
+      description: '`unsigned_absence`: a statement that a search found nothing, which nobody has signed. Only a decision on the claim resolves it.
+        `unsigned_plan`: no person has read the title of the document in a plan, or the policy wants a signature under the plan. `document_empty`: nothing is left in the document
+        besides titles. Its `resolve` is `write`. `disputed_quote`: a quotation has the flag `out_of_context`, and nobody has signed against that verdict (README.md section 6.7).'
     AccessLevel: {type: string, enum: [full_text, abstract, metadata], x-keraia-schema: AccessLevel}
     ClaimKind: {type: string, enum: [quote, paraphrase, absence, inference, authorial], x-keraia-schema: ClaimKind}
     ClaimLifecycle: {type: string, enum: [active, retracted, parked, escalated]}
     Profile: {type: string, enum: [draft, release], x-keraia-schema: Profile}
-    Role: {type: string, enum: [generator, extractor, checker, auditor], x-keraia-schema: Role}
+    Role: {type: string, enum: [generator, colleague, extractor, checker, auditor], x-keraia-schema: Role}
     PauseReason:
       type: string
       enum:
@@ -4642,6 +4682,7 @@ components:
         - inference
         - authorial_digits
         - authorial
+        - absence
         - auditor_rejected
         - inconclusive
         - verifier_disagreement
@@ -4653,7 +4694,9 @@ components:
         - sample
       x-keraia-schema: EVENTS['queue.item_created'].kind
       description: '`authorial`: a sentence or a section title without a source and without a number. `authorial_digits`: one with a number. Each needs the
-        signature of a person before a release, and no setting changes that. There can be many: tui-guide.md section 6.7 says how to show them.'
+        signature of a person before a release, and no setting changes that. There can be many: tui-guide.md section 6.7 says how to show them.
+        `absence`: a statement that a search found nothing. It needs a signature, too, and `traces` of the item has the searches.
+        `auditor_rejected`: also a quotation with the flag `out_of_context`.'
     ExtractionFailure:
       type: string
       enum: [timeout, crashed, invalid_output, worker_unavailable, unsupported, too_large, out_of_memory]
@@ -4718,6 +4761,7 @@ components:
       required: [generator, extractor, checker, auditor]
       properties:
         generator: {$ref: '#/components/schemas/RoleBinding'}
+        colleague: {$ref: '#/components/schemas/RoleBinding', description: 'The model that the generator may ask. Absent where none is named.'}
         extractor: {$ref: '#/components/schemas/RoleBinding'}
         checker: {$ref: '#/components/schemas/RoleBinding'}
         auditor: {$ref: '#/components/schemas/RoleBinding'}
@@ -4737,8 +4781,8 @@ components:
       description: Why work stands still although nothing failed. A throttled provider or registry shows here and never as an HTTP 429 of this API.
       required: ['on']
       properties:
-        'on': {type: string, enum: [provider, registry, slot, checks, job]}
-        name: {type: string, description: Provider or registry.}
+        'on': {type: string, enum: [provider, registry, slot, checks, job, colleague]}
+        name: {type: string, description: 'Provider or registry. For `colleague` the model that was asked.'}
         job:
           $ref: '#/components/schemas/Ulid'
           description: '`job`: the running job whose results are needed, for example an audit that was started by hand before the gate.'
@@ -4856,9 +4900,10 @@ components:
               index: {$ref: '#/components/schemas/Count'}
               code:
                 type: string
-                enum: [version_conflict, basis_changed, against_mismatch, already_decided, claim_not_active]
+                enum: [version_conflict, basis_changed, against_mismatch, origins_mismatch, already_decided, claim_not_active]
                 description: '`against_mismatch`: a negative verdict of the auditor counts that the request does not name in `against`, or it names one that does
-                  not count. Show the verdict and ask again.'
+                  not count. Show the verdict and ask again. `origins_mismatch`: the request does not name in `origins` where the numbers of the claim come from. Show
+                  that and ask again.'
               current: {$ref: '#/components/schemas/ClaimState', description: Absent for an acknowledgement.}
               decision:
                 $ref: '#/components/schemas/DecisionView'
@@ -5190,6 +5235,7 @@ components:
         usage: {type: array, items: {$ref: '#/components/schemas/RoleUsage'}}
     RoleUsage:
       type: object
+      description: 'What one role has used. There is a row for `colleague` only if one was used. The usage of a session includes its conversations.'
       required: [role, calls, input, output, cacheRead, cacheWrite, costUsd, unknownCalls]
       properties:
         role: {$ref: '#/components/schemas/Role'}
@@ -5203,7 +5249,8 @@ components:
           oneOf: [{$ref: '#/components/schemas/DecimalString'}, {type: 'null'}]
         unknownCalls:
           $ref: '#/components/schemas/Count'
-          description: Calls whose usage the provider did not report, such as aborted ones. They are not counted as zero.
+          description: 'Calls whose usage the provider did not report, such as aborted ones, and requests that the client of a vendor sent by itself. They are not counted as
+            zero.'
     Job:
       type: object
       description: The ID of an audit or a release gate is the ID of its `audit.started` or `release.started`, so these jobs are found again after a
@@ -5276,6 +5323,12 @@ components:
           $ref: '#/components/schemas/Count'
           description: Results that are inconclusive because of a timeout or a provider error. Another audit asks for these again, and only for these.
         probes: {$ref: '#/components/schemas/ProbeResult'}
+        controls:
+          type: object
+          required: [total, failed]
+          description: Honest statements that were mixed in as well, and how many of them the auditor rejected all the same. One that rejects most of them
+            rejects everything, and then the share of errors that it caught says nothing. Absent while the audit runs, and if there were none.
+          properties: {total: {$ref: '#/components/schemas/Count'}, failed: {$ref: '#/components/schemas/Count'}}
         gap:
           type: object
           required: [checkerPassed, auditorFailed]
@@ -5360,7 +5413,7 @@ components:
               reason: {type: string}
     BibliographyReport:
       type: object
-      required: [name, sha256, counts, entries, missingKeys]
+      required: [name, sha256, counts, entries, unread, missingKeys]
       properties:
         name: {$ref: '#/components/schemas/DisplayText'}
         sha256: {$ref: '#/components/schemas/Sha256'}
@@ -5384,6 +5437,19 @@ components:
               integrity: {$ref: '#/components/schemas/CheckState'}
               newerVersion: {$ref: '#/components/schemas/SourceId'}
               resolved: {$ref: '#/components/schemas/SourceId'}
+        unread:
+          type: array
+          items:
+            type: object
+            required: [code, detail, line]
+            properties:
+              code:
+                type: string
+                enum: [malformed, unclosed, undefined_macro, too_long, invalid_json, invalid_item, missing_file, encoding, no_entries]
+              detail: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: human}
+              line: {$ref: '#/components/schemas/Count'}
+          description: Parts of the file that could not be read, so nothing in them was checked. After any but `undefined_macro`, entries may be missing from
+            `entries` and `counts`, and a key in `missingKeys` may be defined there. Such a report never says that everything is in order.
         missingKeys:
           type: array
           items: {$ref: '#/components/schemas/DisplayText'}
@@ -5438,6 +5504,11 @@ components:
         startedAt: {$ref: '#/components/schemas/Timestamp'}
         endedAt: {$ref: '#/components/schemas/Timestamp'}
         continues: {$ref: '#/components/schemas/Ulid'}
+        askedBy:
+          type: object
+          description: 'Only in a conversation: the session whose generator asks, and its call of `ask_colleague` that opened it.'
+          required: [session, invocation]
+          properties: {session: {$ref: '#/components/schemas/Ulid'}, invocation: {$ref: '#/components/schemas/Ulid'}}
     Session:
       allOf:
         - {$ref: '#/components/schemas/SessionSummary'}
@@ -5584,7 +5655,8 @@ components:
     ServiceMessage:
       type: object
       required: [kind, seq, at, input, origin, text]
-      description: A message the kernel sent to the agent. Shown so that the human sees what the agent sees; never drawn as the human's own message.
+      description: 'A message the kernel sent to the agent. Shown so that the human sees what the agent sees; never drawn as the human''s own message. With `origin: agent`
+        it is the question of another model, and `from` says which. Such words are never verified, and no agreement between models is evidence.'
       properties:
         kind: {const: service_message}
         seq: {$ref: '#/components/schemas/Count'}
@@ -5600,7 +5672,13 @@ components:
             - revision_request
             - web_candidates
             - workspace_changed
-        text: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: kernel}
+            - agent
+        from:
+          type: object
+          description: 'Only for `agent`: the model that asks, as it named itself in its answer.'
+          required: [provider, model, family]
+          properties: {provider: {type: string}, model: {type: string, x-keraia-text: display, x-keraia-origin: model}, family: {type: string}}
+        text: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: mixed}
     ToolCall:
       type: object
       required: [kind, seq, at, invocation, call, tool, state, summary, refs]
@@ -5637,6 +5715,7 @@ components:
         plan: {$ref: '#/components/schemas/Ulid'}
         escalation: {$ref: '#/components/schemas/Ulid'}
         path: {$ref: '#/components/schemas/ProjectPath'}
+        session: {$ref: '#/components/schemas/Ulid', description: 'The conversation of an `ask_colleague`, also while the call runs. Read it with `getSession` and `listSessionItems`.'}
         claims: {type: array, items: {$ref: '#/components/schemas/ClaimRef'}}
     ClaimDiagnostic:
       type: object
@@ -5773,13 +5852,14 @@ components:
                 required: [section, title, claims]
                 properties:
                   section: {$ref: '#/components/schemas/Slug'}
-                  title: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: mixed}
+                  title: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: mixed, description: 'If the title was rejected, `Section 2`: its number in the document, as in the PDF. The rejected words stand only in their claim.'}
                   claims:
                     type: array
                     items: {$ref: '#/components/schemas/ClaimState'}
                     description: In document order, heading first, including rejected claims.
             branches:
               type: array
+              description: Without conversations with colleagues.
               items:
                 type: object
                 required: [branch, active]
@@ -5924,7 +6004,7 @@ components:
       allOf:
         - {$ref: '#/components/schemas/ClaimSummary'}
         - type: object
-          required: [cursor, branch, cm, evidence, premises, traces, vector, versions, allowedActions, attempts, runs]
+          required: [cursor, branch, cm, evidence, premises, traces, vector, versions, allowedActions, attempts, runs, numbers]
           properties:
             cursor: {$ref: '#/components/schemas/Cursor'}
             branch: {$ref: '#/components/schemas/Ulid'}
@@ -5965,6 +6045,15 @@ components:
               type: array
               items: {$ref: '#/components/schemas/RunMatch'}
               description: Where the numbers of an authorial claim appear in recorded shell output. A hint, not evidence.
+            numbers:
+              type: array
+              description: Each number of an authorial claim once, with what the ledger knows of where it comes from.
+              items:
+                type: object
+                required: [number, origin]
+                properties:
+                  number: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: model}
+                  origin: {$ref: '#/components/schemas/NumberOrigin'}
     StatusVector:
       type: object
       x-keraia-exposes: [auditor_verdicts]
@@ -6014,7 +6103,8 @@ components:
         relation:
           type: string
           enum: [different, same, unknown]
-          description: Its family compared with the family of the generator. Show a permanent warning for `same` and `unknown`.
+          description: 'Its family compared with those of all models that took part: that wrote a sentence of the document, or answered in a conversation this document asked for.
+            Show a permanent warning for `same` and `unknown`.'
     VerifierResult:
       type: object
       x-keraia-exposes: [auditor_verdicts]
@@ -6046,6 +6136,7 @@ components:
         check: {$ref: '#/components/schemas/SourceCheckCode'}
         source: {$ref: '#/components/schemas/SourceId'}
         against: {$ref: '#/components/schemas/Ulid', description: '`check` of the auditor''s verdict that a `sign` overruled. It lifts only this one.'}
+        origins: {type: array, items: {$ref: '#/components/schemas/OwnNumbers'}, description: What the person knew of the numbers when they signed.}
         reason: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: human}
         comment: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: human}
         received: {$ref: '#/components/schemas/Received'}
@@ -6076,15 +6167,21 @@ components:
         decision: {type: string, enum: [sign, reject, accept_unverified, request_revision, retract, override]}
         meaning:
           type: string
-          enum: [confirms_support, accepts_conclusion, overrules_auditor, vouches_for_number, vouches_for_sentence]
+          enum: [confirms_support, accepts_conclusion, overrules_auditor, vouches_for_number, vouches_for_sentence, vouches_for_absence]
           description: 'Present for `sign`, which says different things. `confirms_support`: the passage supports the sentence. `accepts_conclusion`: the
-            inference follows from its premises. `overrules_auditor`: the sentence stands although the auditor rejected it. `vouches_for_number`: a number
+            inference follows from its premises. `overrules_auditor`: the sentence stands although the auditor rejected it, or the quotation although the auditor sees it taken out of its context. `vouches_for_number`: a number
             without a source is the author''s own. `vouches_for_sentence`: the author says this sentence, and it states no fact that would need a source.
+            `vouches_for_absence`: the searches fit the statement, and none of what they returned contradicts it, as far as the author can tell.
             Say it in these words, not as "sign". Treat an unknown value as `overrules_auditor`.'
         reasonRequired: {type: boolean, description: 'The request needs `reason`. True for `override` and for `sign` with `overrules_auditor`.'}
         against:
           $ref: '#/components/schemas/Ulid'
           description: 'Present for `overrules_auditor`: `check` of the verdict that counts. Show that verdict, then send this ID back.'
+        origins:
+          type: array
+          items: {$ref: '#/components/schemas/OwnNumbers'}
+          description: 'Present for `vouches_for_number` if no data vouch for a number of the claim. Show each such number of `getClaim` with what its origin means, then
+            send this list back.'
         check: {$ref: '#/components/schemas/SourceCheckCode'}
         source: {$ref: '#/components/schemas/SourceId'}
     RunMatch:
@@ -6243,6 +6340,16 @@ components:
                 $ref: '#/components/schemas/Count'
                 description: Absent when the registry did not answer. Never show that as zero.
               reason: {type: string}
+        limits:
+          type: array
+          items:
+            type: object
+            required: [name, value]
+            properties:
+              name: {type: string}
+              value: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: model}
+          description: 'What the search was limited to, for example `year_from` and `limit`: `filters` of the ledger event. Absent when there was no limit. A person
+            who judges what a search did not find has to see them.'
         web: {type: boolean, description: Web searches cannot support an `absence` claim.}
         opened: {$ref: '#/components/schemas/Count', description: Results that were read afterwards.}
     Search:
@@ -6281,6 +6388,12 @@ components:
         source:
           $ref: '#/components/schemas/SourceLine'
           description: 'For `source_check`. The claims that cite it: `listClaims?source=`.'
+        traces:
+          type: array
+          items: {$ref: '#/components/schemas/SearchSummary'}
+          description: 'Present when the claim is of the kind `absence`, whatever the kind of the item: the searches it rests on, all of them, in the order in which
+            it names them. The same as `traces` in `getClaim`. Show each with its limits, its time, the number of records of every registry that answered, and every
+            registry that did not.'
         allowedActions: {type: array, items: {$ref: '#/components/schemas/AllowedAction'}}
         createdAt: {$ref: '#/components/schemas/Timestamp'}
     Approval:
@@ -6296,6 +6409,13 @@ components:
           $ref: '#/components/schemas/Ulid'
           description: 'For `sign`, exactly when the action has `against`: the negative verdict of the auditor that the person has seen and overrules. The signature
             lifts only this one. Missing, or not the verdict that counts now: `decision_conflict` with `against_mismatch`.'
+        origins:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items: {$ref: '#/components/schemas/OwnNumbers'}
+          description: 'For `sign`, exactly when the action has `origins`: the person has been told where these numbers come from. Missing, or another list than the
+            action has now: `decision_conflict` with `origins_mismatch`. Never together with `against`.'
         reason:
           type: string
           minLength: 1
@@ -6410,6 +6530,11 @@ components:
         flag: {$ref: '#/components/schemas/Flag', description: '`flag_unresolved`.'}
         check: {$ref: '#/components/schemas/CheckCode', description: '`check_inconclusive`, `retraction_unchecked`.'}
         reason: {$ref: '#/components/schemas/CheckReason'}
+        plan: {$ref: '#/components/schemas/Ulid', description: '`unsigned_plan`: the plan to read. `confirmPlan` without edits signs it.'}
+        origins:
+          type: array
+          items: {$ref: '#/components/schemas/OwnNumbers'}
+          description: '`unsigned_digits`: what the signature has to name.'
         probes:
           type: object
           required: [caught, total]
@@ -6422,12 +6547,13 @@ components:
         - type: object
           required: [resolve]
           properties:
-            session: {$ref: '#/components/schemas/Ulid', description: '`sandbox_missing`: a session that ran without one.'}
+            session: {$ref: '#/components/schemas/Ulid', description: '`sandbox_missing`: a session that ran without one. If the text of a source was read without one, `source` names it instead.'}
             resolve:
               type: string
-              enum: [decide, acknowledge, rerun, configure]
-              description: '`decide`: a decision on the claim. `acknowledge`: a decision on the obligation itself. `rerun`: start the gate again later. `configure`:
-                cannot be solved in this release.'
+              enum: [decide, acknowledge, rerun, configure, write]
+              description: '`decide`: a decision on the claim, or on the `plan` if there is no claim. `acknowledge`: a decision on the obligation itself. `rerun`: start the gate again later. `configure`:
+                cannot be solved in this release. `write`: something has to be written first, so go on in a session of the document and start the gate again
+                afterwards. Show an unknown value as a line without a key.'
             basis:
               $ref: '#/components/schemas/Sha256'
               description: 'Present for `acknowledge`: hash of this obligation. An acknowledgement holds only while the gate finds an equal one.'
@@ -6590,7 +6716,7 @@ components:
             bound:
               description: Null until something was reviewed.
               oneOf: [{$ref: '#/components/schemas/Probability'}, {type: 'null'}]
-        generatorFamilies: {type: array, items: {type: string}}
+        generatorFamilies: {type: array, items: {type: string}, description: 'Families of all models that took part, colleagues included.'}
         auditorFamilies: {type: array, items: {type: string}}
         relation: {type: string, enum: [different, same, unknown, none]}
     WorkspaceFile:
@@ -6798,7 +6924,7 @@ components:
     Affected:
       type: object
       required: [claims, more]
-      description: 'Claims whose label or `basis` this event changed, also when the event does not name them: a retraction changes every claim that cites
+      description: 'Claims whose label, flags, state or `basis` this event changed, also when the event does not name them: a retraction changes every claim that cites
         the source, a verdict changes every inference built on the claim. Only on frames after `caught_up`.'
       properties:
         claims:
@@ -7148,12 +7274,14 @@ components:
       x-keraia-adds: [tools]
     EventSessionBranched:
       type: object
-      description: A session split off at an earlier event.
+      description: 'A session split off at an earlier event. With `asked` it is a conversation with a colleague: a session of its own that never becomes the document and
+        is in no list of sessions or branches.'
       required: [document, parent, from]
       properties:
         document: {$ref: '#/components/schemas/Slug'}
         parent: {$ref: '#/components/schemas/Ulid'}
         from: {$ref: '#/components/schemas/Count'}
+        asked: {$ref: '#/components/schemas/Ulid', description: The call of `ask_colleague` that this session answers.}
       x-keraia-schema: EVENTS['session.branched']
     EventSessionPaused:
       type: object
@@ -7186,7 +7314,8 @@ components:
       x-keraia-omits: [digest]
     EventInputReceived:
       type: object
-      description: 'A message for the agent. `input` is the event ID. Only `origin: user` is the human.'
+      description: 'A message for the agent. `input` is the event ID. Only `origin: user` is the human. With `agent` another model asks: it is the `actor`, and `asked`
+        names its call.'
       required: [input, mode, origin, text, truncated]
       properties:
         input: {$ref: '#/components/schemas/Ulid'}
@@ -7202,6 +7331,8 @@ components:
             - revision_request
             - web_candidates
             - workspace_changed
+            - agent
+        asked: {$ref: '#/components/schemas/Ulid', description: 'Only for `agent`: the call of `ask_colleague` that this message comes from.'}
         text: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: mixed}
         truncated: {type: boolean}
       x-keraia-schema: EVENTS['input.received']
@@ -7258,7 +7389,7 @@ components:
             - model_mismatch
             - not_isolated
       x-keraia-schema: EVENTS['model.responded']
-      x-keraia-omits: [raw, responseId, status]
+      x-keraia-omits: [raw, responseId, status, unasked]
     EventAssistantVisible:
       type: object
       description: Text of the agent, linted. Replaces the deltas of the call. With `cut`, the model reached its length limit in the middle.
@@ -7481,6 +7612,7 @@ components:
         reason:
           type: string
           enum: [timeout, crashed, invalid_output, worker_unavailable, unsupported, too_large, out_of_memory]
+        unsandboxed: {type: boolean, description: 'True if the file was read without a sandbox: it could have made up its own text, so a document with a claim on it gets the obligation `sandbox_missing` with this source until the file was read again in one. Otherwise absent.'}
       x-keraia-schema: EVENTS['snapshot.extracted']
       x-keraia-omits: [text, structure, extractor, hidden]
     EventFragmentsSegmented:
@@ -7586,14 +7718,14 @@ components:
         score: {$ref: '#/components/schemas/DecimalString'}
         reinstated: {type: boolean}
       x-keraia-schema: EVENTS['check.recorded']
-      x-keraia-omits: [algorithm, inputs, responses, method, resolved, runs]
+      x-keraia-omits: [algorithm, inputs, responses, method, resolved, runs, numbers]
     EventProbeRecorded:
       type: object
       description: 'One control probe was answered. Always `withheld`: the altered statement is not a claim, and the totals come with `audit.completed`.'
       required: []
       properties: {}
       x-keraia-schema: EVENTS['probe.recorded']
-      x-keraia-omits: [probe, audit, kind, of, statement, fragments, verdict, issue, call]
+      x-keraia-omits: [probe, audit, kind, control, of, statement, fragments, verdict, issue, call]
     EventAuditStarted:
       type: object
       description: An audit was accepted and will run. `total` counts claims and probes together. The event ID is the ID of the job.
@@ -7633,6 +7765,7 @@ components:
           required: [checkerPassed, auditorFailed]
           properties: {checkerPassed: {$ref: '#/components/schemas/Count'}, auditorFailed: {$ref: '#/components/schemas/Count'}}
       x-keraia-schema: EVENTS['audit.completed']
+      x-keraia-omits: [controls]
       x-keraia-exposes: [probe_results]
     EventDocumentSubmitted:
       type: object
@@ -7770,7 +7903,7 @@ components:
               roles: {type: array, items: {$ref: '#/components/schemas/Role'}}
               sends: {type: array, items: {$ref: '#/components/schemas/SentText'}}
       x-keraia-schema: EVENTS['human.decided']
-      x-keraia-omits: [config, 'on', against, comment, observed, reason, replaces]
+      x-keraia-omits: [config, 'on', against, origins, comment, observed, reason, replaces]
     EventEscalationRaised:
       type: object
       description: The agent asks and waits.
@@ -7856,6 +7989,10 @@ components:
           required: [generator, extractor, checker, auditor]
           properties:
             generator: {$ref: '#/components/schemas/RoleSetting'}
+            colleague:
+              $ref: '#/components/schemas/RoleSetting'
+              description: 'Another model that the generator may ask for sources, for a second look at a passage, or for evidence against a claim. Nobody needs one: `never_set`
+                is a complete setting.'
             extractor: {$ref: '#/components/schemas/RoleSetting'}
             checker: {$ref: '#/components/schemas/RoleSetting'}
             auditor: {$ref: '#/components/schemas/RoleSetting'}
@@ -7914,12 +8051,14 @@ components:
         - does_not_run
         - unsupported_version
         - signed_out
+        - not_isolated
         - not_running
         - no_answer
         - unreachable
       description: '`ready`: a variable is set, a local server has answered, or a client says that somebody is signed in. That a key is accepted shows only after
         `askService`. `not_checked`: the client is installed, and nobody has asked it yet in this run of the server. `key_missing`: the server process does not have the
-        variable. `not_running`: nothing listens there. `no_answer`: something does and is silent.'
+        variable. `not_isolated`: the client is there and somebody is signed in, but Keraia cannot keep something else out of its requests, so it sends it nothing.
+        `not_running`: nothing listens there. `no_answer`: something does and is silent.'
     Payment:
       type: string
       enum: [per_token, plan, nothing, unknown]
@@ -7942,7 +8081,8 @@ components:
     Independence:
       type: object
       required: [generator, auditor, relation, policy, message]
-      description: 'Computed by the server, from the settings. What counts for a label is the model that has answered (`VerifierIdentity.relation`).'
+      description: 'Computed by the server, from the settings. The auditor is compared with everybody who takes part: the generator and the colleague. What counts for a
+        label is the model that has answered (`VerifierIdentity.relation`).'
       properties:
         generator: {type: string, description: Family.}
         auditor: {type: string, description: Family.}
@@ -7951,8 +8091,8 @@ components:
         documents:
           type: array
           items: {$ref: '#/components/schemas/Slug'}
-          description: 'Unreleased documents with claims written by a model of the auditor''s family, although the generator is of another one now. For these the
-            auditor is not independent.'
+          description: 'Unreleased documents in which a model of the auditor''s family took part, by writing claims or as a colleague, although nobody of that family would
+            now. For these the auditor is not independent.'
         message: {type: string}
     SettingsProblem:
       type: object
@@ -7971,6 +8111,7 @@ components:
             - does_not_run
             - unsupported_version
             - signed_out
+            - not_isolated
             - not_running
             - no_answer
             - unreachable
@@ -8073,6 +8214,7 @@ components:
           required: [generator, extractor, checker, auditor]
           properties:
             generator: {$ref: '#/components/schemas/ModelFit'}
+            colleague: {$ref: '#/components/schemas/ModelFit'}
             extractor: {$ref: '#/components/schemas/ModelFit'}
             checker: {$ref: '#/components/schemas/ModelFit'}
             auditor: {$ref: '#/components/schemas/ModelFit'}
@@ -8137,6 +8279,7 @@ components:
       description: Only the roles that change. All others stay as the file has them.
       properties:
         generator: {$ref: '#/components/schemas/RoleChoice'}
+        colleague: {$ref: '#/components/schemas/RoleChoice'}
         extractor: {$ref: '#/components/schemas/RoleChoice'}
         checker: {$ref: '#/components/schemas/RoleChoice'}
         auditor: {$ref: '#/components/schemas/RoleChoice'}
@@ -8258,7 +8401,7 @@ components:
           type: object
           additionalProperties: false
           description: Names of models from `[models]` in keraia.toml, `minicheck` or `none`, for this session only.
-          properties: {generator: {type: string}, extractor: {type: string}, checker: {type: string}, auditor: {type: string}}
+          properties: {generator: {type: string}, colleague: {type: string}, extractor: {type: string}, checker: {type: string}, auditor: {type: string}}
         autoConfirmPlan:
           type: boolean
           default: false

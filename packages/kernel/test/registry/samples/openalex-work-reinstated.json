@@ -1,0 +1,14 @@
+{
+ "id": "https://openalex.org/W4295441639",
+ "doi": "https://doi.org/10.1001/jamanetworkopen.2022.31321",
+ "display_name": "Effect of In-Person vs Video Training and Access to All Functions vs a Limited Subset of Functions on Portal Use Among Inpatients: A Randomized Clinical Trial",
+ "is_retracted": true,
+ "is_pulled": true,
+ "pull_notice_works": [
+  {
+   "id": "https://openalex.org/W4391836849",
+   "display_name": "Notice of Retraction and Replacement. McAlearney et al. Effect of In-Person vs Video Training and Access to All Functions vs a Limited Subset of Functions on Portal Use Among Inpatients: A Randomized Clinical Trial. JAMA Netw Open. 2022;5(9):e2231321",
+   "link_type": "retraction"
+  }
+ ]
+}

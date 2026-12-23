@@ -74,7 +74,7 @@ export function recordedConfig(config: ProjectConfig, endpointOf: (model: Projec
         ...(family !== undefined && { family }), ...(capabilities && { capabilities }), ...(price && { price }),
       }];
     })),
-    roles: config.roles,
+    roles: withoutNobody(config.roles),
     sources: {
       registries: config.sources.registries,
       contact: config.sources.contact_email !== "",
@@ -88,6 +88,9 @@ export function recordedConfig(config: ProjectConfig, endpointOf: (model: Projec
   assertValid(RecordedConfig, recorded, "recorded configuration");
   return recorded;
 }
+
+/** A colleague of `none` is one that was never named. With one form for both, a session does not seem to have other settings than before. */
+const withoutNobody = ({ colleague, ...roles }: ProjectConfig["roles"]): ProjectConfig["roles"] => ({ ...roles, ...(colleague !== undefined && colleague !== "none" && { colleague }) });
 
 export interface ReleaseRules {
   readonly signRelease: true;

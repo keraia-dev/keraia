@@ -248,7 +248,6 @@
       "additionalProperties": false,
       "type": "object",
       "required": [
-        "after",
         "changed",
         "timedOut",
         "durationMs",

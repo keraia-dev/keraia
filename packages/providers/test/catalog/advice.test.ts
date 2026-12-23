@@ -19,6 +19,10 @@ describe("whether a model suits a role", () => {
     assert.deepEqual(fitOf("checker", entry("google", "gemini-helium", { capabilities: { context_window: 8_000 } })), { fit: "weak", reason: "small_context" });
   });
 
+  test("a colleague searches and reads like the writer, so it needs what the writer needs", () => {
+    for (const config of [entry("google", "gemini-helium"), entry("siliconflow", "openai/gpt-oss-120b"), entry("deepseek", "deepseek-flash"), entry("google", "gemini-9")]) assert.deepEqual(fitOf("colleague", config), fitOf("generator", config), config.model);
+  });
+
   test("a model nobody knows is weak, not refused, and what a person declares counts", () => {
     assert.deepEqual(fitOf("generator", entry("google", "gemini-9")), { fit: "weak", reason: "unknown_model" });
     const own = { provider: "openai-chat", model: "mine", base_url: "http://192.168.1.5:9000/v1" } as ModelConfig;
@@ -80,6 +84,39 @@ describe("the recommendation of an auditor", () => {
       assert.equal(providerFor(advice.service, advice.model), advice.provider, "through the protocol that serves it best");
       assert.ok(!sameFamily(from, chosen));
     }
+  });
+
+  const agent = (service: "claude-agent" | "codex", model: string) => entry(service, model, { provider: service === "codex" ? "codex-cli" : "claude-cli" });
+  const withAgents = (states: Partial<Record<string, Availability["state"]>>, ...services: string[]) => ready(...services).map((one) => ({ ...one, state: states[one.service] ?? (one.service === "codex" || one.service === "claude-agent" ? "not_installed" : one.state) }));
+
+  test("a client with a subscription audits what the other one writes, before anybody is sent to get a key", () => {
+    const [claude, gpt] = [agent("claude-agent", "claude-opus-5-6"), agent("codex", "gpt-6.2-sol")];
+    for (const [writer, other, state] of [[claude, "codex", "ready"], [gpt, "claude-agent", "ready"], [claude, "codex", "not_checked"], [gpt, "claude-agent", "not_checked"]] as const) {
+      const advice = recommendAuditor(writer, withAgents({ codex: "ready", "claude-agent": "ready", [other]: state }));
+      assert.deepEqual([advice.service, advice.reason], [other, "other_family"], state);
+      const chosen = { provider: advice.provider, service: advice.service, model: advice.model } as ModelConfig;
+      assert.deepEqual([fitOf("auditor", chosen).fit, sameFamily(writer, chosen), providerFor(advice.service, advice.model)], ["yes", false, advice.provider]);
+      assert.doesNotMatch(advice.message, /key|null|undefined/);
+      assert.match(advice.message, /limits of your plan/);
+      // That a program is there says nothing about a sign-in.
+      assert.equal(/nobody has checked/.test(advice.message), state === "not_checked");
+    }
+  });
+
+  test("a key that is there comes before a client, and a client that is not there is not suggested", () => {
+    const writer = agent("claude-agent", "claude-opus-5-6");
+    assert.equal(recommendAuditor(writer, withAgents({ codex: "ready" }, "google")).service, "google");
+    assert.equal(recommendAuditor(writer, withAgents({ codex: "not_installed" })).service, "google");
+    assert.equal(recommendAuditor(writer, withAgents({ codex: "not_checked", "claude-agent": "ready" }, "openai")).service, "openai");
+  });
+
+  test("is of another family than everybody who takes part", () => {
+    const [claude, gpt] = [agent("claude-agent", "claude-opus-5-6"), agent("codex", "gpt-6.2-sol")];
+    const found = withAgents({ codex: "ready", "claude-agent": "ready" });
+    assert.equal(recommendAuditor(claude, found, [gpt]).service, "google");
+    const gemini = entry("google", "gemini-helium", { provider: "gemini" });
+    assert.equal(recommendAuditor(claude, found, [gemini]).service, "codex");
+    assert.equal(recommendAuditor(claude, withAgents({}, "mistral"), [gemini, gpt]).service, "mistral");
   });
 
   test("two models of an unknown family are not called different", () => {

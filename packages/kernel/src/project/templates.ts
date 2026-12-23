@@ -22,6 +22,7 @@ language = "en"
 
 [roles]                             # a name from [models], or "none" to do without; Keraia asks about a missing generator
 # generator = "gen"
+# colleague = "other"               # another model that the generator may ask; without this line it asks nobody
 # extractor = "gen"
 # checker = "gen"                   # may also be "minicheck"
 # auditor = "audit"                 # may also be "minicheck"; a different model family is recommended

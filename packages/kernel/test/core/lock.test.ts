@@ -6,7 +6,7 @@ import { appendFileSync, existsSync, readFileSync, readdirSync, rmSync, statSync
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import type { LedgerEvent } from "@keraia/schema";
-import { Ledger, LedgerError, type LedgerIo, type LedgerOptions } from "../../src/core/index.ts";
+import { Ledger, LedgerError, type LedgerIo, type LedgerOptions, lockOf, systemHost } from "../../src/core/index.ts";
 import { fakeRuntime, tempDir } from "../support/env.ts";
 import { KERNEL, glossary } from "../support/events.ts";
 
@@ -71,17 +71,6 @@ describe("single writer", () => {
     next.close();
   });
 
-  test("a lock from before the last reboot is stale even if its PID is in use", () => {
-    const dir = newLedger();
-    const ledger = Ledger.open(dir);
-    const own = JSON.parse(readFileSync(join(dir, LOCK), "utf8")) as { bootedAt: number };
-    ledger.close();
-    writeFileSync(join(dir, LOCK), JSON.stringify({ ...own, pid: process.ppid, processStart: undefined, bootedAt: own.bootedAt - 86_400_000 }));
-    Ledger.open(dir).close();
-    writeFileSync(join(dir, LOCK), JSON.stringify({ ...own, pid: process.ppid, processStart: undefined }));
-    locked(() => Ledger.open(dir));
-  });
-
   test("an empty lock file belongs to a starting process until it is old", () => {
     const dir = newLedger();
     writeFileSync(join(dir, LOCK), "");
@@ -92,14 +81,23 @@ describe("single writer", () => {
     ledger.close();
   });
 
-  test("an unfinished takeover blocks others and names the file to delete", () => {
+  test("START-05 a lock without a name belongs to a starting process for some seconds by any clock, and then to nobody", () => {
     const dir = newLedger();
-    spawnSync(process.execPath, [child, "exit-without-close", dir]);
-    writeFileSync(join(dir, `${LOCK}.takeover`), "");
-    assert.throws(() => Ledger.open(dir), /ledger\.lock\.takeover/);
-    rmSync(join(dir, `${LOCK}.takeover`));
+    // What a process leaves that is killed between two of its first writes.
+    for (const content of ["", "{"]) {
+      for (const [age, state] of [[0, "held"], [9, "held"], [60, "stale"], [-60, "stale"], [-86_400, "stale"]] as const) {
+        writeFileSync(join(dir, LOCK), content);
+        const time = Date.now() / 1000 - age;
+        utimesSync(join(dir, LOCK), time, time);
+        assert.equal(lockOf(dir).state, state, `${JSON.stringify(content)}, ${age} s old`);
+      }
+    }
     Ledger.open(dir).close();
-    assert.deepEqual(readdirSync(dir).sort(), ["events.jsonl", "head"]);
+  });
+
+  test("LIFE-09 an owner writes and gives its lock back although no file can be opened any more", () => {
+    const { stdout, stderr } = spawnSync("/bin/sh", ["-c", 'ulimit -n 64 && exec "$@"', "sh", process.execPath, child, "append-without-descriptors", newLedger()], { encoding: "utf8" });
+    assert.equal(stdout, "EMFILE, appended, released\n", stderr);
   });
 
   test("an owner whose lock was taken away stops writing", () => {
@@ -142,7 +140,6 @@ describe("every step after the takeover may fail or kill the process, and the ev
   ];
   /** Whatever state a failure left behind, this is what a person does next. */
   function repair(dir: string): void {
-    rmSync(join(dir, `${LOCK}.takeover`), { force: true });
     if (!existsSync(join(dir, EVENTS))) return Ledger.create(dir, [FIRST], { runtime: fakeRuntime(8) }).close();
     try {
       Ledger.open(dir, { runtime: fakeRuntime(8) }).close();
@@ -241,10 +238,11 @@ describe("every step after the takeover may fail or kill the process, and the ev
     assert.deepEqual(recorded(dir), [pid]);
   });
 
-  test("an unreadable stale lock is put back with its age, so the next attempt need not wait", () => {
+  test("a stale lock is put back with its age, and nonsense in it does not get into the ledger", () => {
     const dir = newLedger();
     appendFileSync(join(dir, EVENTS), "torn");
-    for (const content of ["", "{", JSON.stringify({ pid: 1, startedAt: "x", bootedAt: 0, token: "t", unrecorded: 5 }), JSON.stringify({ pid: 1, startedAt: "x", bootedAt: 0, token: "t" }), JSON.stringify({ pid: 1, startedAt: "x", bootedAt: 0, token: "t", unrecorded: [{ pid: "?" }] })]) {
+    const nonsense = { pid: 1, startedAt: "x", host: "", program: "", hostId: systemHost().id, boot: "", start: "", file: "of another folder", token: "t", unrecorded: [{ pid: "?" }] };
+    for (const content of ["", JSON.stringify(nonsense)]) {
       writeFileSync(join(dir, LOCK), content);
       utimesSync(join(dir, LOCK), 1, 1);
       assert.throws(() => Ledger.open(dir), (error: unknown) => error instanceof LedgerError && error.code === "torn", content);
@@ -252,7 +250,7 @@ describe("every step after the takeover may fail or kill the process, and the ev
       assert.equal(statSync(join(dir, LOCK)).mtimeMs, 1000);
     }
     Ledger.recover(dir).close();
-    assert.deepEqual(recorded(dir), [0, 0], "nonsense in a lock file must not make the ledger impossible to open");
+    assert.deepEqual(recorded(dir), [0, 0]);
   });
 });
 

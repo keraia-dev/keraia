@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type BlobClass, type BlobLabel, BlobRef, SALTED_CLASSES, type Sha256, assertValid } from "@keraia/schema";
-import { ensureDirectory, syncDirectory, writeFileDurably } from "./files.ts";
+import { discard, syncDirectory, writeFileDurably } from "./files.ts";
 import { sha256 } from "./hash.ts";
 import { jcs } from "./jcs.ts";
 import { type Runtime, systemRuntime } from "./runtime.ts";
@@ -33,6 +33,8 @@ export class BlobError extends Error {
 export class BlobStore {
   readonly #dir: string;
   readonly #runtime: Pick<Runtime, "random" | "sync">;
+  /** Folders whose names have been synced since this store was made. */
+  readonly #known = new Set<string>();
 
   constructor(dir: string, runtime: Pick<Runtime, "random" | "sync"> = systemRuntime) {
     this.#dir = dir;
@@ -53,14 +55,31 @@ export class BlobStore {
     const ref = { sha256: sha256(stored), ...label } as BlobRef;
     assertValid(BlobRef, ref, "blob reference");
     const path = this.path(ref.sha256);
-    if (this.#holds(ref.sha256)) {
+    const exists = this.#holds(ref.sha256);
+    this.#prepare(dirname(path));
+    try {
       // Whoever wrote it may have died before the name was synced, and the caller is about to rely on it.
-      syncDirectory(dirname(path), this.#runtime.sync);
-    } else {
-      ensureDirectory(dirname(path), this.#runtime.sync);
-      writeFileDurably(path, stored, this.#runtime.sync);
+      if (exists) syncDirectory(dirname(path), this.#runtime.sync);
+      else writeFileDurably(path, stored, this.#runtime.sync);
+    } catch (error) {
+      // A name whose sync has failed must not count next time: another sync would succeed without it.
+      if (!exists) discard(path);
+      throw error;
     }
     return ref;
+  }
+
+  /**
+   * Makes the folder of a blob, but never the folder the store lies in: a project that was moved or deleted must not
+   * come back in part. The first use syncs the names of folders that are there, for the same reason as above.
+   */
+  #prepare(shard: string): void {
+    for (const dir of [this.#dir, dirname(shard), shard]) {
+      if (this.#known.has(dir)) continue;
+      if (!existsSync(dir)) mkdirSync(dir, { mode: 0o700 });
+      syncDirectory(dirname(dir), this.#runtime.sync);
+      this.#known.add(dir);
+    }
   }
 
   /** Stores the canonical form, so equal values share one blob, unless the class is a private one. */

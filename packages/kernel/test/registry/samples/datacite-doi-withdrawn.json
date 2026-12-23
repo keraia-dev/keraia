@@ -1,0 +1,167 @@
+{
+ "data": {
+  "id": "10.48550/arxiv.2612.25107",
+  "type": "dois",
+  "attributes": {
+   "doi": "10.48550/arxiv.2612.25107",
+   "prefix": "10.48550",
+   "suffix": "arxiv.2612.25107",
+   "identifiers": [
+    {
+     "identifier": "2612.25107",
+     "identifierType": "arXiv"
+    }
+   ],
+   "alternateIdentifiers": [
+    {
+     "alternateIdentifierType": "arXiv",
+     "alternateIdentifier": "2612.25107"
+    }
+   ],
+   "creators": [
+    {
+     "name": "Song, Lei",
+     "nameType": "Personal",
+     "givenName": "Lei",
+     "familyName": "Song",
+     "affiliation": [],
+     "nameIdentifiers": []
+    }
+   ],
+   "titles": [
+    {
+     "title": "Global log canonical thresholds and basepoint-freeness thresholds on abelian varieties"
+    }
+   ],
+   "publisher": "arXiv",
+   "container": {},
+   "publicationYear": 2026,
+   "subjects": [],
+   "contributors": [],
+   "dates": [
+    {
+     "date": "2026-12-15T18:49:03Z",
+     "dateType": "Submitted",
+     "dateInformation": "v1"
+    },
+    {
+     "date": "2026-12-16T04:17:39Z",
+     "dateType": "Updated",
+     "dateInformation": "v1"
+    },
+    {
+     "date": "2026-12-16T08:32:49Z",
+     "dateType": "Withdrawn",
+     "dateInformation": "v2; This paper is withdrawn to combine its results with similar results obtained independently by another group in a forthcoming joint paper"
+    },
+    {
+     "date": "2026-12-17T02:36:46Z",
+     "dateType": "Updated",
+     "dateInformation": "v2"
+    },
+    {
+     "date": "2026-12",
+     "dateType": "Available",
+     "dateInformation": "v1"
+    }
+   ],
+   "language": null,
+   "types": {
+    "ris": "GEN",
+    "bibtex": "misc",
+    "citeproc": "article",
+    "schemaOrg": "CreativeWork",
+    "resourceType": "Article",
+    "resourceTypeGeneral": "Preprint"
+   },
+   "relatedIdentifiers": [],
+   "relatedItems": [],
+   "sizes": [],
+   "formats": [],
+   "version": "2",
+   "rightsList": [
+    {
+     "rights": "Creative Commons Attribution Non Commercial No Derivatives 4.0 International",
+     "rightsUri": "https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode",
+     "schemeUri": "https://spdx.org/licenses/",
+     "rightsIdentifier": "cc-by-nc-nd-4.0",
+     "rightsIdentifierScheme": "SPDX"
+    }
+   ],
+   "descriptions": [
+    {
+     "description": "[trimmed: abstract]",
+     "descriptionType": "Abstract"
+    },
+    {
+     "description": "This paper is withdrawn to combine its results with similar results obtained independently by another group in a forthcoming joint paper",
+     "descriptionType": "Other"
+    }
+   ],
+   "geoLocations": [],
+   "fundingReferences": [],
+   "xml": "[trimmed: base64 XML]",
+   "url": "https://arxiv.org/abs/2612.25107",
+   "contentUrl": null,
+   "metadataVersion": 1,
+   "schemaVersion": "http://datacite.org/schema/kernel-4",
+   "source": "mds",
+   "isActive": true,
+   "state": "findable",
+   "reason": null,
+   "viewCount": 0,
+   "viewsOverTime": [],
+   "downloadCount": 0,
+   "downloadsOverTime": [],
+   "referenceCount": 0,
+   "citationCount": 0,
+   "citationsOverTime": [],
+   "partCount": 0,
+   "partOfCount": 0,
+   "versionCount": 0,
+   "versionOfCount": 0,
+   "created": "2026-12-16T06:19:51.000Z",
+   "registered": "2026-12-16T06:19:51.000Z",
+   "published": "2026",
+   "updated": "2026-12-17T06:56:45.000Z"
+  },
+  "relationships": {
+   "client": {
+    "data": {
+     "id": "arxiv.content",
+     "type": "clients"
+    }
+   },
+   "provider": {
+    "data": {
+     "id": "arxiv",
+     "type": "providers"
+    }
+   },
+   "media": {
+    "data": {
+     "id": "10.48550/arxiv.2612.25107",
+     "type": "media"
+    }
+   },
+   "references": {
+    "data": []
+   },
+   "citations": {
+    "data": []
+   },
+   "parts": {
+    "data": []
+   },
+   "partOf": {
+    "data": []
+   },
+   "versions": {
+    "data": []
+   },
+   "versionOf": {
+    "data": []
+   }
+  }
+ }
+}

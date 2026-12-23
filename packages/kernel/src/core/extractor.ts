@@ -11,4 +11,5 @@ export interface TextExtractor {
   extract(input: { format: "pdf" | "arxiv_html" | "html"; bytes: Uint8Array; deadlineMs: number }): Promise<ExtractionOutcome>;
 }
 
-export type ExtractionOutcome = { ok: true; result: ExtractionResult } | { ok: false; reason: ExtractionFailure };
+/** `unsandboxed`: the file was read without a sandbox. It is recorded with the text. */
+export type ExtractionOutcome = { ok: true; result: ExtractionResult; unsandboxed?: true } | { ok: false; reason: ExtractionFailure };

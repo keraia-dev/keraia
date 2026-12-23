@@ -1,0 +1,818 @@
+{
+ "p1r1": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r2": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "flagged"
+ },
+ "p1r3": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r4": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r5": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r6": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r7": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r8": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r9": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p1r10": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "flagged"
+ },
+ "p1r11": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r12": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "flagged"
+ },
+ "p1r13": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r14": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r15": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r16": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p1r17": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "flagged"
+ },
+ "p1r18": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p1r19": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r20": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r21": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r22": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r23": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p1r24": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p2r1": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p2r2": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "not_flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p2r3": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p2r4": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p2r5": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p2r6": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p2r7": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p2r8": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p2r9": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p2r10": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p2r11": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p2r12": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p2r13": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "flagged"
+ },
+ "p2r14": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "flagged"
+ },
+ "p2r15": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r1": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r2": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r3": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r4": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r5": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r6": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r7": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r8": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r9": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r10": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r11": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r12": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r13": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r14": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r15": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r16": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r17": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r18": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r19": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r20": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r21": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r22": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r23": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r24": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r25": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r26": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r27": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r28": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r29": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r30": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r31": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "not_flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r32": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r33": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r34": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "not_flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r35": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r36": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r37": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r38": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r39": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r40": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r41": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r42": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r43": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r44": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r45": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r46": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r47": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r48": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r49": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r50": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r51": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r52": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r53": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r54": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r55": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r56": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r57": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "not_flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r58": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r60": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "not_flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r61": {
+  "checkifexist": "flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r62": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "flagged"
+ },
+ "p3r63": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "flagged",
+  "bibcheck": "not_flagged"
+ },
+ "p3r64": {
+  "checkifexist": "not_flagged",
+  "hallucitechecker": "not_flagged",
+  "hallucinator": "flagged",
+  "halref": "flagged",
+  "refchecker": "not_flagged",
+  "bibcheck": "flagged"
+ }
+}

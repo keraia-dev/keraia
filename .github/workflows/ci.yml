@@ -1,42 +1,230 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 name: CI
+# A push costs about 10 minutes, those of `check` and `test`. `kernel`, `sandbox` and `formal` cost another 20 or so. On a push
+# each of them runs only as long as it has not passed with its files as they are, and is shown as skipped otherwise. A pull
+# request to main and a start by hand run everything.
 on:
   push:
     branches: [main, mvp]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: Run only the sandbox tests on macOS (a minute costs ten times as much as on Linux)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ inputs.macos && 'macos' || 'linux' }}
   cancel-in-progress: true
 jobs:
   check:
+    if: ${{ !inputs.macos }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      kernel: ${{ steps.marks.outputs.kernel }}
+      sandbox: ${{ steps.marks.outputs.sandbox }}
+      formal: ${{ steps.marks.outputs.formal }}
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A job that passes leaves a mark in the cache, named after itself and the hash of its files. Whoever has no mark runs. The
+      # difference to the last push would not do: the jobs of that push may have failed, or have been cancelled by this one.
+      - id: marks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KERNEL: ${{ hashFiles('.github/workflows/ci.yml', 'bun.lock', 'packages/kernel/**', 'packages/audit/**', 'packages/schema/**', 'schema/**', 'conformance/**', 'docs/bundle-format*', 'docs/bundle-format/**') }}
+          SANDBOX: ${{ hashFiles('.github/workflows/ci.yml', 'bun.lock', 'py/**', 'packages/workers/**', 'packages/kernel/src/workspace/**', 'packages/server/src/outside/**', 'packages/server/src/workspace/**', 'packages/server/test/support/**', 'packages/server/test/workspace/**') }}
+          FORMAL: ${{ hashFiles('.github/workflows/ci.yml', 'bun.lock', 'formal/**', 'packages/kernel/src/**', 'packages/kernel/test/support/**', 'packages/schema/src/**', 'packages/schema/test/samples.ts') }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --key passed- --limit 1000 --json key --jq '.[].key' > "$RUNNER_TEMP/marks"
+          # The output is the hash if the job has to run, and empty if not.
+          need() {
+            for job in "${@:3}"; do
+              if [ "$GITHUB_EVENT_NAME" != push ] || ! grep -qxF "passed-$job-$2" "$RUNNER_TEMP/marks"; then echo "$1=$2" >> "$GITHUB_OUTPUT"; return; fi
+            done
+          }
+          need kernel "$KERNEL" kernel
+          need sandbox "$SANDBOX" ubuntu-24.04 ubuntu-latest
+          need formal "$FORMAL" proofs comparison-1 comparison-2
+          cat "$GITHUB_OUTPUT"
+      - &bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - &install
+        run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run typecheck
+      - run: bun run lint:arch
+        if: ${{ !cancelled() }}
+      - run: for project in formal eval eval/cheating; do node_modules/.bin/tsc -p $project/tsconfig.json || failed=1; done; exit ${failed:-0}
+        if: ${{ !cancelled() }}
+      # By itself Node leaves one of the two processors free.
+      - run: node --test --test-concurrency=2 "eval/**/*.test.ts"
+        if: ${{ !cancelled() }}
+      - run: bun install --frozen-lockfile --ignore-scripts && bun run check
+        if: ${{ !cancelled() }}
+        working-directory: tools/api-contract
+  test:
+    if: ${{ !inputs.macos }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *bun
+      - *node
+      - &uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.12.0
+          cache-dependency-glob: py/uv.lock
+          cache-python: true
+      - *install
+      - &papers-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: py/tests/.papers
+          key: papers-${{ hashFiles('py/tests/papers.py') }}
+      - &python
+        run: uv sync --frozen && .venv/bin/python tests/papers.py
+        working-directory: py
+      - &bubblewrap
+        run: command -v bwrap || sudo apt-get install -y --no-install-recommends bubblewrap || { sudo apt-get update && sudo apt-get install -y --no-install-recommends bubblewrap; }
+      # Four files at a time keep the two processors busy, and each of them takes longer, so a test has more time than usual.
+      # What is left out here are jobs of their own.
+      - run: bun run test --parallel=4 --timeout=60000 --path-ignore-patterns='packages/{kernel,audit,schema,workers}/**'
+  # The kernel and the audit bundle promise to work in Node as well.
+  kernel:
+    needs: check
+    if: ${{ !cancelled() && needs.check.outputs.kernel != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *bun
+      - *node
+      - *install
+      - run: bun test --timeout 30000 --parallel=4 packages/schema packages/kernel packages/audit
+      - run: node --test --test-concurrency=2 "packages/schema/test/**/*.test.ts" "packages/kernel/test/**/*.test.ts" "packages/audit/test/**/*.test.ts"
+        if: ${{ !cancelled() }}
+      - &passed
+        run: touch .passed
+      - uses: &save actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: .passed, key: "passed-kernel-${{ needs.check.outputs.kernel }}" }
+  # The sandbox with bubblewrap, systemd and AppArmor of two versions of Ubuntu.
+  sandbox:
+    needs: check
+    if: ${{ !cancelled() && needs.check.outputs.sandbox != '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *bun
+      - *uv
+      - *install
+      - *papers-cache
+      - *python
+      - *bubblewrap
+      # Ubuntu 24.04 denies user namespaces to programs without a profile, and has none for bwrap. Later ones bring it.
+      - if: matrix.os == 'ubuntu-24.04'
+        run: |
+          sudo tee /etc/apparmor.d/bwrap <<'EOF'
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+          }
+          EOF
+          sudo apparmor_parser -r /etc/apparmor.d/bwrap
+      - &python-tests
+        run: .venv/bin/python -m unittest discover -s tests -t tests
+        working-directory: py
+      - &workers-tests
+        run: bun test --timeout 30000 packages/workers
+        if: ${{ !cancelled() }}
+      - run: bun test --timeout 30000 packages/server/test/workspace
+        if: ${{ !cancelled() }}
+      - *passed
+      - uses: *save
+        with: { path: .passed, key: "passed-${{ matrix.os }}-${{ needs.check.outputs.sandbox }}" }
+  sandbox-macos:
+    if: ${{ inputs.macos }}
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *bun
+      - *uv
+      - *install
+      - *papers-cache
+      - *python
+      - *python-tests
+      - *workers-tests
+  # The proofs in Lean, and the comparison of their model with the kernel.
+  formal:
+    needs: check
+    if: ${{ !cancelled() && needs.check.outputs.formal != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        task: ["typecheck", "lint:arch", "test", "test:node"]
+        # The comparison breaks the kernel in many ways, and takes too long for one job.
+        part: [proofs, comparison-1, comparison-2]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - *checkout
+      - *bun
+      - *node
+      - *install
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: model
         with:
-          bun-version: 1.4.4
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+          path: formal/.lake
+          key: lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formal/lean-toolchain', 'formal/lake-manifest.json', 'formal/lakefile.toml', 'formal/**/*.lean') }}
+      # The toolchain is not cached: 3 GB take as long to restore (21 to 42 s) as to download. The comparison needs the built model only.
+      - name: Install Lean and build the model
+        if: matrix.part == 'proofs' || steps.model.outputs.cache-hit != 'true'
+        env:
+          ELAN: https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          ELAN_SHA256: 797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4
+        run: |
+          export ELAN_HOME="$HOME/.cache/keraia-dev/elan"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/elan.tar.gz" "$ELAN"
+          echo "$ELAN_SHA256  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          cd formal && "$ELAN_HOME/bin/lake" build Keraia keraia-model
+      # Before the tests, so that a kernel that differs does not cost the next run another build.
+      - if: steps.model.outputs.cache-hit != 'true'
+        uses: *save
         with:
-          node-version: 24
-      - run: bun install --frozen-lockfile --ignore-scripts
-      - run: bun run ${{ matrix.task }}
-  api-contract:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.4
-      - run: bun install --frozen-lockfile --ignore-scripts
-      - run: bun install --frozen-lockfile --ignore-scripts
-        working-directory: tools/api-contract
-      - run: bun run check
-        working-directory: tools/api-contract
+          path: formal/.lake
+          key: ${{ steps.model.outputs.cache-primary-key }}
+      # The two halves of the comparison are every test in its file, whatever it is called.
+      - run: |
+          case ${{ matrix.part }} in
+            proofs) node --test 'formal/test/!(diff).test.ts' ;;
+            comparison-1) node --test --test-name-pattern="$HALF" formal/test/diff.test.ts ;;
+            comparison-2) node --test --test-skip-pattern="$HALF" formal/test/diff.test.ts ;;
+          esac
+        env:
+          HALF: notices a kernel that [a-ct]
+      - *passed
+      - uses: *save
+        with: { path: .passed, key: "passed-${{ matrix.part }}-${{ needs.check.outputs.formal }}" }

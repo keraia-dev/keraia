@@ -5,27 +5,30 @@
 //   Claude Code: `claude auth status --json`, field `authMethod` (code.claude.com/docs/en/cli-reference)
 //   Codex: `account/read` of `codex app-server`, without `refreshToken` (learn.chatgpt.com/docs/app-server)
 //
-// The client runs as the person would run it: with their environment as it is and their own home. So every way to sign in
-// that it has works here, too. It gets no prompt and is not told to sign in or to renew anything. Its answer names the
-// address of the person and their organisation: whatever is not one of the words below stays in this file.
+// The client runs with the home of the person and the settings folder in it, where their sign-in is, and with the same list
+// of variables as the drivers. No key and no token is on that list: what it says here is what holds for a call. It gets no
+// prompt and is not told to sign in or to renew anything. Its answer names the address of the person and their
+// organisation: whatever is not one of the words below stays in this file.
 
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { Writable } from "node:stream";
 import { Failure, ProviderConfigError } from "../failure.ts";
 import { parseJson } from "../schema.ts";
 import { type Time, systemTime } from "../time.ts";
-import { PROVIDERS_VERSION } from "../version.ts";
-import type { Confinement } from "./confine.ts";
+import { isolationOfClaude } from "./claude-agent.ts";
+import { lookAtCodex } from "./codex-app.ts";
+import type { Confinement, Reach } from "./confine.ts";
 import { checkConfinement } from "./probe.ts";
-import { type Env, findProgram, fingerprint, makeWorkspace, runLines } from "./process.ts";
+import { type Env, baseEnv, findProgram, fingerprint, makeWorkspace, runLines } from "./process.ts";
 
 export type Client = "claude-cli" | "codex-cli";
 export interface ClientStatus {
-  state: "ready" | "signed_out" | "not_installed" | "does_not_run" | "unsupported_version" | "no_answer";
-  /** `plan`: the subscription of the person. `per_token`: a key. */
+  state: "ready" | "signed_out" | "not_installed" | "does_not_run" | "unsupported_version" | "no_answer" | "not_isolated";
+  /** `plan`: the subscription of the person. `per_token`: a key, and also a plan while the vendor goes on with paid credits. */
   pays: "plan" | "per_token" | "unknown";
+  /** For `not_isolated`: why the client gets no prompt. */
+  because?: "organisation_settings" | "global_instructions" | "client_adds_text" | "no_sandbox";
 }
 export interface AskClientOptions {
   env?: Env;
@@ -33,6 +36,21 @@ export interface AskClientOptions {
   time?: Time;
   /** For everything, the turn of another process included. Then the client is ended, with whatever it has started. */
   waitMs?: number;
+}
+
+/** Why no prompt may go to this client, or nothing. Sends nothing to a model. `askClient` asks this when somebody is signed in, and has taken the turn for it. */
+export type Isolation = (options: Required<Pick<AskClientOptions, "env" | "confinement" | "time">>, signal: AbortSignal) => Promise<ClientStatus["because"]>;
+
+/** What each client has said last, and whether its vendor has gone on with paid credits since. */
+const paid = new Map<Client, { pays: ClientStatus["pays"]; credits: boolean }>();
+/** What a client has said last about who pays: when asked, at a start or with an answer. For the gate before a call. */
+export function paidWith(client: Client): ClientStatus["pays"] | undefined {
+  const last = paid.get(client);
+  return last?.credits ? "per_token" : last?.pays;
+}
+/** For the drivers. `credits` holds until an answer says something else. */
+export function notePaid(client: Client, pays: ClientStatus["pays"] | "credits"): void {
+  paid.set(client, pays === "credits" ? { pays: paid.get(client)?.pays ?? "unknown", credits: true } : { pays, credits: false });
 }
 
 const PROGRAMS: Readonly<Record<Client, string>> = { "claude-cli": "claude", "codex-cli": "codex" };
@@ -59,8 +77,18 @@ export async function askClient(client: Client, { env = process.env, confinement
   const limit = new AbortController();
   const cancel = time.after(waitMs, () => limit.abort());
   try {
-    await checkConfinement(env, confinement, limit.signal);
-    return await inTurn(client, limit.signal, () => QUESTIONS[client]({ client, program, env, confinement, time, signal: limit.signal }));
+    try {
+      await checkConfinement(env, confinement, limit.signal);
+    } catch (error) {
+      // Without a sandbox no client is started, not even for this question.
+      if (error instanceof Failure && error.failure.kind === "not_isolated") return { state: "not_isolated", pays: "unknown", because: "no_sandbox" };
+      throw error;
+    }
+    const status = await QUESTIONS[client]({ program, env, confinement, time, signal: limit.signal });
+    if (status.state !== "ready" && status.state !== "not_isolated") return status;
+    // That the vendor goes on with paid credits only an answer can say, and only an answer can say that it is over.
+    if (status.pays !== "plan" || paidWith(client) !== "per_token" || !paid.get(client)!.credits) notePaid(client, status.pays);
+    return { ...status, pays: paidWith(client)! };
   } catch {
     // The reason may quote the client, so nobody hears it.
     return unknown(limit.signal.aborted ? "no_answer" : "does_not_run");
@@ -93,7 +121,7 @@ const aborted = (signal: AbortSignal): Promise<void> => new Promise((resolve) =>
   else signal.addEventListener("abort", () => resolve(), { once: true });
 });
 
-interface Question { client: Client; program: string; env: Env; confinement: Confinement; time: Time; signal: AbortSignal }
+interface Question { program: string; env: Env; confinement: Confinement; time: Time; signal: AbortSignal }
 
 /** So long a client may take to end by itself once it has answered. */
 const LEAVING_MS = 2_000;
@@ -103,6 +131,9 @@ const LEAVING_MS = 2_000;
  * clients renew a sign-in that has expired (tried with invented ones), and one that cannot store the new one has signed the
  * person out.
  */
+export function placesOf(client: Client, env: Env): Required<Pick<Reach, "write" | "begin">> {
+  return OWN[client](env, env["HOME"] ?? homedir());
+}
 const OWN: Readonly<Record<Client, (env: Env, home: string) => { write: string[]; begin: string[] }>> = {
   "claude-cli": ({ CLAUDE_CONFIG_DIR: folder }, home) => ({ write: [folder ?? join(home, ".claude")], begin: [...(folder === undefined ? [join(home, ".claude.json")] : []), ...keychain(home)] }),
   "codex-cli"({ CODEX_HOME }, home) {
@@ -125,70 +156,63 @@ function usesKeychain(folder: string): boolean {
   }
 }
 
-/** Hands every line of the client to `hear`, until it ends. Once `hear` has heard enough, the client is asked to end. */
-async function converse({ client, program, env, confinement, time, signal }: Question, args: readonly string[], ask: (stdin: Writable) => void, hear: (line: string) => boolean): Promise<void> {
+/** What the client writes on its standard output until it ends. */
+async function outputOf({ program, env, confinement, time, signal }: Question, args: readonly string[]): Promise<string> {
   const space = makeWorkspace();
-  const home = env["HOME"] ?? homedir();
   const late = new AbortController();
-  let [stdin, cancel, isEnough]: [Writable | undefined, () => void, boolean] = [undefined, () => {}, false];
+  let cancel = () => {};
+  const lines: string[] = [];
   try {
-    const own = Object.fromEntries(Object.entries({ ...env, HOME: home }).filter((entry): entry is [string, string] => entry[1] !== undefined));
-    const { write, begin } = OWN[client](env, home);
-    for await (const line of runLines({ program, args, env: own, cwd: space.work, confinement, reach: { write: [space.root, ...write], begin, ports: [] }, read: "stdout", input: (given) => ask(stdin = given) }, AbortSignal.any([signal, late.signal]))) {
-      if (isEnough || !hear(line)) continue;
-      isEnough = true;
-      stdin!.end();
-      cancel = time.after(LEAVING_MS, () => late.abort());
+    const home = env["HOME"] ?? homedir();
+    const folder = env["CLAUDE_CONFIG_DIR"];
+    const own = { ...baseEnv(env, home, { network: true }), TMPDIR: join(space.home, "tmp"), ...(folder !== undefined && { CLAUDE_CONFIG_DIR: folder }), DISABLE_TELEMETRY: "1", DISABLE_AUTOUPDATER: "1", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1" };
+    const { write, begin } = placesOf("claude-cli", env);
+    for await (const line of runLines({ program, args, env: own, cwd: space.work, confinement, reach: { write: [space.root, ...write], begin, ports: [] }, read: "stdout", input: (stdin) => stdin.end() }, AbortSignal.any([signal, late.signal]))) {
+      lines.push(line);
+      // One that has answered may still be saving what it has renewed.
+      if (parseJson(lines.join("\n")).ok) cancel = time.after(LEAVING_MS, () => late.abort());
     }
-    if (!isEnough && signal.aborted) throw new Failure("aborted", "cancelled");
+    if (signal.aborted) throw new Failure("aborted", "cancelled");
   } catch (error) {
-    if (!isEnough) throw error;
+    if (!late.signal.aborted) throw error;
   } finally {
     cancel();
     space.dispose();
   }
+  return lines.join("\n");
 }
 
+/** Whether somebody is signed in, and then whether anything keeps us from using the client. */
 const QUESTIONS: Readonly<Record<Client, (question: Question) => Promise<ClientStatus>>> = {
   async "claude-cli"(question) {
-    const lines: string[] = [];
-    await converse(question, ["auth", "status", "--json"], (stdin) => stdin.end(), (line) => { lines.push(line); return false; });
-    const answer = parseJson(lines.join("\n"));
-    if (!answer.ok) return { state: "does_not_run", pays: "unknown" };
-    const { authMethod } = (answer.value ?? {}) as { authMethod?: unknown };
-    switch (authMethod) {
-      case "none": return { state: "signed_out", pays: "unknown" };
-      case "claude.ai": case "oauth_token": return { state: "ready", pays: "plan" };
-      case "api_key": case "api_key_helper": return { state: "ready", pays: "per_token" };
-      // `third_party` is a cloud with a bill of its own, and later versions may have further words.
-      default: return typeof authMethod === "string" ? { state: "ready", pays: "unknown" } : { state: "unsupported_version", pays: "unknown" };
-    }
+    const answer = parseJson(await inTurn("claude-cli", question.signal, () => outputOf(question, ["auth", "status", "--json"])));
+    const status = claudeSays(answer.ok ? answer.value : undefined);
+    return status.state === "ready" ? closed(status, await inTurn("claude-cli", question.signal, () => isolationOfClaude(question, question.signal))) : status;
   },
-
   async "codex-cli"(question) {
-    const { env } = question;
-    // The same place as the driver uses (codex-cli.ts): the person may have signed in for Keraia in a folder of its own.
-    const own = env["KERAIA_CODEX_HOME"];
-    const say = (stdin: Writable, ...messages: object[]) => stdin.write(messages.map((message) => `${JSON.stringify(message)}\n`).join(""));
-    let status: ClientStatus = { state: "does_not_run", pays: "unknown" };
-    await converse({ ...question, env: own === undefined ? env : { ...env, CODEX_HOME: own } }, ["app-server"], (stdin) => {
-      say(stdin, { id: 1, method: "initialize", params: { clientInfo: { name: "keraia", title: null, version: PROVIDERS_VERSION }, capabilities: null } }, { method: "initialized" }, { id: 2, method: "account/read", params: { refreshToken: false } });
-    }, (line) => {
-      const message = parseJson(line);
-      const { id, result } = ((message.ok && message.value) || {}) as { id?: unknown; result?: { account?: { type?: unknown } | null; requiresOpenaiAuth?: unknown } };
-      if (id !== 2) return false;
-      status = statusOf(result);
-      return true;
-    });
-    return status;
+    const { account, because } = await lookAtCodex(question, question.signal);
+    return closed(codexSays(account), because);
   },
 };
+const closed = (status: ClientStatus, because: ClientStatus["because"]): ClientStatus => (status.state === "ready" && because ? { state: "not_isolated", pays: status.pays, because } : status);
 
-function statusOf(result: { account?: { type?: unknown } | null; requiresOpenaiAuth?: unknown } | undefined): ClientStatus {
+function claudeSays(answer: unknown): ClientStatus {
+  if (answer === undefined) return { state: "does_not_run", pays: "unknown" };
+  const { authMethod } = (answer ?? {}) as { authMethod?: unknown };
+  switch (authMethod) {
+    case "none": return { state: "signed_out", pays: "unknown" };
+    case "claude.ai": case "oauth_token": return { state: "ready", pays: "plan" };
+    case "api_key": case "api_key_helper": return { state: "ready", pays: "per_token" };
+    // `third_party` is a cloud with a bill of its own, and later versions may have further words.
+    default: return typeof authMethod === "string" ? { state: "ready", pays: "unknown" } : { state: "unsupported_version", pays: "unknown" };
+  }
+}
+
+function codexSays(result: { account?: unknown; requiresOpenaiAuth?: unknown } | undefined): ClientStatus {
   // An error instead of a result: this version does not know the question.
   if (result?.account === undefined) return { state: "unsupported_version", pays: "unknown" };
   // Another provider in the settings of the client needs no account.
   if (result.account === null) return { state: result.requiresOpenaiAuth === false ? "ready" : "signed_out", pays: "unknown" };
-  const { type } = result.account;
+  const { type } = result.account as { type?: unknown };
   return { state: "ready", pays: type === "chatgpt" ? "plan" : type === "apiKey" ? "per_token" : "unknown" };
 }

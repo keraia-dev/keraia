@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+[project]
+name = "keraia-verify"
+version = "0.1.0"
+description = "A second, independent verifier for the audit bundles of Keraia"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = []

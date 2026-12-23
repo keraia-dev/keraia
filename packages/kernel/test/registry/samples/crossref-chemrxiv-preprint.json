@@ -1,0 +1,270 @@
+{
+ "status": "ok",
+ "message-type": "work",
+ "message-version": "1.0.0",
+ "message": {
+  "indexed": {
+   "date-parts": [
+    [
+     2026,
+     7,
+     30
+    ]
+   ],
+   "date-time": "2026-07-30T18:21:44Z",
+   "timestamp": 1785435704296,
+   "version": "3.56.0"
+  },
+  "posted": {
+   "date-parts": [
+    [
+     2022,
+     6,
+     6
+    ]
+   ]
+  },
+  "reference-count": 0,
+  "publisher": "American Chemical Society (ACS)",
+  "license": [],
+  "funder": [
+   {
+    "DOI": "10.13039/501100001843",
+    "name": "SERB",
+    "doi-asserted-by": "publisher",
+    "award": [
+     "TTR/2021/000108"
+    ],
+    "award-info": [
+     {
+      "award-number": [
+       "TTR/2021/000108"
+      ]
+     }
+    ],
+    "id": [
+     {
+      "id": "10.13039/501100001843",
+      "id-type": "DOI",
+      "asserted-by": "publisher"
+     }
+    ]
+   }
+  ],
+  "content-domain": {
+   "domain": [],
+   "crossmark-restriction": false
+  },
+  "short-container-title": [],
+  "abstract": "[trimmed: abstract]",
+  "DOI": "10.26434/chemrxiv-2022-4brs3",
+  "type": "posted-content",
+  "created": {
+   "date-parts": [
+    [
+     2022,
+     6,
+     6
+    ]
+   ],
+   "date-time": "2022-06-06T09:18:16Z",
+   "timestamp": 1654507096000
+  },
+  "source": "Crossref",
+  "is-referenced-by-count": 1,
+  "title": [
+   "Access to Unsaturated Bicyclic Lactones by Overriding Conventional C(sp3)-H Site Selectivity"
+  ],
+  "prefix": "10.26434",
+  "author": [
+   {
+    "ORCID": "https://orcid.org/0000-0001-8353-1306",
+    "authenticated-orcid": false,
+    "given": "Debabrata",
+    "family": "Maiti",
+    "sequence": "first",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Jayabrata",
+    "family": "Das",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Wajid",
+    "family": "Ali",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Animesh",
+    "family": "Ghosh",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Tanay",
+    "family": "Pal",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Astam",
+    "family": "Mandal",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Chitrala",
+    "family": "Teja",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Suparna",
+    "family": "Dutta",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Rajagopal",
+    "family": "Pothikumar",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Haibo",
+    "family": "Ge",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   },
+   {
+    "given": "Xinglong",
+    "family": "Zhang",
+    "sequence": "additional",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   }
+  ],
+  "member": "316",
+  "container-title": [],
+  "original-title": [],
+  "link": [],
+  "deposited": {
+   "date-parts": [
+    [
+     2026,
+     5,
+     14
+    ]
+   ],
+   "date-time": "2026-05-14T10:08:41Z",
+   "timestamp": 1778753321000
+  },
+  "score": 1,
+  "resource": {
+   "primary": {
+    "URL": "https://chemrxiv.org/doi/full/10.26434/chemrxiv-2022-4brs3"
+   }
+  },
+  "subtitle": [],
+  "short-title": [],
+  "issued": {
+   "date-parts": [
+    [
+     2022,
+     6,
+     6
+    ]
+   ]
+  },
+  "references-count": 0,
+  "URL": "https://doi.org/10.26434/chemrxiv-2022-4brs3",
+  "relation": {
+   "is-preprint-of": [
+    {
+     "id-type": "doi",
+     "id": "10.1038/s41557-023-01295-x",
+     "asserted-by": "subject"
+    }
+   ]
+  },
+  "subject": [],
+  "published": {
+   "date-parts": [
+    [
+     2022,
+     6,
+     6
+    ]
+   ]
+  },
+  "subtype": "preprint"
+ }
+}

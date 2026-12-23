@@ -95,6 +95,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -393,6 +397,10 @@
               ],
               "properties": {
                 "generator": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "colleague": {
                   "minLength": 1,
                   "type": "string"
                 },

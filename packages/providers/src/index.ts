@@ -4,7 +4,7 @@ export * from "./types.ts";
 export { type CreateOptions, createProvider } from "./create.ts";
 export { ProviderConfigError } from "./failure.ts";
 export * from "./catalog/index.ts";
-export { type AskClientOptions, type Client, type ClientStatus, askClient, clientVersion } from "./cli/status.ts";
+export { type AskClientOptions, type Client, type ClientStatus, askClient, clientVersion, paidWith } from "./cli/status.ts";
 export { familyOf, isSameModel } from "./models.ts";
 export { recordedTurn } from "./protocols/record.ts";
 export { type Patience, type StreamOptions, addUsage, withOwnIds } from "./stream.ts";

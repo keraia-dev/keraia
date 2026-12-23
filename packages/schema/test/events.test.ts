@@ -198,6 +198,32 @@ describe("what a person accepted, and what a later reader has to find", () => {
     refused("model.requested", { ...sample("model.requested"), inputs: [hash("7"), hash("7")] });
   });
 
+  test("a question of another model names the call that asked it, and no other input does", () => {
+    const [byPerson, byAgent] = [sample("input.received"), sample("input.received", 1)];
+    assert.equal(byAgent["origin"], "agent");
+    const { asked, ...nameless } = byAgent;
+    refused("input.received", nameless);
+    refused("input.received", { ...byPerson, asked });
+    for (const origin of ["gate", "checker_result", "plan_confirmed"]) refused("input.received", { ...byAgent, origin });
+  });
+
+  test("requests that a client sent by itself are counted from one, with an answer and without", () => {
+    for (const n of [2, 3]) {
+      const data = sample("model.responded", n);
+      assertEvent(envelope("model.responded", data));
+      for (const unasked of [0, -1, "1", null]) refused("model.responded", { ...data, unasked });
+    }
+  });
+
+  test("a colleague that was never named is absent, and the other roles are always there", () => {
+    const { roles, ...started } = sample("session.started", 1) as { roles: Record<string, unknown> };
+    const { colleague: _, ...others } = roles;
+    assertEvent(envelope("session.started", { ...started, roles: others }));
+    refused("session.started", { ...started, roles: { ...roles, colleague: null } });
+    for (const role of Object.keys(others)) refused("session.started", { ...started, roles: { ...roles, [role]: undefined } });
+    assertEvent({ ...envelope("check.recorded", SAMPLES["check.recorded"][0]), actor: { kind: "model", role: "colleague", provider: "codex-cli", model: "gpt-x", family: "openai/gpt" } });
+  });
+
   test("a call that never ran says why", () => {
     for (const reason of ["interrupted", "awaiting_human", "document_submitted", "plan_changed", "claim_changed", "input_pending", "refused"]) assertEvent(envelope("tool.denied", { invocation: ulid(6), reason }));
     refused("tool.denied", { invocation: ulid(6), reason: "because" });

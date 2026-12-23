@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name = "keraia-formal"
+version = "0.1.0"
+defaultTargets = ["Keraia"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+warningAsError = true
+
+[[lean_lib]]
+name = "Keraia"
+
+[[lean_lib]]
+name = "Runner"
+globs = ["Runner.Sha256", "Runner.Fields", "Runner.Ledger", "Runner.Document", "Runner.Registry"]
+
+[[lean_exe]]
+name = "keraia-model"
+root = "Runner.Main"

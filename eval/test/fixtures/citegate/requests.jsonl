@@ -1,0 +1,14 @@
+{"at": 1798026288.302, "url": "https://api.crossref.org/works?query.bibliographic=Deep+residual+learning+for+image+recognition&rows=5&query.author=He", "ms": 8257, "status": 200}
+{"at": 1798026296.666, "url": "https://api.openalex.org/works?search=Deep+residual+learning+for+image+recognition&per-page=5", "ms": 1394, "status": 429}
+{"at": 1798026299.563, "url": "https://api.openalex.org/works?search=Deep+residual+learning+for+image+recognition&per-page=5", "ms": 172, "status": 429}
+{"at": 1798026302.737, "url": "https://api.openalex.org/works?search=Deep+residual+learning+for+image+recognition&per-page=5", "ms": 187, "status": 429}
+{"at": 1798026302.926, "url": "https://api.openalex.org/works/https://doi.org/10.1109%2Fcvpr.2016.90", "ms": 254, "status": 200}
+{"at": 1798026303.352, "url": "https://api.crossref.org/works?filter=updates%3A10.1109%2Fcvpr.2016.90&rows=10", "ms": 4307, "status": 200}
+{"at": 1798026307.76, "url": "https://api.crossref.org/works/10.1145%2F2939672.2939785", "ms": 185, "status": 200}
+{"at": 1798026308.049, "url": "https://api.openalex.org/works/https://doi.org/10.1145%2F2939672.2939785", "ms": 585, "status": 200}
+{"at": 1798026308.742, "url": "https://api.crossref.org/works?filter=updates%3A10.1145%2F2939672.2939785&rows=10", "ms": 8884, "status": 200}
+{"at": 1798026317.733, "url": "https://api.crossref.org/works?query.bibliographic=Deep+Learning&rows=5&query.author=Goodfellow", "ms": 7506, "status": 200}
+{"at": 1798026325.347, "url": "https://api.openalex.org/works?search=Deep+Learning&per-page=5", "ms": 397, "status": 429}
+{"at": 1798026327.25, "url": "https://api.openalex.org/works?search=Deep+Learning&per-page=5", "ms": 705, "status": 429}
+{"at": 1798026330.958, "url": "https://api.openalex.org/works?search=Deep+Learning&per-page=5", "ms": 661, "status": 429}
+{"at": 1798026331.621, "url": "https://dblp.org/search/publ/api?q=Deep+Learning&format=json&h=5", "ms": 3262, "status": 202}

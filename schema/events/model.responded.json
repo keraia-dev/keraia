@@ -103,6 +103,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -389,6 +393,11 @@
                   "type": "integer"
                 }
               }
+            },
+            "unasked": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "type": "integer"
             }
           }
         },
@@ -590,6 +599,11 @@
                   "type": "integer"
                 }
               }
+            },
+            "unasked": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "type": "integer"
             }
           }
         }

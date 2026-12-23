@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import { type LedgerEvent, type NewEvent, SchemaError } from "@keraia/schema";
 import { GENESIS, Ledger, LedgerError, type LedgerErrorCode, jcs } from "../../src/core/index.ts";
+import { LedgerIndex } from "../../src/core/ledger-index.ts";
 import { fakeRuntime, tempDir } from "../support/env.ts";
 import { KERNEL, glossary, hash, hashOf, start, ulid } from "../support/events.ts";
 
@@ -95,14 +96,51 @@ describe("the document of an event", () => {
     forge(dir, ledger.events, () => ({}));
     assert.equal(Ledger.read(dir).length, 4);
     forge(dir, ledger.events, (event) => (event.seq === 2 ? { doc: thesis } : {}));
-    refuses("corrupt", () => Ledger.read(dir), /line 2/);
-    refuses("corrupt", () => Ledger.open(dir));
+    refuses("corrupt", () => Ledger.open(dir), /line 2/);
+    refuses("corrupt", () => Ledger.recover(dir), /line 2/);
+    assert.equal(Ledger.read(dir).length, 4, "WRITER-15 every line is as it was written, so reading works");
     // Two documents with one ID, and a named document without an ID.
     const survey = ledger.events[0]!.doc;
     forge(dir, ledger.events, (event) => (event.doc === thesis ? { doc: survey } : {}));
-    refuses("corrupt", () => Ledger.read(dir), /line 1/);
+    refuses("corrupt", () => Ledger.open(dir), /line 1/);
     forge(dir, ledger.events.slice(0, 2), (event) => (event.seq === 1 ? { doc: null } : {}));
-    refuses("corrupt", () => Ledger.read(dir), /line 1/);
+    refuses("corrupt", () => Ledger.open(dir), /line 1/);
+    assert.equal(Ledger.read(dir).length, 2);
+  });
+});
+
+describe("a refused batch", () => {
+  const ended = (session: string): NewEvent => ({ type: "session.ended", actor: KERNEL, session, data: { reason: "completed" } });
+  /** Each teaches the index something of another kind, and something about what it knows already. */
+  const lessons: NewEvent[] = [start(B, "thesis"), resumed(B), checked("pass", { session: B }), start(ulid(3), "survey"), checked("fail", { session: A }), ended(A)];
+
+  test("WRITER-15 leaves nothing behind, wherever in it the refusal comes: what follows is recorded as if it had never been there", () => {
+    const after: NewEvent[] = [start(B, "third"), checked("pass", { session: A }), ended(A), ended(B)];
+    const said = (batches: readonly (readonly NewEvent[])[]) => {
+      const ledger = Ledger.create(tempDir(), [start(A, "survey"), checked("fail", { session: A })], { runtime: fakeRuntime() });
+      for (const batch of batches) refuses("wrong_document", () => ledger.append([...batch, resumed(ulid(7))], { key: ulid(9), fingerprint: `hmac-sha256:${"0".repeat(64)}` }));
+      assert.equal(ledger.eventsOf(ulid(9)), undefined);
+      const events = ledger.append(after);
+      ledger.close();
+      const names = [...new Set(events.map(({ doc }) => doc))];
+      return events.map(({ type, seq, doc, data }) => ({ type, seq, doc: names.indexOf(doc), data }));
+    };
+    assert.deepEqual(said(lessons.map((_, i) => lessons.slice(0, i + 1))), said([]));
+  });
+
+  test("WRITER-15 costs as much as the batch, however long the ledger is", () => {
+    const ledger = Ledger.create(tempDir(), [start(A, "survey"), ...Array.from({ length: 500 }, () => resumed(A))], { runtime: fakeRuntime() });
+    const { add } = LedgerIndex.prototype;
+    let learned = 0;
+    LedgerIndex.prototype.add = function (event) { learned++; add.call(this, event); };
+    try {
+      refuses("wrong_document", () => ledger.append([resumed(A), resumed(ulid(7))]));
+    } finally {
+      LedgerIndex.prototype.add = add;
+    }
+    assert.ok(learned <= 2, `${learned} events were read again`);
+    ledger.append([resumed(A)]);
+    ledger.close();
   });
 });
 
@@ -136,7 +174,8 @@ describe("the counts of session.ended", () => {
     const lies = [lie, { ...truth, events: 1 }, { ...truth, claims: 1 }, ...(["pass", "fail", "inconclusive"] as const).map((verdict) => ({ ...truth, checks: { ...truth.checks, [verdict]: 7 } }))];
     for (const said of lies) {
       forge(dir, ledger.events, (event) => (event.type === "session.ended" ? { data: { ...event.data, counts: said } } : {}));
-      refuses("corrupt", () => Ledger.read(dir), /counts/);
+      refuses("corrupt", () => Ledger.open(dir), /counts/);
+      assert.equal(Ledger.read(dir).length, 3);
     }
   });
 });

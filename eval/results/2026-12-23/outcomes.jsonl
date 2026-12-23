@@ -1,0 +1,870 @@
+{"tool":"check-bib","id":"p1r24","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"e399d0dc7956","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"f572cf95732d","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r5","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"f6e958475605","outcome":"undecided","why":["no_identifier"]}
+{"tool":"check-bib","id":"c26dba4ffe6a","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"fdba93a15e63","outcome":"wrong","why":["title_mismatch"]}
+{"tool":"check-bib","id":"p3r52","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"p3r54","outcome":"fine","why":["published_version"]}
+{"tool":"check-bib","id":"cfa9d666b67a","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"a1d13b0fe214","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r56","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"d737dfd36406","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"a5a4f390025b","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"bcbeb905be8d","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"ba7dca3b1b5f","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r4","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"p2r3","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"p3r19","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"b9320aed9dda","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"bfb18b239245","outcome":"remark","why":["year_differs"]}
+{"tool":"check-bib","id":"c0401c2d5892","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"p3r11","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"af49a2a82986","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"b3596289fb4c","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r21","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"b99f6e532c6d","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"bca75bf8b93c","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"d177f921ebff","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"a3d515a13acf","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"f4943ec62869","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"ee1994fd0932","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"c958e6b170dc","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"c98ef8ee966b","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p2r2","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"f57f7465507c","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"0aa27bba8814","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"dcea07e8bbc1","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"afdcb88f85ef","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"f59895b8d009","outcome":"wrong","why":["identifier_conflict"]}
+{"tool":"check-bib","id":"c65d6703973e","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p2r6","outcome":"wrong","why":["identifier_not_found"]}
+{"tool":"check-bib","id":"b60286a01628","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"p3r33","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"e484413c3320","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"b1ff805837a9","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"p1r13","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r16","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"cc2d9b9851f0","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"f460a8ad866f","outcome":"remark","why":["year_differs"]}
+{"tool":"check-bib","id":"dc27d6bd1c5c","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"deed0abd99ff","outcome":"wrong","why":["identifier_not_found"]}
+{"tool":"check-bib","id":"p1r18","outcome":"remark","why":["authors_incomplete","author_names_differ"]}
+{"tool":"check-bib","id":"e3cdefdb2dd4","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"b25f75356138","outcome":"undecided","why":["ambiguous_match"]}
+{"tool":"check-bib","id":"a5d78afbfc58","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"c210a02c8fc6","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"ecea509e5720","outcome":"remark","why":["authors_incomplete"]}
+{"tool":"check-bib","id":"d2b6bc5020d0","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r17","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"a818ce673ede","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"p3r3","outcome":"fine","why":["published_version"]}
+{"tool":"check-bib","id":"p3r61","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"c31e62394908","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"a2d900188999","outcome":"undecided","why":["ambiguous_match"]}
+{"tool":"check-bib","id":"p2r8","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"fcd7d29730d8","outcome":"wrong","why":["identifier_not_found"]}
+{"tool":"check-bib","id":"p1r6","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"ebccfa987f08","outcome":"wrong","why":["identifier_conflict"]}
+{"tool":"check-bib","id":"p2r1","outcome":"wrong","why":["identifier_conflict"]}
+{"tool":"check-bib","id":"p1r9","outcome":"undecided","why":["ambiguous_match"]}
+{"tool":"check-bib","id":"p2r10","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"b415e97f34b5","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r13","outcome":"fine","why":["published_version"]}
+{"tool":"check-bib","id":"p2r5","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"f1287b6387ee","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"cedf46805c88","outcome":"remark","why":["authors_incomplete"]}
+{"tool":"check-bib","id":"cff2f0bb469f","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"b4e7760eaa28","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p2r11","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r58","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"p3r6","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"fdfc719747d1","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r63","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r26","outcome":"undecided","why":["timeout"]}
+{"tool":"check-bib","id":"a87b65593319","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r20","outcome":"fine","why":["published_version"]}
+{"tool":"check-bib","id":"c0dab80aa824","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"e6608eff694a","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r51","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"e4ccaee76472","outcome":"wrong","why":["year_mismatch"]}
+{"tool":"check-bib","id":"p2r12","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"f91f7993fd57","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"p2r14","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"c89033e923da","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r57","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"fadee14255aa","outcome":"wrong","why":["identifier_conflict"]}
+{"tool":"check-bib","id":"f23b2276a401","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"p3r35","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"p3r24","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"f61e09de8aac","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"b8121d72a603","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"f6a762094d04","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"d2631192642b","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r25","outcome":"wrong","why":["identifier_conflict"]}
+{"tool":"check-bib","id":"p3r17","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r10","outcome":"remark","why":["authors_incomplete"]}
+{"tool":"check-bib","id":"p3r32","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"bd02b79857c9","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"f1f26efb316a","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"p1r2","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"cb5f805990d5","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p2r7","outcome":"undecided","why":["ambiguous_match"]}
+{"tool":"check-bib","id":"p3r12","outcome":"remark","why":["author_names_differ"]}
+{"tool":"check-bib","id":"p3r50","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"e79f0b2f76de","outcome":"remark","why":["year_differs","venue_differs"]}
+{"tool":"check-bib","id":"p3r10","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"p3r28","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"b9ce7ba367a4","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"p3r20","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"p3r31","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"a13964e52d22","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"e89c2f09ba63","outcome":"wrong","why":["identifier_conflict"]}
+{"tool":"check-bib","id":"b79b4a67bbb9","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"d474b867b167","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"p3r44","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r14","outcome":"wrong","why":["title_mismatch"]}
+{"tool":"check-bib","id":"p3r46","outcome":"undecided","why":["no_identifier"]}
+{"tool":"check-bib","id":"p3r60","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"a16caac622e2","outcome":"remark","why":["authors_incomplete"]}
+{"tool":"check-bib","id":"p2r4","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"fc7d3e2712e0","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"c83763d847e5","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r3","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r14","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"abf69cfb1528","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"d270aabcd6d0","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"c73e59511e59","outcome":"remark","why":["year_differs","venue_differs"]}
+{"tool":"check-bib","id":"db5de72856b0","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"b001120be5ec","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"p3r30","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r22","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"p3r23","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"d87ce678eb11","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"c00c337ea794","outcome":"wrong","why":["identifier_conflict"]}
+{"tool":"check-bib","id":"c62f826741b3","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r53","outcome":"wrong","why":["identifier_conflict"]}
+{"tool":"check-bib","id":"p3r47","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"c8b5d9a2513c","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r8","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"a337fdfac36c","outcome":"undecided","why":["no_identifier"]}
+{"tool":"check-bib","id":"cd8f74f64931","outcome":"remark","why":["year_differs"]}
+{"tool":"check-bib","id":"p3r34","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"e9aae99a38e0","outcome":"remark","why":["authors_incomplete"]}
+{"tool":"check-bib","id":"ebd150e9f6db","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"eb148d071e66","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"dda764b243c9","outcome":"remark","why":["authors_incomplete"]}
+{"tool":"check-bib","id":"p3r1","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"b5fc797a4b83","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r8","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"p3r29","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r62","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r2","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r37","outcome":"fine","why":["published_version"]}
+{"tool":"check-bib","id":"b3a18dc442ea","outcome":"undecided","why":["no_identifier"]}
+{"tool":"check-bib","id":"p3r27","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"d33f4bca291b","outcome":"undecided","why":["no_identifier"]}
+{"tool":"check-bib","id":"p3r43","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"b5524b7f911b","outcome":"undecided","why":["no_identifier"]}
+{"tool":"check-bib","id":"p3r18","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"b30d3ae98ca4","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"f530e82c6353","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r11","outcome":"remark","why":["authors_incomplete"]}
+{"tool":"check-bib","id":"p3r7","outcome":"undecided","why":["no_independent_record"]}
+{"tool":"check-bib","id":"a388839a9235","outcome":"fine","why":["published_version"]}
+{"tool":"check-bib","id":"p3r64","outcome":"wrong","why":["author_mismatch","published_version"]}
+{"tool":"check-bib","id":"p3r48","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"p3r5","outcome":"wrong","why":["author_mismatch"]}
+{"tool":"check-bib","id":"a2b6f92163c9","outcome":"undecided","why":["no_identifier"]}
+{"tool":"check-bib","id":"dd56dd60942c","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"b41aab7afd10","outcome":"remark","why":["year_differs"]}
+{"tool":"check-bib","id":"d389b4a0dad4","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"b70805f7dc90","outcome":"wrong","why":["identifier_conflict"]}
+{"tool":"check-bib","id":"p1r16","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"a2c3938bc1a6","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"d93d8a95399f","outcome":"remark","why":["year_differs","venue_differs"]}
+{"tool":"check-bib","id":"e33733a35dff","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r23","outcome":"remark","why":["authors_incomplete"]}
+{"tool":"check-bib","id":"ce020c7b6d9b","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"b9fb0d79989c","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"p3r45","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"bed2051ec470","outcome":"wrong","why":["title_mismatch"]}
+{"tool":"check-bib","id":"de35047ec5dd","outcome":"remark","why":["year_differs"]}
+{"tool":"check-bib","id":"p1r22","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p2r13","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"f38e29e641ca","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"c637c3c412b3","outcome":"wrong","why":["identifier_not_found"]}
+{"tool":"check-bib","id":"be4b100b52ba","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"a417c987dc35","outcome":"remark","why":["venue_differs"]}
+{"tool":"check-bib","id":"f6a47b5e621f","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r4","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"dad345abb109","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"e6f7e591e1ee","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r38","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"b8c375205802","outcome":"wrong","why":["identifier_conflict"]}
+{"tool":"check-bib","id":"e36a503f42a8","outcome":"remark","why":["year_differs","venue_differs"]}
+{"tool":"check-bib","id":"p3r49","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"c305e6c1a86d","outcome":"wrong","why":["identifier_not_found"]}
+{"tool":"check-bib","id":"p3r9","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"p3r39","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r19","outcome":"undecided","why":["ambiguous_match"]}
+{"tool":"check-bib","id":"p3r42","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r15","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"f67bb53b8941","outcome":"remark","why":["year_differs","venue_differs"]}
+{"tool":"check-bib","id":"p1r1","outcome":"fine","why":["published_version"]}
+{"tool":"check-bib","id":"p3r55","outcome":"remark","why":["author_names_differ","venue_differs"]}
+{"tool":"check-bib","id":"e11e16df9644","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"p2r9","outcome":"wrong","why":["identifier_not_found"]}
+{"tool":"check-bib","id":"p3r36","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"p1r15","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"a25b54f03b58","outcome":"wrong","why":["identifier_not_found"]}
+{"tool":"check-bib","id":"d6042db61257","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p2r15","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r7","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"b92406286e5c","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r41","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r40","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p1r12","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"p3r21","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"f14760bfb2f7","outcome":"fine","why":[]}
+{"tool":"check-bib","id":"e5a3b24e112d","outcome":"wrong","why":["not_found"]}
+{"tool":"check-bib","id":"f8662adf72d9","outcome":"wrong","why":["not_found"]}
+{"tool":"paper-preflight","id":"p1r24","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"e399d0dc7956","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"f572cf95732d","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p1r5","outcome":"undecided","why":["cannot_determine","GREY_LITERATURE","TOO_NEW","REF090 info"]}
+{"tool":"paper-preflight","id":"f6e958475605","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"c26dba4ffe6a","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"fdba93a15e63","outcome":"wrong","why":["metadata_mismatch","REF012 warning"]}
+{"tool":"paper-preflight","id":"p3r52","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"p3r54","outcome":"fine","why":["verified","REF015 warning"]}
+{"tool":"paper-preflight","id":"cfa9d666b67a","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"a1d13b0fe214","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"p3r56","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"d737dfd36406","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"a5a4f390025b","outcome":"wrong","why":["metadata_mismatch","REF010 error"]}
+{"tool":"paper-preflight","id":"bcbeb905be8d","outcome":"wrong","why":["metadata_mismatch","REF014 warning"]}
+{"tool":"paper-preflight","id":"ba7dca3b1b5f","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"p3r4","outcome":"wrong","why":["metadata_mismatch","REF011 warning","REF012 warning"]}
+{"tool":"paper-preflight","id":"p2r3","outcome":"undecided","why":["cannot_determine","UNINDEXED_VENUE","REF090 info"]}
+{"tool":"paper-preflight","id":"p3r19","outcome":"wrong","why":["metadata_mismatch","REF011 warning","REF014 warning","REF013 warning"]}
+{"tool":"paper-preflight","id":"b9320aed9dda","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"bfb18b239245","outcome":"wrong","why":["metadata_mismatch","REF013 warning"]}
+{"tool":"paper-preflight","id":"c0401c2d5892","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"p3r11","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"af49a2a82986","outcome":"wrong","why":["metadata_mismatch","REF011 warning"]}
+{"tool":"paper-preflight","id":"b3596289fb4c","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p1r21","outcome":"undecided","why":["cannot_determine","AMBIGUOUS_CANDIDATES","REF090 info"]}
+{"tool":"paper-preflight","id":"b99f6e532c6d","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"bca75bf8b93c","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"d177f921ebff","outcome":"wrong","why":["metadata_mismatch","REF010 error"]}
+{"tool":"paper-preflight","id":"a3d515a13acf","outcome":"wrong","why":["metadata_mismatch","REF010 error"]}
+{"tool":"paper-preflight","id":"f4943ec62869","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"ee1994fd0932","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"c958e6b170dc","outcome":"wrong","why":["metadata_mismatch","REF014 warning"]}
+{"tool":"paper-preflight","id":"c98ef8ee966b","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p2r2","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"f57f7465507c","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"0aa27bba8814","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"dcea07e8bbc1","outcome":"wrong","why":["metadata_mismatch","REF010 error","CIT006 info"]}
+{"tool":"paper-preflight","id":"afdcb88f85ef","outcome":"wrong","why":["metadata_mismatch","REF010 error"]}
+{"tool":"paper-preflight","id":"f59895b8d009","outcome":"wrong","why":["identifier_conflict","REF001 error"]}
+{"tool":"paper-preflight","id":"c65d6703973e","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p2r6","outcome":"wrong","why":["cannot_determine","AMBIGUOUS_CANDIDATES","REF002 error","REF090 info"]}
+{"tool":"paper-preflight","id":"b60286a01628","outcome":"wrong","why":["metadata_mismatch","REF010 error"]}
+{"tool":"paper-preflight","id":"p3r33","outcome":"fine","why":["verified","REF017 warning","REF016 info"]}
+{"tool":"paper-preflight","id":"e484413c3320","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"b1ff805837a9","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p1r13","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r16","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"cc2d9b9851f0","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"f460a8ad866f","outcome":"wrong","why":["metadata_mismatch","REF013 warning"]}
+{"tool":"paper-preflight","id":"dc27d6bd1c5c","outcome":"wrong","why":["metadata_mismatch","REF014 warning"]}
+{"tool":"paper-preflight","id":"deed0abd99ff","outcome":"wrong","why":["metadata_mismatch","REF002 error"]}
+{"tool":"paper-preflight","id":"p1r18","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"e3cdefdb2dd4","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"b25f75356138","outcome":"wrong","why":["metadata_mismatch","REF012 warning"]}
+{"tool":"paper-preflight","id":"a5d78afbfc58","outcome":"wrong","why":["metadata_mismatch","REF010 error"]}
+{"tool":"paper-preflight","id":"c210a02c8fc6","outcome":"fine","why":["verified","CIT006 info"]}
+{"tool":"paper-preflight","id":"ecea509e5720","outcome":"wrong","why":["metadata_mismatch","REF011 warning"]}
+{"tool":"paper-preflight","id":"d2b6bc5020d0","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p1r17","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"a818ce673ede","outcome":"wrong","why":["metadata_mismatch","REF014 warning"]}
+{"tool":"paper-preflight","id":"p3r3","outcome":"fine","why":["verified","REF015 warning"]}
+{"tool":"paper-preflight","id":"p3r61","outcome":"undecided","why":["cannot_determine","GREY_LITERATURE","REF090 info"]}
+{"tool":"paper-preflight","id":"c31e62394908","outcome":"wrong","why":["metadata_mismatch","REF014 warning","REF016 info"]}
+{"tool":"paper-preflight","id":"a2d900188999","outcome":"undecided","why":["cannot_determine","AMBIGUOUS_CANDIDATES","REF090 info"]}
+{"tool":"paper-preflight","id":"p2r8","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"fcd7d29730d8","outcome":"wrong","why":["metadata_mismatch","REF002 error"]}
+{"tool":"paper-preflight","id":"p1r6","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"ebccfa987f08","outcome":"wrong","why":["metadata_mismatch","REF010 error","REF012 warning"]}
+{"tool":"paper-preflight","id":"p2r1","outcome":"wrong","why":["identifier_conflict","REF001 error"]}
+{"tool":"paper-preflight","id":"p1r9","outcome":"undecided","why":["cannot_determine","GREY_LITERATURE","AMBIGUOUS_CANDIDATES","REF090 info"]}
+{"tool":"paper-preflight","id":"p2r10","outcome":"wrong","why":["metadata_mismatch","REF011 warning"]}
+{"tool":"paper-preflight","id":"b415e97f34b5","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"p3r13","outcome":"fine","why":["verified","REF015 warning"]}
+{"tool":"paper-preflight","id":"p2r5","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"f1287b6387ee","outcome":"wrong","why":["metadata_mismatch","REF014 warning"]}
+{"tool":"paper-preflight","id":"cedf46805c88","outcome":"wrong","why":["metadata_mismatch","REF011 warning"]}
+{"tool":"paper-preflight","id":"cff2f0bb469f","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"b4e7760eaa28","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p2r11","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r58","outcome":"wrong","why":["metadata_mismatch","REF011 warning"]}
+{"tool":"paper-preflight","id":"p3r6","outcome":"undecided","why":["cannot_determine","GREY_LITERATURE","REF017 warning","REF090 info"]}
+{"tool":"paper-preflight","id":"fdfc719747d1","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"p3r63","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r26","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"a87b65593319","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p1r20","outcome":"fine","why":["verified","REF015 warning"]}
+{"tool":"paper-preflight","id":"c0dab80aa824","outcome":"wrong","why":["metadata_mismatch","REF011 warning","REF013 warning","REF014 warning"]}
+{"tool":"paper-preflight","id":"e6608eff694a","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r51","outcome":"wrong","why":["metadata_mismatch","REF011 warning"]}
+{"tool":"paper-preflight","id":"e4ccaee76472","outcome":"wrong","why":["metadata_mismatch","REF013 warning"]}
+{"tool":"paper-preflight","id":"p2r12","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"f91f7993fd57","outcome":"wrong","why":["metadata_mismatch","REF014 warning"]}
+{"tool":"paper-preflight","id":"p2r14","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"c89033e923da","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r57","outcome":"wrong","why":["metadata_mismatch","REF011 warning","REF016 info"]}
+{"tool":"paper-preflight","id":"fadee14255aa","outcome":"wrong","why":["metadata_mismatch","REF012 warning","REF013 warning","CIT006 info"]}
+{"tool":"paper-preflight","id":"f23b2276a401","outcome":"wrong","why":["metadata_mismatch","REF010 error","REF014 warning"]}
+{"tool":"paper-preflight","id":"p3r35","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"p3r24","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"f61e09de8aac","outcome":"undecided","why":["cannot_determine","AMBIGUOUS_CANDIDATES","REF090 info"]}
+{"tool":"paper-preflight","id":"b8121d72a603","outcome":"wrong","why":["metadata_mismatch","REF010 error"]}
+{"tool":"paper-preflight","id":"f6a762094d04","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"d2631192642b","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r25","outcome":"wrong","why":["identifier_conflict","REF001 error"]}
+{"tool":"paper-preflight","id":"p3r17","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p1r10","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r32","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"bd02b79857c9","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"f1f26efb316a","outcome":"wrong","why":["metadata_mismatch","REF011 warning"]}
+{"tool":"paper-preflight","id":"p1r2","outcome":"undecided","why":["cannot_determine","INSUFFICIENT_METADATA","REF016 info","REF090 info"]}
+{"tool":"paper-preflight","id":"cb5f805990d5","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p2r7","outcome":"wrong","why":["metadata_mismatch","REF011 warning"]}
+{"tool":"paper-preflight","id":"p3r12","outcome":"wrong","why":["metadata_mismatch","REF011 warning"]}
+{"tool":"paper-preflight","id":"p3r50","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"e79f0b2f76de","outcome":"wrong","why":["metadata_mismatch","REF013 warning","REF014 warning"]}
+{"tool":"paper-preflight","id":"p3r10","outcome":"undecided","why":["cannot_determine","GREY_LITERATURE","REF017 warning","REF090 info"]}
+{"tool":"paper-preflight","id":"p3r28","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"b9ce7ba367a4","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r20","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"p3r31","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"a13964e52d22","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"e89c2f09ba63","outcome":"wrong","why":["identifier_conflict","REF001 error"]}
+{"tool":"paper-preflight","id":"b79b4a67bbb9","outcome":"wrong","why":["metadata_mismatch","REF014 warning"]}
+{"tool":"paper-preflight","id":"d474b867b167","outcome":"wrong","why":["metadata_mismatch","REF014 warning"]}
+{"tool":"paper-preflight","id":"p3r44","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"p3r14","outcome":"wrong","why":["metadata_mismatch","REF012 warning","REF016 info"]}
+{"tool":"paper-preflight","id":"p3r46","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r60","outcome":"undecided","why":["cannot_determine","GREY_LITERATURE","REF090 info"]}
+{"tool":"paper-preflight","id":"a16caac622e2","outcome":"wrong","why":["metadata_mismatch","REF011 warning"]}
+{"tool":"paper-preflight","id":"p2r4","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"fc7d3e2712e0","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"c83763d847e5","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p1r3","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p1r14","outcome":"undecided","why":["cannot_determine","SOURCES_UNAVAILABLE","IDENTIFIER_EXISTS_NO_METADATA","REF090 info"]}
+{"tool":"paper-preflight","id":"abf69cfb1528","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"d270aabcd6d0","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"c73e59511e59","outcome":"wrong","why":["metadata_mismatch","REF013 warning","REF014 warning"]}
+{"tool":"paper-preflight","id":"db5de72856b0","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"b001120be5ec","outcome":"wrong","why":["metadata_mismatch","REF014 warning"]}
+{"tool":"paper-preflight","id":"p3r30","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r22","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"p3r23","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"d87ce678eb11","outcome":"wrong","why":["metadata_mismatch","REF011 warning"]}
+{"tool":"paper-preflight","id":"c00c337ea794","outcome":"wrong","why":["metadata_mismatch","REF010 error","REF012 warning"]}
+{"tool":"paper-preflight","id":"c62f826741b3","outcome":"wrong","why":["metadata_mismatch","REF013 warning"]}
+{"tool":"paper-preflight","id":"p3r53","outcome":"wrong","why":["identifier_conflict","REF001 error"]}
+{"tool":"paper-preflight","id":"p3r47","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"c8b5d9a2513c","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p1r8","outcome":"undecided","why":["cannot_determine","SOURCES_UNAVAILABLE","GREY_LITERATURE","REF090 info"]}
+{"tool":"paper-preflight","id":"a337fdfac36c","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"cd8f74f64931","outcome":"undecided","why":["cannot_determine","SOURCES_UNAVAILABLE","IDENTIFIER_EXISTS_NO_METADATA","REF090 info"]}
+{"tool":"paper-preflight","id":"p3r34","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"e9aae99a38e0","outcome":"remark","why":["verified","REF011 info"]}
+{"tool":"paper-preflight","id":"ebd150e9f6db","outcome":"wrong","why":["metadata_mismatch","REF010 error"]}
+{"tool":"paper-preflight","id":"eb148d071e66","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"dda764b243c9","outcome":"wrong","why":["metadata_mismatch","REF011 warning"]}
+{"tool":"paper-preflight","id":"p3r1","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"b5fc797a4b83","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r8","outcome":"undecided","why":["cannot_determine","SOURCES_UNAVAILABLE","GREY_LITERATURE","REF017 warning","REF090 info"]}
+{"tool":"paper-preflight","id":"p3r29","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r62","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r2","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r37","outcome":"fine","why":["verified","REF015 warning"]}
+{"tool":"paper-preflight","id":"b3a18dc442ea","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r27","outcome":"undecided","why":["cannot_determine","SOURCES_UNAVAILABLE","REF090 info"]}
+{"tool":"paper-preflight","id":"d33f4bca291b","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r43","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"b5524b7f911b","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r18","outcome":"undecided","why":["cannot_determine","SOURCES_UNAVAILABLE","AMBIGUOUS_CANDIDATES","REF090 info"]}
+{"tool":"paper-preflight","id":"b30d3ae98ca4","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"f530e82c6353","outcome":"fine","why":["verified","CIT006 info"]}
+{"tool":"paper-preflight","id":"p1r11","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r7","outcome":"undecided","why":["cannot_determine","SOURCES_UNAVAILABLE","GREY_LITERATURE","REF017 warning","REF090 info"]}
+{"tool":"paper-preflight","id":"a388839a9235","outcome":"fine","why":["verified","REF015 warning","CIT006 info"]}
+{"tool":"paper-preflight","id":"p3r64","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r48","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"p3r5","outcome":"undecided","why":["cannot_determine","AMBIGUOUS_CANDIDATES","REF090 info"]}
+{"tool":"paper-preflight","id":"a2b6f92163c9","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"dd56dd60942c","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"b41aab7afd10","outcome":"wrong","why":["metadata_mismatch","REF013 warning"]}
+{"tool":"paper-preflight","id":"d389b4a0dad4","outcome":"wrong","why":["metadata_mismatch","REF014 warning"]}
+{"tool":"paper-preflight","id":"b70805f7dc90","outcome":"wrong","why":["metadata_mismatch","REF012 warning","REF013 warning","CIT006 info"]}
+{"tool":"paper-preflight","id":"p1r16","outcome":"wrong","why":["metadata_mismatch","REF014 warning","REF016 info"]}
+{"tool":"paper-preflight","id":"a2c3938bc1a6","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"d93d8a95399f","outcome":"wrong","why":["metadata_mismatch","REF013 warning"]}
+{"tool":"paper-preflight","id":"e33733a35dff","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p1r23","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"ce020c7b6d9b","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"b9fb0d79989c","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"p3r45","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"bed2051ec470","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"de35047ec5dd","outcome":"wrong","why":["metadata_mismatch","REF013 warning"]}
+{"tool":"paper-preflight","id":"p1r22","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p2r13","outcome":"remark","why":["verified","REF011 info"]}
+{"tool":"paper-preflight","id":"f38e29e641ca","outcome":"wrong","why":["metadata_mismatch","REF014 warning"]}
+{"tool":"paper-preflight","id":"c637c3c412b3","outcome":"wrong","why":["metadata_mismatch","REF002 error"]}
+{"tool":"paper-preflight","id":"be4b100b52ba","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"a417c987dc35","outcome":"wrong","why":["metadata_mismatch","REF014 warning"]}
+{"tool":"paper-preflight","id":"f6a47b5e621f","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"p1r4","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"dad345abb109","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"e6f7e591e1ee","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r38","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"b8c375205802","outcome":"wrong","why":["identifier_conflict","REF001 error","REF001 error"]}
+{"tool":"paper-preflight","id":"e36a503f42a8","outcome":"wrong","why":["metadata_mismatch","REF013 warning"]}
+{"tool":"paper-preflight","id":"p3r49","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"c305e6c1a86d","outcome":"wrong","why":["metadata_mismatch","REF002 error"]}
+{"tool":"paper-preflight","id":"p3r9","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"p3r39","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p1r19","outcome":"undecided","why":["cannot_determine","GREY_LITERATURE","AMBIGUOUS_CANDIDATES","REF090 info"]}
+{"tool":"paper-preflight","id":"p3r42","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"p3r15","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"f67bb53b8941","outcome":"wrong","why":["metadata_mismatch","REF013 warning","REF016 info"]}
+{"tool":"paper-preflight","id":"p1r1","outcome":"fine","why":["verified","REF015 warning"]}
+{"tool":"paper-preflight","id":"p3r55","outcome":"wrong","why":["metadata_mismatch","REF011 warning","REF016 info"]}
+{"tool":"paper-preflight","id":"e11e16df9644","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"p2r9","outcome":"wrong","why":["not_found","REF003 error","REF002 error"]}
+{"tool":"paper-preflight","id":"p3r36","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"p1r15","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"a25b54f03b58","outcome":"wrong","why":["metadata_mismatch","REF002 error"]}
+{"tool":"paper-preflight","id":"d6042db61257","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p2r15","outcome":"remark","why":["verified","REF011 info"]}
+{"tool":"paper-preflight","id":"p1r7","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"b92406286e5c","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r41","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"p3r40","outcome":"fine","why":["verified","REF016 info"]}
+{"tool":"paper-preflight","id":"p1r12","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"p3r21","outcome":"undecided","why":["cannot_determine","SOURCES_UNAVAILABLE","REF090 info"]}
+{"tool":"paper-preflight","id":"f14760bfb2f7","outcome":"fine","why":["verified"]}
+{"tool":"paper-preflight","id":"e5a3b24e112d","outcome":"wrong","why":["not_found","REF003 error"]}
+{"tool":"paper-preflight","id":"f8662adf72d9","outcome":"wrong","why":["not_found","REF003 error","CIT006 info"]}
+{"tool":"hallucinator","id":"p1r24","outcome":"undecided","why":["skipped","skipped"]}
+{"tool":"hallucinator","id":"e399d0dc7956","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"f572cf95732d","outcome":"fine","why":["verified","verified","failed: PubMed"]}
+{"tool":"hallucinator","id":"p1r5","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: CrossRef"]}
+{"tool":"hallucinator","id":"f6e958475605","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"c26dba4ffe6a","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"fdba93a15e63","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r52","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r54","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"cfa9d666b67a","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"a1d13b0fe214","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r56","outcome":"fine","why":["verified","verified","failed: PubMed"]}
+{"tool":"hallucinator","id":"d737dfd36406","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"a5a4f390025b","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"bcbeb905be8d","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"ba7dca3b1b5f","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r4","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Europe PMC","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p2r3","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r19","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: arXiv","failed: Europe PMC","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"b9320aed9dda","outcome":"fine","why":["verified","verified","failed: PubMed"]}
+{"tool":"hallucinator","id":"bfb18b239245","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP","failed: CrossRef","failed: arXiv"]}
+{"tool":"hallucinator","id":"c0401c2d5892","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r11","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP","failed: CrossRef"]}
+{"tool":"hallucinator","id":"af49a2a82986","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: CrossRef","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"b3596289fb4c","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p1r21","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"b99f6e532c6d","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"bca75bf8b93c","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"d177f921ebff","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"a3d515a13acf","outcome":"wrong","why":["mismatch","mismatch","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"f4943ec62869","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"ee1994fd0932","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"c958e6b170dc","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"c98ef8ee966b","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p2r2","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"f57f7465507c","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"0aa27bba8814","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"dcea07e8bbc1","outcome":"wrong","why":["mismatch","mismatch","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"afdcb88f85ef","outcome":"wrong","why":["mismatch","mismatch","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"f59895b8d009","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"c65d6703973e","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p2r6","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"b60286a01628","outcome":"undecided","why":["skipped","skipped"]}
+{"tool":"hallucinator","id":"p3r33","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"e484413c3320","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"b1ff805837a9","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p1r13","outcome":"undecided","why":["skipped","skipped"]}
+{"tool":"hallucinator","id":"p3r16","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"cc2d9b9851f0","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"f460a8ad866f","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"dc27d6bd1c5c","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"deed0abd99ff","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: PubMed","failed: DBLP","failed: CrossRef","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p1r18","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"e3cdefdb2dd4","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"b25f75356138","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"a5d78afbfc58","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"c210a02c8fc6","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"ecea509e5720","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"d2b6bc5020d0","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP","failed: Semantic Scholar","failed: CrossRef"]}
+{"tool":"hallucinator","id":"p1r17","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"a818ce673ede","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r3","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r61","outcome":"undecided","why":["inconclusive","inconclusive","failed: DBLP","failed: PubMed","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"c31e62394908","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"a2d900188999","outcome":"undecided","why":["skipped","skipped"]}
+{"tool":"hallucinator","id":"p2r8","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"fcd7d29730d8","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p1r6","outcome":"undecided","why":["skipped","skipped"]}
+{"tool":"hallucinator","id":"ebccfa987f08","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: DBLP","failed: PubMed","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p2r1","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: DBLP","failed: PubMed","failed: CrossRef","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p1r9","outcome":"undecided","why":["inconclusive","inconclusive","failed: DBLP","failed: PubMed","failed: CrossRef","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p2r10","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"b415e97f34b5","outcome":"fine","why":["verified","verified","failed: DBLP","failed: PubMed"]}
+{"tool":"hallucinator","id":"p3r13","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p2r5","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"f1287b6387ee","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: DBLP","failed: PubMed"]}
+{"tool":"hallucinator","id":"cedf46805c88","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"cff2f0bb469f","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"b4e7760eaa28","outcome":"fine","why":["verified","verified","failed: DBLP","failed: PubMed"]}
+{"tool":"hallucinator","id":"p2r11","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"p3r58","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r6","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"fdfc719747d1","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r63","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r26","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: CrossRef","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"a87b65593319","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p1r20","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"c0dab80aa824","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"e6608eff694a","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r51","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"e4ccaee76472","outcome":"undecided","why":["skipped","skipped"]}
+{"tool":"hallucinator","id":"p2r12","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"f91f7993fd57","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p2r14","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"c89033e923da","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: CrossRef","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r57","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"fadee14255aa","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"f23b2276a401","outcome":"wrong","why":["mismatch","mismatch","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r35","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: CrossRef","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r24","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: CrossRef","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"f61e09de8aac","outcome":"wrong","why":["mismatch","mismatch","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"b8121d72a603","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"f6a762094d04","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"d2631192642b","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r25","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r17","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p1r10","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r32","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"bd02b79857c9","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"f1f26efb316a","outcome":"wrong","why":["mismatch","mismatch","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p1r2","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"cb5f805990d5","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP","failed: CrossRef"]}
+{"tool":"hallucinator","id":"p2r7","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed"]}
+{"tool":"hallucinator","id":"p3r12","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r50","outcome":"undecided","why":["skipped","skipped"]}
+{"tool":"hallucinator","id":"e79f0b2f76de","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r10","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r28","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"b9ce7ba367a4","outcome":"fine","why":["verified","verified","failed: PubMed"]}
+{"tool":"hallucinator","id":"p3r20","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar","failed: Europe PMC"]}
+{"tool":"hallucinator","id":"p3r31","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP","failed: Europe PMC","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"a13964e52d22","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"e89c2f09ba63","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"b79b4a67bbb9","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"d474b867b167","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r44","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r14","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r46","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r60","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"a16caac622e2","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p2r4","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: PubMed","failed: DBLP","failed: CrossRef","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"fc7d3e2712e0","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"c83763d847e5","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p1r3","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p1r14","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"abf69cfb1528","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"d270aabcd6d0","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"c73e59511e59","outcome":"fine","why":["verified","verified","failed: PubMed"]}
+{"tool":"hallucinator","id":"db5de72856b0","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"b001120be5ec","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r30","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r22","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r23","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"d87ce678eb11","outcome":"wrong","why":["mismatch","mismatch","failed: PubMed","failed: DBLP","failed: CrossRef"]}
+{"tool":"hallucinator","id":"c00c337ea794","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"c62f826741b3","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r53","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r47","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"c8b5d9a2513c","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p1r8","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar","failed: CrossRef"]}
+{"tool":"hallucinator","id":"a337fdfac36c","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"cd8f74f64931","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: DBLP","failed: PubMed"]}
+{"tool":"hallucinator","id":"p3r34","outcome":"fine","why":["verified","verified","failed: DBLP","failed: PubMed"]}
+{"tool":"hallucinator","id":"e9aae99a38e0","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"ebd150e9f6db","outcome":"wrong","why":["mismatch","mismatch","failed: DBLP","failed: PubMed","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"eb148d071e66","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: DBLP","failed: PubMed"]}
+{"tool":"hallucinator","id":"dda764b243c9","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r1","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"b5fc797a4b83","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r8","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r29","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r62","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"p3r2","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r37","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP","failed: CrossRef"]}
+{"tool":"hallucinator","id":"b3a18dc442ea","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r27","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"d33f4bca291b","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r43","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"b5524b7f911b","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r18","outcome":"undecided","why":["skipped","skipped"]}
+{"tool":"hallucinator","id":"b30d3ae98ca4","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"f530e82c6353","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"p1r11","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r7","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"a388839a9235","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"p3r64","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar","failed: arXiv"]}
+{"tool":"hallucinator","id":"p3r48","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar","failed: arXiv"]}
+{"tool":"hallucinator","id":"p3r5","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: arXiv","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"a2b6f92163c9","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar","failed: arXiv"]}
+{"tool":"hallucinator","id":"dd56dd60942c","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"b41aab7afd10","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"d389b4a0dad4","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"b70805f7dc90","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: PubMed","failed: DBLP","failed: arXiv","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p1r16","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"a2c3938bc1a6","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: PubMed","failed: DBLP","failed: arXiv","failed: CrossRef","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"d93d8a95399f","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: arXiv","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"e33733a35dff","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP","failed: arXiv"]}
+{"tool":"hallucinator","id":"p1r23","outcome":"undecided","why":["skipped","skipped"]}
+{"tool":"hallucinator","id":"ce020c7b6d9b","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: arXiv","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"b9fb0d79989c","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: arXiv","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r45","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: arXiv","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"bed2051ec470","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: arXiv"]}
+{"tool":"hallucinator","id":"de35047ec5dd","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p1r22","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"p2r13","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: PubMed","failed: DBLP","failed: CrossRef","failed: arXiv","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"f38e29e641ca","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"c637c3c412b3","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"be4b100b52ba","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"a417c987dc35","outcome":"fine","why":["verified","verified","failed: PubMed"]}
+{"tool":"hallucinator","id":"f6a47b5e621f","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p1r4","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"dad345abb109","outcome":"fine","why":["verified","verified","failed: PubMed"]}
+{"tool":"hallucinator","id":"e6f7e591e1ee","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r38","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"b8c375205802","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"e36a503f42a8","outcome":"undecided","why":["skipped","skipped"]}
+{"tool":"hallucinator","id":"p3r49","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"c305e6c1a86d","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r9","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r39","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p1r19","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r42","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r15","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"f67bb53b8941","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p1r1","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r55","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"e11e16df9644","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p2r9","outcome":"undecided","why":["inconclusive","inconclusive","DOI does not resolve","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r36","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p1r15","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: CrossRef","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"a25b54f03b58","outcome":"wrong","why":["mismatch","mismatch","DOI does not resolve","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"d6042db61257","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p2r15","outcome":"undecided","why":["skipped","skipped"]}
+{"tool":"hallucinator","id":"p1r7","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"b92406286e5c","outcome":"fine","why":["verified","verified"]}
+{"tool":"hallucinator","id":"p3r41","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p3r40","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"p1r12","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"p3r21","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"f14760bfb2f7","outcome":"fine","why":["verified","verified","failed: PubMed","failed: DBLP"]}
+{"tool":"hallucinator","id":"e5a3b24e112d","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"hallucinator","id":"f8662adf72d9","outcome":"undecided","why":["inconclusive","inconclusive","failed: PubMed","failed: DBLP","failed: Semantic Scholar"]}
+{"tool":"citegate","id":"p1r24","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"e399d0dc7956","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.44): \"Variance Swap Replication: Discrete or Continuous?\""]}
+{"tool":"citegate","id":"f572cf95732d","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p1r5","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"f6e958475605","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.42): \"Enhancing Store Sales Forecasting Accuracy with Hybrid Deep Learning and LSSVM-Based Models\""]}
+{"tool":"citegate","id":"c26dba4ffe6a","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"fdba93a15e63","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.46): \"Harmonic minimization in modulated frequency single-phase matrix converter\""]}
+{"tool":"citegate","id":"p3r52","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.39): \"More new search discovery apps - Fatcat, OpenAIRE Research Graph, Open Research Knowledge Graph, Ebsco Discovery Concept Maps, Orion search &amp;amp; more\""]}
+{"tool":"citegate","id":"p3r54","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"cfa9d666b67a","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.43): \"Distributed Detection of Adversarial Attacks in Multi-Agent Reinforcement Learning with Continuous Action Space\""]}
+{"tool":"citegate","id":"a1d13b0fe214","outcome":"fine","why":["verified","OpenAlex search unavailable"]}
+{"tool":"citegate","id":"p3r56","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"d737dfd36406","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"a5a4f390025b","outcome":"wrong","why":["mismatch","no author overlap with the DOI record (index authors: Chen, Chen, Chuang, Vazquez)"]}
+{"tool":"citegate","id":"bcbeb905be8d","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"ba7dca3b1b5f","outcome":"fine","why":["verified","OpenAlex search unavailable"]}
+{"tool":"citegate","id":"p3r4","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.22): \"Depression in middle-aged and older first generation migrants in Europe: Results from the Survey of Health, Ageing and Retirement in Europe (SHARE)\""]}
+{"tool":"citegate","id":"p2r3","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.62): \"Softcite dataset: A dataset of software mentions in biomedical and economic research publications\""]}
+{"tool":"citegate","id":"p3r19","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.62): \"P2P trust model in the trust value\""]}
+{"tool":"citegate","id":"b9320aed9dda","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"bfb18b239245","outcome":"wrong","why":["mismatch","year mismatch: entry says 2035, index says 2022"]}
+{"tool":"citegate","id":"c0401c2d5892","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.34): \"Efficient compilation of fine-grained SPMD-threaded programs for multicore CPUs\""]}
+{"tool":"citegate","id":"p3r11","outcome":"fine","why":["verified","OpenAlex search unavailable"]}
+{"tool":"citegate","id":"af49a2a82986","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.55): \"A study of contrastive self-supervised learning generalization based on augmented data\""]}
+{"tool":"citegate","id":"b3596289fb4c","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.68): \"Adversarial Label Learning\""]}
+{"tool":"citegate","id":"p1r21","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.52): \"What if I told you that bibliographic references can be structured?\""]}
+{"tool":"citegate","id":"b99f6e532c6d","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.59): \"PrivRS: Differentially private synthetic data generation via role similarity\""]}
+{"tool":"citegate","id":"bca75bf8b93c","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.38): \"Almost-sure stability of a class of distributed parameter systems subjected to random excitations\""]}
+{"tool":"citegate","id":"d177f921ebff","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.36): \"Legal perspectives on the study of the European Neighbourhood Policy\""]}
+{"tool":"citegate","id":"a3d515a13acf","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.61): \"Experience generalization for multi-agent reinforcement learning\""]}
+{"tool":"citegate","id":"f4943ec62869","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.49): \"Carbon emissions allowances trade amount dynamic prediction based on machine learning\""]}
+{"tool":"citegate","id":"ee1994fd0932","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.38): \"Task force continues hearings\""]}
+{"tool":"citegate","id":"c958e6b170dc","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"c98ef8ee966b","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.56): \"On the Trade-offs between Adversarial Robustness and Actionable Explanations\""]}
+{"tool":"citegate","id":"p2r2","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"f57f7465507c","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"0aa27bba8814","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"dcea07e8bbc1","outcome":"wrong","why":["mismatch","no author overlap with the DOI record (index authors: Zhou, Bartelds, Bianchi, Zou)"]}
+{"tool":"citegate","id":"afdcb88f85ef","outcome":"wrong","why":["mismatch","no author overlap with the DOI record (index authors: Kim, Oh, Kim, Tong)"]}
+{"tool":"citegate","id":"f59895b8d009","outcome":"wrong","why":["mismatch","title does not match the DOI record (similarity 0.44): index has \"Attention-based Conditioning Methods for External Knowledge Integration\"","year mismatch: entry says 2022, index says 2019","no author overlap with the DOI record (index authors: Margatina, Baziotis, Potamianos)"]}
+{"tool":"citegate","id":"c65d6703973e","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.39): \"Indirect training of Gray-Box Models using LS-SVM and genetic algorithms\""]}
+{"tool":"citegate","id":"p2r6","outcome":"wrong","why":["not-found","DOI 10.1038/s41597-022-01328-8 resolves in neither Crossref nor OpenAlex"]}
+{"tool":"citegate","id":"b60286a01628","outcome":"wrong","why":["mismatch","no author overlap with the DOI record (index authors: Skowron, Górecki)"]}
+{"tool":"citegate","id":"p3r33","outcome":"wrong","why":["not-found","DOI 0.18653/v1/2024.acl-long.276 resolves in neither Crossref nor OpenAlex"]}
+{"tool":"citegate","id":"e484413c3320","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"b1ff805837a9","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p1r13","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"p3r16","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.41): \"A scalable mobile tele-consultation framework for enhancing healthcare access\""]}
+{"tool":"citegate","id":"cc2d9b9851f0","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.52): \"Continuous reinforcement learning via advantage value difference reward shaping: A proximal policy optimization perspective\""]}
+{"tool":"citegate","id":"f460a8ad866f","outcome":"wrong","why":["mismatch","year mismatch: entry says 2031, index says 2023"]}
+{"tool":"citegate","id":"dc27d6bd1c5c","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.34): \"Checking time Petri nets for linear duration properties\""]}
+{"tool":"citegate","id":"deed0abd99ff","outcome":"wrong","why":["not-found","DOI 10.82004/593a22sis3 resolves in neither Crossref nor OpenAlex"]}
+{"tool":"citegate","id":"p1r18","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"e3cdefdb2dd4","outcome":"fine","why":["verified","OpenAlex search unavailable"]}
+{"tool":"citegate","id":"b25f75356138","outcome":"wrong","why":["mismatch","title does not match the DOI record (similarity 0.32): index has \"Metric Nearness Made Practical\""]}
+{"tool":"citegate","id":"a5d78afbfc58","outcome":"wrong","why":["mismatch","no author overlap with the DOI record (index authors: Jiang, Chan, Wang, Loy)"]}
+{"tool":"citegate","id":"c210a02c8fc6","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"ecea509e5720","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.35): \"Non-linear boundary and eigenvalue problems for the emden-fowler equations by group methods\""]}
+{"tool":"citegate","id":"d2b6bc5020d0","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p1r17","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"a818ce673ede","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.47): \"Intellectual Property, Climate Change and Technology\""]}
+{"tool":"citegate","id":"p3r3","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"p3r61","outcome":"undecided","why":["unverifiable","@techreport entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"c31e62394908","outcome":"fine","why":["verified","OpenAlex search unavailable"]}
+{"tool":"citegate","id":"a2d900188999","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.55): \"Characteristic Graph vs Benzenoid Graph\""]}
+{"tool":"citegate","id":"p2r8","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"fcd7d29730d8","outcome":"wrong","why":["not-found","DOI 10.60715/6scz0xwb2j resolves in neither Crossref nor OpenAlex"]}
+{"tool":"citegate","id":"p1r6","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"ebccfa987f08","outcome":"wrong","why":["mismatch","no author overlap with the DOI record (index authors: Ren, He, Wang, Zhao)"]}
+{"tool":"citegate","id":"p2r1","outcome":"wrong","why":["mismatch","title does not match the DOI record (similarity 0.52): index has \"Recognizing the value of software: a software citation guide\""]}
+{"tool":"citegate","id":"p1r9","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"p2r10","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.34): \"Measuring railway track irregularities from instrumented railway vehicle data using machine learning techniques\""]}
+{"tool":"citegate","id":"b415e97f34b5","outcome":"fine","why":["verified","OpenAlex search unavailable"]}
+{"tool":"citegate","id":"p3r13","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"p2r5","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"f1287b6387ee","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"cedf46805c88","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"cff2f0bb469f","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"b4e7760eaa28","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.61): \"On a class of stochastic partial differential equations\""]}
+{"tool":"citegate","id":"p2r11","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p3r58","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"p3r6","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"fdfc719747d1","outcome":"fine","why":["verified","OpenAlex search unavailable"]}
+{"tool":"citegate","id":"p3r63","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.52): \"Batch Size-Invariance for Policy Optimization\""]}
+{"tool":"citegate","id":"p3r26","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.53): \"Reliability of Flash Nonvolatile Memories\""]}
+{"tool":"citegate","id":"a87b65593319","outcome":"wrong","why":["not-found","OpenAlex search unavailable","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.61): \"Oracle Inequalities for Model Selection in Offline Reinforcement Learning\""]}
+{"tool":"citegate","id":"p1r20","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"c0dab80aa824","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"e6608eff694a","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p3r51","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"e4ccaee76472","outcome":"wrong","why":["mismatch","year mismatch: entry says 2023, index says 2018"]}
+{"tool":"citegate","id":"p2r12","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"f91f7993fd57","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p2r14","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"c89033e923da","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p3r57","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"fadee14255aa","outcome":"wrong","why":["mismatch","title does not match the DOI record (similarity 0.33): index has \"Query-focused and Memory-aware Reranker for Long Context Processing\"","year mismatch: entry says 2022, index says 2026"]}
+{"tool":"citegate","id":"f23b2276a401","outcome":"wrong","why":["mismatch","no author overlap with the DOI record (index authors: Liu, He, Gu, Kong)"]}
+{"tool":"citegate","id":"p3r35","outcome":"wrong","why":["mismatch","best match is only similarity 0.77: \"Conformal Prediction Intervals For Water Demand Forecasting\" — check the title","year mismatch: entry says 2023, index says 2025","no author overlap with the matched record (Wewer, Taormina)","DBLP search unavailable"]}
+{"tool":"citegate","id":"p3r24","outcome":"wrong","why":["not-found","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.58): \"Teaching Large Language Models an Unseen Language on the Fly\""]}
+{"tool":"citegate","id":"f61e09de8aac","outcome":"wrong","why":["mismatch","no author overlap with the matched record (Bhattacharyya, Canonne, Yang)"]}
+{"tool":"citegate","id":"b8121d72a603","outcome":"wrong","why":["not-found","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.55): \"Using statistical testing in the evaluation of retrieval experiments\""]}
+{"tool":"citegate","id":"f6a762094d04","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"d2631192642b","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p3r25","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"p3r17","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p1r10","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"p3r32","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"bd02b79857c9","outcome":"wrong","why":["mismatch","best match is only similarity 0.87: \"Contrastive Behavioral Similarity Embeddings for Generalization in Reinforcement Learning\" — check the title","no author overlap with the matched record (Agarwal, Machado, Castro, Bellemare)","DBLP search unavailable"]}
+{"tool":"citegate","id":"f1f26efb316a","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p1r2","outcome":"undecided","why":["unverifiable","@misc entries without a DOI are not checked against scholarly indexes"]}
+{"tool":"citegate","id":"cb5f805990d5","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p2r7","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p3r12","outcome":"fine","why":["verified"]}
+{"tool":"citegate","id":"p3r50","outcome":"wrong","why":["not-found","DBLP search unavailable","no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference","closest match (similarity 0.64): \"Label Noise Robust Curriculum for Deep Paraphrase Identification\""]}
+{"tool":"citegate","id":"e79f0b2f76de","outcome":"fine","why":["verified"]}
+{"tool":"refchecker","id":"p1r24","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"e399d0dc7956","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"f572cf95732d","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"p1r5","outcome":"remark","why":["warning: author"]}
+{"tool":"refchecker","id":"f6e958475605","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"c26dba4ffe6a","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"fdba93a15e63","outcome":"wrong","why":["error: title","info: url"]}
+{"tool":"refchecker","id":"p3r52","outcome":"undecided","why":["error: unverified"]}
+{"tool":"refchecker","id":"p3r54","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"cfa9d666b67a","outcome":"remark","why":["warning: year","info: url"]}
+{"tool":"refchecker","id":"a1d13b0fe214","outcome":"fine","why":["info: url"]}
+{"tool":"refchecker","id":"p3r56","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"d737dfd36406","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"a5a4f390025b","outcome":"wrong","why":["hallucinated: LIKELY","error: author"]}
+{"tool":"refchecker","id":"bcbeb905be8d","outcome":"remark","why":["warning: venue"]}
+{"tool":"refchecker","id":"ba7dca3b1b5f","outcome":"fine","why":["info: url"]}
+{"tool":"refchecker","id":"p3r4","outcome":"undecided","why":["error: unverified"]}
+{"tool":"refchecker","id":"p2r3","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"p3r19","outcome":"undecided","why":["error: unverified"]}
+{"tool":"refchecker","id":"b9320aed9dda","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"bfb18b239245","outcome":"remark","why":["warning: year"]}
+{"tool":"refchecker","id":"c0401c2d5892","outcome":"undecided","why":["error: unverified"]}
+{"tool":"refchecker","id":"p3r11","outcome":"remark","why":["warning: venue"]}
+{"tool":"refchecker","id":"af49a2a82986","outcome":"wrong","why":["hallucinated: LIKELY","error: author","warning: venue","info: url"]}
+{"tool":"refchecker","id":"b3596289fb4c","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"p1r21","outcome":"wrong","why":["hallucinated: LIKELY","error: author","info: url"]}
+{"tool":"refchecker","id":"b99f6e532c6d","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"bca75bf8b93c","outcome":"fine","why":["info: url"]}
+{"tool":"refchecker","id":"d177f921ebff","outcome":"undecided","why":["error: unverified"]}
+{"tool":"refchecker","id":"a3d515a13acf","outcome":"wrong","why":["hallucinated: LIKELY","error: author"]}
+{"tool":"refchecker","id":"f4943ec62869","outcome":"remark","why":["warning: year","info: url"]}
+{"tool":"refchecker","id":"ee1994fd0932","outcome":"undecided","why":["error: unverified"]}
+{"tool":"refchecker","id":"c958e6b170dc","outcome":"remark","why":["warning: venue"]}
+{"tool":"refchecker","id":"c98ef8ee966b","outcome":"undecided","why":["error: unverified"]}
+{"tool":"refchecker","id":"p2r2","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"f57f7465507c","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"0aa27bba8814","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"dcea07e8bbc1","outcome":"wrong","why":["hallucinated: LIKELY","error: author"]}
+{"tool":"refchecker","id":"afdcb88f85ef","outcome":"wrong","why":["hallucinated: LIKELY","error: author"]}
+{"tool":"refchecker","id":"f59895b8d009","outcome":"wrong","why":["hallucinated: LIKELY","error: title","error: author","warning: year"]}
+{"tool":"refchecker","id":"c65d6703973e","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"p2r6","outcome":"wrong","why":["hallucinated: UNLIKELY","error: author","warning: year","warning: venue","info: url","error: doi"]}
+{"tool":"refchecker","id":"b60286a01628","outcome":"wrong","why":["hallucinated: LIKELY","error: author"]}
+{"tool":"refchecker","id":"p3r33","outcome":"remark","why":["warning: year","info: url"]}
+{"tool":"refchecker","id":"e484413c3320","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"b1ff805837a9","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"p1r13","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"p3r16","outcome":"remark","why":["warning: year","info: url"]}
+{"tool":"refchecker","id":"cc2d9b9851f0","outcome":"fine","why":["info: url"]}
+{"tool":"refchecker","id":"f460a8ad866f","outcome":"remark","why":["warning: year"]}
+{"tool":"refchecker","id":"dc27d6bd1c5c","outcome":"remark","why":["warning: year","warning: venue","info: url"]}
+{"tool":"refchecker","id":"deed0abd99ff","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"p1r18","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"e3cdefdb2dd4","outcome":"fine","why":["info: url"]}
+{"tool":"refchecker","id":"b25f75356138","outcome":"wrong","why":["error: title"]}
+{"tool":"refchecker","id":"a5d78afbfc58","outcome":"wrong","why":["hallucinated: LIKELY","error: author"]}
+{"tool":"refchecker","id":"c210a02c8fc6","outcome":"fine","why":[]}
+{"tool":"refchecker","id":"ecea509e5720","outcome":"undecided","why":["error: unverified"]}

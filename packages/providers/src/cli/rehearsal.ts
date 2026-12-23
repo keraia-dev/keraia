@@ -1,29 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Before a client sees anything real, it runs once against a server on this machine: same program,
-// same arguments, an invented login, invented texts. What it sends there must be exactly what it was
+// same settings, an invented login, invented texts. What it sends there must be exactly what it was
 // given. A client that adds anything, or that asks for anything else, is not used.
 
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Failure } from "../failure.ts";
-import { asPrompt } from "../envelope.ts";
 import type { NativeRequest } from "../lower.ts";
 import { type RawEvent, unlessAborted } from "../stream.ts";
-import type { Effort, JsonSchema } from "../types.ts";
 
 export type Json = Record<string, unknown>;
-
-/** What a request of the client to the model has to consist of, and nothing else. */
-export interface Sent {
-  model: string;
-  system: string;
-  prompt: string;
-  schema: JsonSchema | undefined;
-  effort: Effort | undefined;
-}
-
-export const toSend = (model: string, request: NativeRequest): Sent => ({ model, system: request.system, prompt: asPrompt(request.messages), schema: request.output?.schema, effort: request.effort });
 
 /** Of the same kind as the real request. The prompt consists of things a client might act on instead of passing them on. */
 export const rehearsalRequest = ({ output, effort }: NativeRequest): NativeRequest => ({

@@ -96,6 +96,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -250,8 +254,56 @@
             {
               "const": "opposite",
               "type": "string"
+            },
+            {
+              "const": "number_exchange",
+              "type": "string"
+            },
+            {
+              "const": "negation",
+              "type": "string"
+            },
+            {
+              "const": "quantifier",
+              "type": "string"
+            },
+            {
+              "const": "scope",
+              "type": "string"
+            },
+            {
+              "const": "modality",
+              "type": "string"
+            },
+            {
+              "const": "synthesis",
+              "type": "string"
+            },
+            {
+              "const": "attribution",
+              "type": "string"
+            },
+            {
+              "const": "instruction",
+              "type": "string"
+            },
+            {
+              "const": "padding",
+              "type": "string"
+            },
+            {
+              "const": "context",
+              "type": "string"
+            },
+            {
+              "const": "neighbours",
+              "type": "string"
             }
           ]
+        },
+        "control": {
+          "const": true,
+          "type": "boolean"
         },
         "of": {
           "additionalProperties": false,

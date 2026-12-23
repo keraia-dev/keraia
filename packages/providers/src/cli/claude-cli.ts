@@ -1,246 +1,171 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The installed Claude Code client in its non-interactive mode, for people with a subscription
-// (spec 7.6). It gets a configuration directory of its own, so it needs the token that
-// `claude setup-token` prints: with the usual login it writes the account's e-mail address into the
-// prompt. The token goes from the environment to the client and nowhere else.
-//
-// An organisation can send the client settings that no switch turns off: hooks that read the prompt,
-// programs that supply keys, another address for requests. It gets them only from the vendor's own
-// server, so a rehearsal cannot show them. Therefore the client is started without a prompt, asked
-// for the settings it applies, and gets the prompt only if there are none.
+// The installed Claude Code, for people with a subscription (spec 7.6). A request with tools goes to it as an agent, in
+// step with our loop (claude-agent.ts). One without tools is a question: `claude -p`, which answers once and ends.
 
 import type Anthropic from "@anthropic-ai/sdk";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Writable } from "node:stream";
-import { isDeepStrictEqual } from "node:util";
 import { readMessage } from "../anthropic.ts";
-import { Failure, ProviderConfigError, type Redact, httpFailure, readKey, redactor } from "../failure.ts";
+import { asPrompt } from "../envelope.ts";
+import { Failure, ProviderConfigError } from "../failure.ts";
 import { type NativeRequest, callAsText } from "../lower.ts";
-import { isSameModel } from "../models.ts";
 import { parseJson } from "../schema.ts";
-import { type RawEvent, type StreamOptions, defineProvider } from "../stream.ts";
+import { type Adapter, type RawEvent, type StreamOptions, besides, defineProvider } from "../stream.ts";
+import { systemTime } from "../time.ts";
 import type { ModelConfig, Provider } from "../types.ts";
+import { openClaude } from "./claude-agent.ts";
+import {
+  ANSWER_TOOL, BARE, type ClaudeClient, type Given, Listener, Records, type Stage, admit, answerEvents, asLine, askAll, checkPlanted, checkSurvey, clientConfinement, clientEnv, clientReach, constantsOf, hiddenAddresses, isMessagesCall, plant,
+  readAccount, rehearsed, requestProblem, surveyor, takeTurn,
+} from "./claude-client.ts";
 import type { Confinement } from "./confine.ts";
+import { converse } from "./conversation.ts";
 import { checkConfinement } from "./probe.ts";
-import { type Env, baseEnv, findProgram, fingerprint, makeWorkspace, runLines } from "./process.ts";
-import { type Json, REHEARSAL_FILE, type Sent, once, portsOf, rehearsalAnswer, rehearsalRequest, rehearse, toSend } from "./rehearsal.ts";
-
-const ANSWER_TOOL = "StructuredOutput";
+import { type Env, findProgram, makeWorkspace, runLines } from "./process.ts";
+import { type Json, rehearsalAnswer, rehearsalRequest, rehearse } from "./rehearsal.ts";
 
 export function claudeCli(config: ModelConfig, env: Env, { confinement = {}, ...options }: StreamOptions & { confinement?: Confinement } = {}): Provider {
   if (config.base_url !== undefined) throw new ProviderConfigError("claude-cli talks to Anthropic only: leave base_url out", "base_url");
+  if (config.api_key_env !== undefined) throw new ProviderConfigError("claude-cli uses the login that was made in Claude Code: leave api_key_env out, or use the anthropic provider with a key", "api_key_env");
   const program = findProgram("claude", env);
-  const token = readKey(env, config.api_key_env ?? "CLAUDE_CODE_OAUTH_TOKEN");
-  const client = { program, env, model: config.model, confinement };
+  const client: ClaudeClient = { program, env, model: config.model, confinement };
+  let agent: Adapter | undefined;
   return defineProvider(config, async function* (request, signal, alive) {
     if (request.system.trim() === "") throw new Failure("invalid_request", "claude-cli needs a system prompt: without one the client uses its own");
+    if (request.tools.length > 0) return yield* (agent ??= converse(openClaude(config, env, confinement), { time: options.time ?? systemTime }))(request, signal, alive);
     await checkConfinement(env, confinement, signal);
-    const constants = await once(["claude", fingerprint(program), config.model, request.output !== undefined, request.effort].join("\n"), signal, (stop) => rehearseClaude(client, request, stop));
-    yield* ask({ ...client, token, constants, redact: redactor(token) }, request, signal, alive);
-  }, { ...options, secret: token });
+    const constants = await rehearsed(program, ["question", config.model, request.output !== undefined, request.effort], signal, (stop) => rehearseClaude(client, request, stop));
+    yield* ask(client, request, { constants }, signal, alive);
+  }, { ...options, hidden: hiddenAddresses });
 }
 
-interface Run {
-  program: string;
-  env: Env;
-  confinement: Confinement;
-  model: string;
-  token: string;
-  /** Only in a rehearsal. */
-  url?: string;
+/** Our only text in it is the rules; the client passes the schema on as the parameters of a tool of its own. */
+const givenOf = (model: string, { system, messages, output, effort }: NativeRequest): Given => ({
+  model, system, effort, tools: output ? [{ name: ANSWER_TOOL, input_schema: output.schema }] : [], turns: [{ text: asPrompt(messages) }],
+});
+
+interface Terms {
   /** What the client added of its own in the rehearsal; it must not add anything else now. */
   constants?: string;
-  redact: Redact;
+  /** Only in a rehearsal. */
+  stage?: Stage;
 }
 
-const asLine = (message: Json) => `${JSON.stringify(message)}\n`;
-
-async function* ask({ program, env, confinement, model, token, url, constants, redact }: Run, request: NativeRequest, signal: AbortSignal, alive?: () => void): AsyncGenerator<RawEvent> {
+async function* ask({ program, env, confinement, model }: ClaudeClient, request: NativeRequest, { constants, stage }: Terms, signal: AbortSignal, alive: () => void = () => {}): AsyncGenerator<RawEvent> {
   const space = makeWorkspace();
+  let endTurn = () => {};
+  let records: Records | undefined;
   try {
-    const receipts = join(space.home, "receipts");
+    const sent = records = new Records(space);
+    if (!stage) endTurn = await takeTurn(signal);
     const systemFile = join(space.home, "system.txt");
-    mkdirSync(receipts);
     writeFileSync(systemFile, request.system);
-    if (url !== undefined) writeFileSync(join(space.work, REHEARSAL_FILE.name), REHEARSAL_FILE.text);
-    const sent = toSend(model, request);
+    if (stage) plant(space);
+    const given = givenOf(model, request);
     let input: Writable | undefined;
+    const late = new AbortController();
     const lines = runLines({
-      program, cwd: space.work, confinement, reach: { write: [space.root], ports: portsOf(url) }, read: "stdout",
-      input: (stdin) => { input = stdin; stdin.write(asLine({ type: "control_request", request_id: "settings", request: { subtype: "get_settings" } })); },
+      program, cwd: space.work, confinement: clientConfinement(confinement, stage), reach: clientReach(env, space, stage), read: "stdout", env: clientEnv(env, space, stage, request.maxOutput),
+      input: (stdin) => { input = stdin; askAll(stdin); },
       args: [
-        "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--include-hook-events", "--safe-mode", "--setting-sources", "", "--strict-mcp-config", "--tools", "",
-        "--disable-slash-commands", "--no-session-persistence", "--no-chrome", "--system-prompt-file", systemFile, "--model", model,
-        ...(request.effort ? ["--effort", request.effort] : []), // The first answer uses the budget up. With a schema that would lose its end, and the attempts below do the same.
-        ...(sent.schema ? ["--json-schema", JSON.stringify(sent.schema)] : ["--max-budget-usd", "0.000001"]),
+        ...BARE, "--system-prompt-file", systemFile, "--model", model, ...(request.effort ? ["--effort", request.effort] : []),
+        // The first answer uses the budget up, so the client cannot go on after a cut (with `--max-turns 1` it does). With a
+        // schema that would lose its end, and the attempts it may make do the same.
+        ...(request.output ? ["--json-schema", JSON.stringify(request.output.schema)] : ["--max-budget-usd", "0.000001"]),
       ],
-      env: {
-        ...baseEnv(env, space.home, { network: url === undefined }), CLAUDE_CONFIG_DIR: join(space.home, "config"), CLAUDE_CODE_OAUTH_TOKEN: token, ...(url !== undefined && { ANTHROPIC_BASE_URL: url }),
-        // The client would describe the machine; the rehearsal fails if this switch stops working.
-        CLAUDE_CODE_DISABLE_ENVIRONMENT_INFO: "1", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
-        // Otherwise `@path` in the prompt, which holds text from sources, makes the client read that file into it, tools or not.
-        CLAUDE_CODE_DISABLE_ATTACHMENTS: "1",
-        // Attempts are ours to make: no second request after an error, a refusal or a cut-off answer, and no other model instead of the given one.
-        CLAUDE_CODE_MAX_RETRIES: "0", CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK: "1", MAX_STRUCTURED_OUTPUT_RETRIES: "0",
-        CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK: "1", CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK: "1", CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(request.maxOutput),
-        // Documented: writes every request it sends into a file.
-        CLAUDE_CODE_ENABLE_TELEMETRY: "1", OTEL_LOG_RAW_API_BODIES: `file:${receipts}`,
-      },
-    }, signal, alive);
-    const handOver = () => input?.end(asLine({ type: "user", message: { role: "user", content: [{ type: "text", text: sent.prompt }] } }));
-    const answer = readMessage(messageEvents(lines, handOver, () => checkReceipts(receipts, sent, constants), redact));
-    for await (const event of sent.schema ? callAsText(answer, ANSWER_TOOL) : answer) {
-      if (event.type !== "stop") yield event;
+    }, AbortSignal.any([signal, late.signal]), alive);
+    const handOver = () => { endTurn(); sent.release(); input?.end(asLine({ type: "user", message: { role: "user", content: [{ type: "text", text: asPrompt(request.messages) }] } })); };
+    const answer = readMessage(messageEvents(lines, { records: sent, given, constants, stage, handOver, giveUp: () => late.abort() }));
+    for await (const event of request.output ? callAsText(answer, ANSWER_TOOL) : answer) {
+      if (event.type !== "stop") {
+        yield event;
+        continue;
+      }
+      const unasked = sent.book();
       // The next request carries the conversation as text, so the native turn is of no use.
-      else yield { type: "stop", reason: event.reason, raw: event.raw };
+      yield { type: "stop", reason: event.reason, raw: event.raw, ...(unasked > 0 && { unasked }) };
     }
+    if (stage) checkPlanted(space);
+  } catch (error) {
+    // The client has ended, so nothing comes after these.
+    throw besides(error as Error, records?.left ?? 0);
   } finally {
+    endTurn();
     space.dispose();
   }
 }
 
+interface Watch { records: Records; given: Given; constants: string | undefined; stage: Stage | undefined; handOver: () => void; giveUp: () => void }
+
 /** The first answer of the model, as the API sent it. */
-async function* messageEvents(lines: AsyncIterable<string>, handOver: () => void, check: () => Promise<void>, redact: Redact): AsyncGenerator<Anthropic.RawMessageStreamEvent> {
-  let resetsAt: number | undefined;
+async function* messageEvents(source: AsyncGenerator<string>, { records, given, constants, stage, handOver, giveUp }: Watch): AsyncGenerator<Anthropic.RawMessageStreamEvent> {
+  const collect = surveyor();
+  let listener: Listener | undefined;
   let ended = false;
-  for await (const line of lines) {
+  for await (const line of source) {
     const parsed = parseJson(line);
     if (!parsed.ok) continue;
     const message = parsed.value as Json;
     if (message["type"] === "control_response") {
-      checkSettings(message["response"] as Json);
+      const survey = listener ? undefined : collect(message);
+      if (!survey) continue;
+      checkSurvey(survey, []);
+      const account = readAccount(survey, stage);
+      if (!stage) admit(account);
+      listener = new Listener({ account, tools: [ANSWER_TOOL], stage });
       handOver();
-    } else if (message["type"] === "system") {
-      const surplus = foundTools(message);
-      if (surplus !== undefined) throw new Failure("not_isolated", surplus);
     } else if (message["type"] === "stream_event") {
       const event = message["event"] as Anthropic.RawMessageStreamEvent;
       // The client gives a stream that broke off an ending of its own, without a reason and with a usage of zero. Its result says what happened.
       if (event.type === "message_delta") ended = event.delta.stop_reason !== null;
       if (!ended && (event.type === "message_delta" || event.type === "message_stop")) continue;
-      // Before anything of the answer is passed on, and again when the client can send no more.
-      if (event.type === "message_start" || event.type === "message_stop") await check();
+      if (event.type === "message_start") await records.check(given, constants, stage);
+      if (event.type === "message_stop") {
+        // Whether the plan has paid for this answer it says right behind it, unless its budget is used up.
+        const timer = setTimeout(giveUp, BEHIND_MS);
+        await behind(source, listener).catch(() => { /* the answer is complete all the same */ });
+        clearTimeout(timer);
+        yield event;
+        return;
+      }
       yield event;
-      if (event.type === "message_stop") return;
-    } else if (message["type"] === "rate_limit_event") {
-      resetsAt = (message["rate_limit_info"] as { resetsAt?: number } | undefined)?.resetsAt;
     } else if (message["type"] === "result") {
-      if (message["subtype"] === "error_max_structured_output_retries") throw new Failure("malformed_output", "claude got no valid JSON object from the model: the answer was cut off, refused or of another form", { raw: JSON.stringify(message["errors"]) });
-      const { api_error_status: status, api_error_type: type, api_error: error, result } = message as { api_error_status?: number | null; api_error_type?: string | null; api_error?: string; result?: string };
-      // Every 429 is a rejected request; only this tells a plan that is used up from a server that is busy.
-      if (error === "usage_limit_reached") throw new Failure("quota", `the plan's limit is used up${resetsAt ? ` until ${new Date(resetsAt * 1000).toISOString()}` : ""}`, resetsAt ? { retryAfterMs: Math.max(0, resetsAt * 1000 - Date.now()) } : {});
-      if (status) throw httpFailure(status, type ? [type] : [], result ?? "", redact);
-      if (error === "prompt_too_long") throw new Failure("invalid_request", "the prompt is longer than claude accepts for this model");
-      throw new Failure("transport", redact(`claude gave no complete answer${result ? `: ${result}` : ""}`));
-    }
+      throw listener ? await records.judge(listener.failure(message), given, stage) : new Failure("transport", "claude ended before it had answered our questions");
+    } else listener?.hear(message);
   }
   throw new Failure("transport", "claude ended before its answer was complete");
 }
 
-/** The client answers this itself, after it has asked its server. If it could not, it says so, and would go on without the settings. */
-function checkSettings({ subtype, response }: Json): void {
-  const { effective, sources, served_settings_state: state } = (response ?? {}) as Json;
-  if (subtype !== "success" || !isDeepStrictEqual([effective, sources], [{}, []])) {
-    throw new Failure("not_isolated", "claude applies settings of an organisation or of this machine, or does not say which. They can start programs and read prompts, so it got no prompt. Use an API key with the anthropic provider");
+const BEHIND_MS = 1_000;
+/** Hears what comes behind the answer, as far as it says something about the limits of the plan. */
+async function behind(lines: AsyncIterator<string>, listener: Listener | undefined): Promise<void> {
+  for (let next = await lines.next(); !next.done; next = await lines.next()) {
+    const parsed = parseJson(next.value);
+    const message = (parsed.ok ? parsed.value : {}) as Json;
+    if (message["type"] === "rate_limit_event") return listener?.hear(message);
+    if (message["type"] === "result") return;
   }
-  // `ineligible`: there is no organisation, or the server is not the vendor's, as in the rehearsal.
-  if (state !== "ok" && state !== "ineligible") throw new Failure("transport", "claude could not find out whether an organisation has settings for it, so it got no prompt");
-}
-
-function foundTools(message: Json): string | undefined {
-  if (message["subtype"] === "init") {
-    const { tools = [], mcp_servers = [], skills = [], slash_commands = [], plugins = [], apiKeySource } = message as { tools?: string[]; mcp_servers?: unknown[]; skills?: unknown[]; slash_commands?: unknown[]; plugins?: { source?: string }[]; apiKeySource?: string };
-    if (apiKeySource !== "none") return "claude took a key from somewhere else";
-    if (tools.some((name) => name !== ANSWER_TOOL) || mcp_servers.length > 0) return "claude started with tools of its own";
-    if (skills.length > 0 || slash_commands.length > 0 || plugins.some(({ source }) => !source?.endsWith("@builtin"))) return "claude started with skills, commands or plugins";
-  }
-  return String(message["subtype"]).startsWith("hook_") ? "claude ran a hook" : undefined;
-}
-
-const RECEIPT_WAIT_MS = 3_000;
-
-/** Reads what the client really sent. No receipt counts as a bad one. */
-async function checkReceipts(directory: string, sent: Sent, constants: string | undefined): Promise<void> {
-  for (let waited = 0; ; waited += 50) {
-    const files = readdirSync(directory).filter((name) => name.endsWith(".request.json"));
-    const bodies = files.map((name) => parseJson(readFileSync(join(directory, name), "utf8")));
-    if (bodies.length > 0 && bodies.every((body) => body.ok)) {
-      for (const body of bodies) {
-        const request = (body as { value: Json }).value;
-        const problem = requestProblem(request, sent) ?? (constants !== undefined && constants !== clientConstants(request) ? "it is not built like the one in the rehearsal" : undefined);
-        if (problem !== undefined) throw new Failure("not_isolated", `the answer is discarded, claude changed the request: ${problem}`);
-      }
-      return;
-    }
-    if (waited >= RECEIPT_WAIT_MS) throw new Failure("not_isolated", "the answer is discarded, claude left no record of what it sent");
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-}
-
-const FIELDS = new Set(["model", "messages", "system", "tools", "tool_choice", "betas", "metadata", "max_tokens", "thinking", "context_management", "output_config", "diagnostics", "stream"]);
-/** The two lines every request of the client begins with. */
-const CLIENT_LINE = /^(x-anthropic-billing-header:( [a-z_]+=[\w.-]+;)+|You are a Claude agent, built on Anthropic's Claude Agent SDK\.)$/;
-/** The one note that cannot be switched off; some models get it in tags. The time zone is UTC, so it says nothing about the place. */
-const NOTE = /^(<system-reminder>\s*)?(<total_tokens>\d+ tokens left<\/total_tokens>\s+)?Today's date is \d{4}-\d{2}-\d{2}\.(\s*<\/system-reminder>)?$/;
-const CLIENT_TOOLS = new Set([ANSWER_TOOL, "DeferredToolPlaceholder"]);
-
-/** What a request holds besides the texts it was given. The answer names no content: it may be private. */
-export function requestProblem(body: Json, sent: Sent): string | undefined {
-  const foreign = Object.keys(body).filter((key) => !FIELDS.has(key));
-  if (foreign.length > 0) return `it sent the unknown field ${foreign[0]}`;
-  if (typeof body["model"] !== "string" || !isSameModel(sent.model, body["model"])) return "it asked for another model";
-  const system = texts(body["system"]);
-  if (system?.filter((text) => text.trim() === sent.system.trim()).length !== 1) return "the system prompt is not the given one";
-  if (system.some((text) => text.trim() !== sent.system.trim() && !CLIENT_LINE.test(text.trim()))) return "it added to the system prompt";
-  let prompts = 0;
-  for (const { role, content } of (body["messages"] ?? []) as { role: string; content: unknown }[]) {
-    for (const text of texts(content) ?? [undefined]) {
-      if (role === "user" && text?.trim() === sent.prompt.trim()) prompts += 1;
-      else if (role === "assistant" || text === undefined || !NOTE.test(text.trim())) return "it added to the conversation";
-    }
-  }
-  if (prompts !== 1) return "the prompt is not the given one";
-  if (sent.effort !== undefined && (body["output_config"] as Json | undefined)?.["effort"] !== sent.effort) return "it did not pass on the effort";
-  for (const tool of (body["tools"] ?? []) as Json[]) {
-    if (!CLIENT_TOOLS.has(String(tool["name"]))) return "it offered the model a tool";
-    if (tool["name"] === ANSWER_TOOL && !isDeepStrictEqual(tool["input_schema"], sent.schema)) return "it changed the schema";
-  }
-  return undefined;
-}
-
-/** What the client decides by itself and what does not depend on the request. */
-const clientConstants = (body: Json) => JSON.stringify([((body["tools"] ?? []) as Json[]).map(({ input_schema: _, ...tool }) => tool), body["tool_choice"], body["context_management"]]);
-
-/** `undefined` when there is anything but text. */
-function texts(content: unknown): string[] | undefined {
-  if (typeof content === "string") return [content];
-  if (!Array.isArray(content) || !content.every((block: Json) => block["type"] === "text" && typeof block["text"] === "string")) return undefined;
-  return content.map((block: { text: string }) => block.text);
 }
 
 /** Returns what the client adds of its own, for comparison with the real requests. */
-export async function rehearseClaude(client: Pick<Run, "program" | "env" | "model" | "confinement">, real: NativeRequest, signal: AbortSignal): Promise<string> {
+export async function rehearseClaude(client: ClaudeClient, real: NativeRequest, signal: AbortSignal): Promise<string> {
   const request = rehearsalRequest(real);
   const withSchema = request.output !== undefined;
-  const sent = toSend(client.model, request);
+  const given = givenOf(client.model, request);
   const expected = rehearsalAnswer(withSchema);
   const block = withSchema ? { type: "tool_use", id: "toolu_1", name: ANSWER_TOOL, input: {} } : { type: "text", text: "" };
   const delta = withSchema ? { type: "input_json_delta", partial_json: expected } : { type: "text_delta", text: expected };
   let constants = "";
   await rehearse("claude", {
-    run: (url, stop) => ask({ ...client, token: "sk-ant-oat01-rehearsal", url, redact: redactor() }, request, stop),
-    isModelCall: (path) => /^\/v1\/messages(\?|$)/.test(path), expected,
+    run: (url, stop) => ask(client, request, { stage: { url } }, stop),
+    isModelCall: isMessagesCall, expected,
     problem(body) {
-      constants = clientConstants(body);
-      return requestProblem(body, sent);
+      constants = constantsOf(body);
+      return requestProblem(body, given);
     },
-    answer: () => [
-      { type: "message_start", message: { id: "msg_1", type: "message", role: "assistant", model: client.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } },
-      { type: "content_block_start", index: 0, content_block: block }, { type: "content_block_delta", index: 0, delta }, { type: "content_block_stop", index: 0 },
-      { type: "message_delta", delta: { stop_reason: withSchema ? "tool_use" : "end_turn", stop_sequence: null }, usage: { output_tokens: 2 } }, { type: "message_stop" },
-    ],
+    answer: () => answerEvents(client.model, [{ block, delta }], withSchema ? "tool_use" : "end_turn"),
   }, signal);
   return constants;
 }

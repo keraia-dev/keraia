@@ -103,6 +103,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -212,7 +216,6 @@
       "type": "object",
       "required": [
         "run",
-        "after",
         "changed",
         "timedOut",
         "durationMs",

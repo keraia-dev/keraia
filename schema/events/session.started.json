@@ -96,6 +96,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -339,6 +343,93 @@
           "type": "object",
           "properties": {
             "generator": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "sha256",
+                    "class"
+                  ],
+                  "properties": {
+                    "sha256": {
+                      "pattern": "^sha256:[0-9a-f]{64}$",
+                      "type": "string"
+                    },
+                    "class": {
+                      "anyOf": [
+                        {
+                          "const": "public",
+                          "type": "string"
+                        },
+                        {
+                          "const": "chat",
+                          "type": "string"
+                        },
+                        {
+                          "const": "work",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "sha256",
+                    "class",
+                    "sources"
+                  ],
+                  "properties": {
+                    "sha256": {
+                      "pattern": "^sha256:[0-9a-f]{64}$",
+                      "type": "string"
+                    },
+                    "class": {
+                      "const": "source_text",
+                      "type": "string"
+                    },
+                    "sources": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "sha256",
+                    "class",
+                    "sources"
+                  ],
+                  "properties": {
+                    "sha256": {
+                      "pattern": "^sha256:[0-9a-f]{64}$",
+                      "type": "string"
+                    },
+                    "class": {
+                      "const": "model_traffic",
+                      "type": "string"
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "pattern": "^(doi:10\\.[0-9]{4,9}/[^\\sA-Z]+|arxiv:([0-9]{4}\\.[0-9]{4,5}|[a-z-]+(\\.[A-Z]{2})?/[0-9]{7})|openalex:W[0-9]+|dblp:[^\\s]+|acl:[A-Za-z0-9.-]+|s2:[0-9a-f]{40}|file:sha256:[0-9a-f]{64}|url:https?://[^\\s]+)$",
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "colleague": {
               "anyOf": [
                 {
                   "additionalProperties": false,
@@ -824,6 +915,92 @@
           ],
           "properties": {
             "generator": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "method",
+                    "provider",
+                    "model",
+                    "family",
+                    "endpoint"
+                  ],
+                  "properties": {
+                    "method": {
+                      "const": "llm",
+                      "type": "string"
+                    },
+                    "provider": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "model": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "family": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "endpoint": {
+                      "anyOf": [
+                        {
+                          "const": "local",
+                          "type": "string"
+                        },
+                        {
+                          "const": "remote",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "method",
+                    "model",
+                    "revision",
+                    "weights"
+                  ],
+                  "properties": {
+                    "method": {
+                      "const": "minicheck",
+                      "type": "string"
+                    },
+                    "model": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "revision": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "weights": {
+                      "pattern": "^sha256:[0-9a-f]{64}$",
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "method"
+                  ],
+                  "properties": {
+                    "method": {
+                      "const": "none",
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "colleague": {
               "anyOf": [
                 {
                   "additionalProperties": false,

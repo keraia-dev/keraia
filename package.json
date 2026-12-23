@@ -8,7 +8,7 @@
   "engines": { "bun": ">=1.4.0", "node": ">=24" },
   "scripts": {
     "test": "bun test --timeout 30000 packages",
-    "test:node": "node --test \"packages/schema/test/**/*.test.ts\" \"packages/kernel/test/**/*.test.ts\"",
+    "test:node": "node --test \"packages/schema/test/**/*.test.ts\" \"packages/kernel/test/**/*.test.ts\" \"packages/audit/test/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.kernel.json && tsc -p tsconfig.json",
     "lint:arch": "node --test tools/architecture.test.ts",
     "check": "bun run typecheck && bun run lint:arch && bun run test && bun run test:node",

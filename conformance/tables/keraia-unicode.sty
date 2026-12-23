@@ -1,0 +1,36 @@
+% keraia-unicode.sty: characters outside the common LaTeX commands
+% Written by Keraia. SPDX-License-Identifier: Apache-2.0
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{keraia-unicode}
+\RequirePackage{iftex}
+\newcommand*\keraia@code[1]{\texttt{[U+#1]}}
+\ifPDFTeX
+  \input{t1enc.def}
+  \@namedef{keraia@0105}{{\fontencoding{T1}\selectfont\k{a}}}
+  \@namedef{keraia@0104}{{\fontencoding{T1}\selectfont\k{A}}}
+  \@namedef{keraia@0119}{{\fontencoding{T1}\selectfont\k{e}}}
+  \@namedef{keraia@0118}{{\fontencoding{T1}\selectfont\k{E}}}
+  \@namedef{keraia@012F}{{\fontencoding{T1}\selectfont\k{i}}}
+  \@namedef{keraia@012E}{{\fontencoding{T1}\selectfont\k{I}}}
+  \@namedef{keraia@0173}{{\fontencoding{T1}\selectfont\k{u}}}
+  \@namedef{keraia@0172}{{\fontencoding{T1}\selectfont\k{U}}}
+  \@namedef{keraia@0111}{{\fontencoding{T1}\selectfont\dj}}
+  \@namedef{keraia@0110}{{\fontencoding{T1}\selectfont\DJ}}
+  \@namedef{keraia@00F0}{{\fontencoding{T1}\selectfont\dh}}
+  \@namedef{keraia@00D0}{{\fontencoding{T1}\selectfont\DH}}
+  \@namedef{keraia@00FE}{{\fontencoding{T1}\selectfont\th}}
+  \@namedef{keraia@00DE}{{\fontencoding{T1}\selectfont\TH}}
+  \@namedef{keraia@014B}{{\fontencoding{T1}\selectfont\ng}}
+  \@namedef{keraia@014A}{{\fontencoding{T1}\selectfont\NG}}
+  \@namedef{keraia@00AB}{{\fontencoding{T1}\selectfont\guillemotleft}}
+  \@namedef{keraia@00BB}{{\fontencoding{T1}\selectfont\guillemotright}}
+  \@namedef{keraia@2039}{{\fontencoding{T1}\selectfont\guilsinglleft}}
+  \@namedef{keraia@203A}{{\fontencoding{T1}\selectfont\guilsinglright}}
+  \@namedef{keraia@201E}{{\fontencoding{T1}\selectfont\quotedblbase}}
+  \@namedef{keraia@201A}{{\fontencoding{T1}\selectfont\quotesinglbase}}
+  \DeclareRobustCommand*\keraiaU[1]{\@ifundefined{keraia@#1}{\keraia@code{#1}}{\@nameuse{keraia@#1}}}
+\else
+  \DeclareRobustCommand*\keraiaU[1]{\iffontchar\font"#1 \char"#1\relax\else\keraia@code{#1}\fi}
+\fi
+\AtBeginDocument{\@ifpackageloaded{hyperref}{\pdfstringdefDisableCommands{\def\keraiaU#1{[U+#1]}}}{}}
+\endinput

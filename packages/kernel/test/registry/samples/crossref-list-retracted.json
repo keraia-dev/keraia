@@ -1,0 +1,340 @@
+{
+ "status": "ok",
+ "message-type": "work-list",
+ "message": {
+  "total-results": 6,
+  "items": [
+   {
+    "DOI": "10.1016/j.otsr.2017.05.013",
+    "title": [
+     "RETRACTED: Ankle-hindfoot after calcaneal fractures: A biomechanical study"
+    ],
+    "update-to": [
+     {
+      "DOI": "10.1016/j.otsr.2017.05.013",
+      "type": "retraction",
+      "label": "Retraction",
+      "source": "publisher",
+      "updated": {
+       "date-parts": [
+        [
+         2017,
+         9,
+         1
+        ]
+       ],
+       "date-time": "2017-09-01T00:00:00Z",
+       "timestamp": 1504224000000
+      }
+     }
+    ],
+    "updated-by": [
+     {
+      "DOI": "10.1016/j.otsr.2018.04.005",
+      "type": "retraction",
+      "label": "Retraction",
+      "source": "retraction-watch",
+      "updated": {
+       "date-parts": [
+        [
+         2018,
+         6,
+         7
+        ]
+       ],
+       "date-time": "2018-06-07T00:00:00Z",
+       "timestamp": 1528329600000
+      },
+      "record-id": "18358"
+     },
+     {
+      "DOI": "10.1016/j.otsr.2017.05.013",
+      "type": "retraction",
+      "label": "Retraction",
+      "source": "publisher",
+      "updated": {
+       "date-parts": [
+        [
+         2017,
+         9,
+         1
+        ]
+       ],
+       "date-time": "2017-09-01T00:00:00Z",
+       "timestamp": 1504224000000
+      }
+     },
+     {
+      "DOI": "10.1016/j.otsr.2018.04.005",
+      "type": "erratum",
+      "label": "Erratum",
+      "source": "publisher",
+      "updated": {
+       "date-parts": [
+        [
+         2018,
+         6,
+         1
+        ]
+       ],
+       "date-time": "2018-06-01T00:00:00Z",
+       "timestamp": 1527811200000
+      }
+     },
+     {
+      "DOI": "10.1016/j.rcot.2017.06.001",
+      "type": "retraction",
+      "label": "Retraction",
+      "source": "publisher",
+      "updated": {
+       "date-parts": [
+        [
+         2017,
+         9,
+         1
+        ]
+       ],
+       "date-time": "2017-09-01T00:00:00Z",
+       "timestamp": 1504224000000
+      }
+     },
+     {
+      "DOI": "10.1016/j.rcot.2018.04.016",
+      "type": "erratum",
+      "label": "Erratum",
+      "source": "publisher",
+      "updated": {
+       "date-parts": [
+        [
+         2018,
+         6,
+         1
+        ]
+       ],
+       "date-time": "2018-06-01T00:00:00Z",
+       "timestamp": 1527811200000
+      }
+     }
+    ],
+    "type": "journal-article",
+    "issued": {
+     "date-parts": [
+      [
+       2017,
+       9
+      ]
+     ]
+    },
+    "container-title": [
+     "Orthopaedics &amp; Traumatology: Surgery &amp; Research"
+    ]
+   },
+   {
+    "DOI": "10.1109/icams.2010.5553228",
+    "title": [
+     "Notice of Retraction: Saudiization: HRD strategy or replacement policy"
+    ],
+    "type": "proceedings-article",
+    "issued": {
+     "date-parts": [
+      [
+       2010,
+       7
+      ]
+     ]
+    },
+    "container-title": [
+     "2010 IEEE International Conference on Advanced Management Science(ICAMS 2010)"
+    ]
+   },
+   {
+    "DOI": "10.2466/pms.1990.71.1.199",
+    "title": [
+     "Sport Activity and Personality as Elements in Preventing Cancer and Coronary Heart Disease"
+    ],
+    "updated-by": [
+     {
+      "DOI": "10.1177/0031512520901994",
+      "type": "expression_of_concern",
+      "label": "Expression of concern",
+      "source": "retraction-watch",
+      "updated": {
+       "date-parts": [
+        [
+         2022,
+         2,
+         16
+        ]
+       ],
+       "date-time": "2022-02-16T00:00:00Z",
+       "timestamp": 1644969600000
+      },
+      "record-id": "43669"
+     },
+     {
+      "DOI": "10.1177/0031512520901994",
+      "type": "retraction",
+      "label": "Retraction",
+      "source": "retraction-watch",
+      "updated": {
+       "date-parts": [
+        [
+         2020,
+         2,
+         10
+        ]
+       ],
+       "date-time": "2020-02-10T00:00:00Z",
+       "timestamp": 1581292800000
+      },
+      "record-id": "22393"
+     },
+     {
+      "DOI": "10.1177/0031512520901994",
+      "type": "retraction",
+      "label": "Retraction",
+      "source": "publisher",
+      "updated": {
+       "date-parts": [
+        [
+         2020,
+         2,
+         10
+        ]
+       ],
+       "date-time": "2020-02-10T00:00:00Z",
+       "timestamp": 1581292800000
+      }
+     }
+    ],
+    "type": "journal-article",
+    "issued": {
+     "date-parts": [
+      [
+       1990,
+       8
+      ]
+     ]
+    },
+    "container-title": [
+     "Perceptual and Motor Skills"
+    ]
+   },
+   {
+    "DOI": "10.1016/j.avsg.2011.12.015",
+    "title": [
+     "RETRACTED: Eversion Carotid Endarterectomy is Associated With Impaired Postoperative Hemodynamic Stability Compared With the Conventional Technique"
+    ],
+    "updated-by": [
+     {
+      "DOI": "10.1016/j.avsg.2012.11.002",
+      "type": "erratum",
+      "label": "Erratum",
+      "source": "publisher",
+      "updated": {
+       "date-parts": [
+        [
+         2013,
+         1,
+         1
+        ]
+       ],
+       "date-time": "2013-01-01T00:00:00Z",
+       "timestamp": 1356998400000
+      }
+     }
+    ],
+    "type": "journal-article",
+    "issued": {
+     "date-parts": [
+      [
+       2012,
+       8
+      ]
+     ]
+    },
+    "container-title": [
+     "Annals of Vascular Surgery"
+    ]
+   },
+   {
+    "DOI": "10.1001/jama.2018.12615",
+    "title": [
+     "Association of Clinical Specialty With Symptoms of Burnout and Career Choice Regret Among US Resident Physicians"
+    ],
+    "updated-by": [
+     {
+      "DOI": "10.1001/jama.2019.0167",
+      "type": "retraction",
+      "label": "Retraction",
+      "source": "retraction-watch",
+      "updated": {
+       "date-parts": [
+        [
+         2019,
+         3,
+         26
+        ]
+       ],
+       "date-time": "2019-03-26T00:00:00Z",
+       "timestamp": 1553558400000
+      },
+      "record-id": "20190"
+     }
+    ],
+    "type": "journal-article",
+    "issued": {
+     "date-parts": [
+      [
+       2018,
+       9,
+       18
+      ]
+     ]
+    },
+    "container-title": [
+     "JAMA"
+    ]
+   },
+   {
+    "DOI": "10.1001/jama.2019.0167",
+    "title": [
+     "Notice of Retraction and Replacement. Dyrbye et al. Association of Clinical Specialty With Symptoms of Burnout and Career Choice Regret Among US Resident Physicians. <i>JAMA</i>. 2018;320(11):1114-1130"
+    ],
+    "update-to": [
+     {
+      "DOI": "10.1001/jama.2018.12615",
+      "type": "retraction",
+      "label": "Retraction",
+      "source": "retraction-watch",
+      "updated": {
+       "date-parts": [
+        [
+         2019,
+         3,
+         26
+        ]
+       ],
+       "date-time": "2019-03-26T00:00:00Z",
+       "timestamp": 1553558400000
+      },
+      "record-id": "20190"
+     }
+    ],
+    "type": "journal-article",
+    "issued": {
+     "date-parts": [
+      [
+       2019,
+       3,
+       26
+      ]
+     ]
+    },
+    "container-title": [
+     "JAMA"
+    ]
+   }
+  ]
+ }
+}

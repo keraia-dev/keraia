@@ -1,0 +1,85 @@
+{
+ "results": [
+  {
+   "key": "he2016deep",
+   "verdict": "verified",
+   "problems": [
+    "OpenAlex search unavailable"
+   ]
+  },
+  {
+   "key": "chen2016xgboost",
+   "verdict": "verified",
+   "problems": []
+  },
+  {
+   "key": "goodfellow2016deep",
+   "verdict": "not-found",
+   "problems": [
+    "OpenAlex search unavailable",
+    "DBLP search unavailable",
+    "no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference",
+    "closest match (similarity 0.38): \"Symposium 7: The Literacies of Online Learning\""
+   ]
+  },
+  {
+   "key": "vapnik1971uniform",
+   "verdict": "mismatch",
+   "problems": [
+    "year mismatch: entry says 1971, index says 2015",
+    "OpenAlex search unavailable"
+   ]
+  },
+  {
+   "key": "inv-routing",
+   "verdict": "not-found",
+   "problems": [
+    "OpenAlex search unavailable",
+    "DBLP search unavailable",
+    "no record with a similar title in Crossref, OpenAlex, or DBLP — possibly a fabricated reference",
+    "closest match (similarity 0.46): \"Efficient Long Context Language Model Retrieval with Compression\""
+   ]
+  },
+  {
+   "key": "devlin-etal-2019-bert",
+   "verdict": "mismatch",
+   "problems": [
+    "title does not match the DOI record (similarity 0.34): index has \"Dense Passage Retrieval for Open-Domain Question Answering\"",
+    "no author overlap with the DOI record (index authors: Karpukhin, Oguz, Min, Lewis)"
+   ]
+  },
+  {
+   "key": "vaswani2017attention",
+   "verdict": "mismatch",
+   "problems": [
+    "year mismatch: entry says 2017, index says 2025",
+    "OpenAlex search unavailable"
+   ]
+  },
+  {
+   "key": "he2016deep-2",
+   "verdict": "mismatch",
+   "problems": [
+    "best match is only similarity 0.90: \"Deep Residual Learning for Image Recognition\" — check the title",
+    "OpenAlex search unavailable",
+    "DBLP search unavailable"
+   ]
+  },
+  {
+   "key": "wakefield1998ileal",
+   "verdict": "retracted",
+   "problems": [
+    "OpenAlex marks this work as retracted",
+    "Crossref/Retraction Watch records: retraction"
+   ]
+  },
+  {
+   "key": "he2016deep-3",
+   "verdict": "mismatch",
+   "problems": [
+    "year mismatch: entry says 2012, index says 2016",
+    "OpenAlex search unavailable"
+   ]
+  }
+ ]
+}

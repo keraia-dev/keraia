@@ -35,9 +35,9 @@ export const CheckReason = OneOf(
   // handles and order
   "unknown_handle", "wrong_handle_kind", "not_read_before",
   // anchors and quotes
-  "anchor_not_found", "anchor_ambiguous", "anchor_too_short", "quote_mismatch", "quote_too_long", "source_quota_exceeded", "reference_list", "anchor_splits_word",
+  "anchor_not_found", "anchor_ambiguous", "anchor_too_short", "quote_mismatch", "quote_too_long", "source_quota_exceeded", "reference_list", "anchor_splits_word", "cut_sentence",
   // numbers
-  "number_missing", "unit_conflict", "digits_present", "number_in_run", "number_not_in_run", "not_a_number", "incomplete_number", "joined_number",
+  "number_missing", "unit_conflict", "digits_present", "number_in_run", "number_not_in_run", "not_a_number", "incomplete_number", "joined_number", "number_typed", "own_data",
   // linters
   "citation_like", "foreign_author", "quotation_mark", "stray_apostrophe", "status_glyph", "control_character", "unsupported_character", "mixed_scripts", "unbalanced_bracket",
   // form of a claim and allowed moves
@@ -50,9 +50,13 @@ export const CheckReason = OneOf(
   // document
   "sandbox_inactive", "output_differs",
   // support verdicts
-  "not_supported", "partially_supported", "cannot_determine", "below_threshold", "between_thresholds", "malformed_output", "provider_refusal", "provider_error", "model_mismatch",
+  "not_supported", "partially_supported", "cannot_determine", "below_threshold", "between_thresholds", "malformed_output", "provider_refusal", "provider_error", "model_mismatch", "out_of_context",
 );
 export type CheckReason = Static<typeof CheckReason>;
+
+/** Numbers of the author that no data vouch for: typed by the agent before a run printed them, or computed from nothing but what it had written. */
+export const OwnNumbers = OneOf("number_typed", "own_data");
+export type OwnNumbers = Static<typeof OwnNumbers>;
 
 /** What a verifier model may say about a claim it does not fully support (spec 9.2). */
 export const SupportIssue = OneOf("none", "number", "direction", "scope", "population", "modality", "causality", "attribution", "other");
@@ -62,7 +66,7 @@ export type SupportIssue = Static<typeof SupportIssue>;
 export const Flag = OneOf(
   "digits", "secondary_citation", "intro_or_related", "abstract_only", "metadata_only", "web_source", "hidden_text", "glyph_fallback",
   "numerals_unchecked", "concern", "correction", "newer_version", "published_version", "post_audit_revision",
-  "title_variant", "title_missing", "year_differs", "authors_incomplete", "author_names_differ", "venue_differs", "other_version_retracted", "replaced",
+  "title_variant", "title_missing", "year_differs", "authors_incomplete", "author_names_differ", "venue_differs", "other_version_retracted", "replaced", "out_of_context", "points_back", "number_typed", "own_data", "unit_differs",
 );
 export type Flag = Static<typeof Flag>;
 
@@ -71,8 +75,8 @@ export type Label = Static<typeof Label>;
 
 /** What still stands between a document and its release (spec 10.5). */
 export const ObligationCode = OneOf(
-  "pending_check", "unverified_claim", "unsigned_inference", "unsigned_digits", "unsigned_authorial", "unsigned_plan", "audit_missing", "sample_unreviewed", "weak_auditor", "same_family_auditor",
-  "flag_unresolved", "retraction_unchecked", "sandbox_missing", "build_not_deterministic", "check_inconclusive",
+  "pending_check", "unverified_claim", "unsigned_inference", "unsigned_digits", "unsigned_authorial", "unsigned_absence", "unsigned_plan", "audit_missing", "sample_unreviewed", "weak_auditor", "same_family_auditor",
+  "flag_unresolved", "retraction_unchecked", "sandbox_missing", "build_not_deterministic", "check_inconclusive", "document_empty", "disputed_quote",
 );
 export type ObligationCode = Static<typeof ObligationCode>;
 

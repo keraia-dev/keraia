@@ -53,32 +53,60 @@ export function readChain(bytes: Uint8Array): LedgerEvent[];
  * head stored elsewhere (`Ledger` does; for bundles it is `head.json`).
  */
 export function readChain(bytes: Uint8Array, options: { allowRedacted?: boolean } = {}): (LedgerEvent | RedactedEvent)[] {
-  const { items, whole, end } = scanChain(bytes, options.allowRedacted ?? false);
-  if (end < bytes.length) throw new LedgerError("torn", "incomplete last line", { line: items.length });
-  if (whole.count < items.length) throw new LedgerError("torn", `the last command is incomplete, only ${items.length - whole.count} of its events were written`, { line: whole.count });
-  if (items.length === 0) throw new LedgerError("corrupt", "the ledger is empty");
-  return items;
+  const chain = new ChainScan(options.allowRedacted ?? false);
+  chain.add(bytes);
+  chain.assertWhole(bytes.length);
+  return chain.items;
 }
 
-/** Items of all complete lines and the byte where they end; `whole` is the same up to the last complete command. */
-export function scanChain(bytes: Uint8Array, allowRedacted: boolean): { items: (LedgerEvent | RedactedEvent)[]; end: number; whole: { count: number; end: number } } {
-  const items: (LedgerEvent | RedactedEvent)[] = [];
-  let whole = { count: 0, end: 0 };
-  let batch: Batch = { first: -1, last: -1 };
-  let prev = GENESIS;
-  let start = 0;
-  for (let end = bytes.indexOf(LF); end >= 0; end = bytes.indexOf(LF, start)) {
-    const line = items.length;
-    const item = readLine(bytes.subarray(start, end), line, allowRedacted);
-    if (item.seq !== line) throw new LedgerError("corrupt", `seq is ${item.seq}`, { line });
-    if (item.prev !== prev) throw new LedgerError("corrupt", "prev is not the hash of the previous event", { line });
-    batch = follow(batch, item);
-    items.push(deepFreeze(item));
-    prev = item.hash;
-    start = end + 1;
-    if (batch.last < items.length) whole = { count: items.length, end: start };
+/** The check behind `readChain`, for a file that arrives in pieces. */
+export class ChainScan {
+  /** Items of all complete lines, and the byte where they end. */
+  readonly items: (LedgerEvent | RedactedEvent)[] = [];
+  end = 0;
+  /** The same up to the last complete command. */
+  whole = { count: 0, end: 0 };
+  readonly #allowRedacted: boolean;
+  #batch: Batch = { first: -1, last: -1 };
+  #prev = GENESIS;
+
+  constructor(allowRedacted: boolean) {
+    this.#allowRedacted = allowRedacted;
   }
-  return { items, end: start, whole };
+
+  /** Checks the complete lines, `limit` at most, of a piece that begins at `end`. Moves `end` behind them. */
+  add(piece: Uint8Array, limit = Infinity): void {
+    const from = this.end;
+    for (let left = limit; left > 0; left--) {
+      const start = this.end - from;
+      const stop = piece.indexOf(LF, start);
+      if (stop < 0) return;
+      const line = this.items.length;
+      const item = readLine(piece.subarray(start, stop), { line, prev: this.#prev, allowRedacted: this.#allowRedacted });
+      if (item.seq !== line) throw new LedgerError("corrupt", `seq is ${item.seq}`, { line });
+      if (item.prev !== this.#prev) throw new LedgerError("corrupt", "prev is not the hash of the previous event", { line });
+      this.#batch = follow(this.#batch, item);
+      this.items.push(deepFreeze(item));
+      this.#prev = item.hash;
+      this.end = from + stop + 1;
+      if (this.#batch.last < this.items.length) this.whole = { count: this.items.length, end: this.end };
+    }
+  }
+
+  /** Refuses a file of `size` bytes that does not end with a complete command. */
+  assertWhole(size: number): void {
+    const { items, whole } = this;
+    const facts = { tailBytes: size - whole.end };
+    if (this.end < size) throw new LedgerError("torn", "incomplete last line", { line: items.length, facts });
+    if (whole.count < items.length) throw new LedgerError("torn", `the last command is incomplete, only ${items.length - whole.count} of its events were written`, { line: whole.count, facts });
+    if (items.length === 0) throw new LedgerError("corrupt", "the ledger is empty");
+  }
+}
+
+export function countLines(bytes: Uint8Array): number {
+  let count = 0;
+  for (let at = bytes.indexOf(LF); at >= 0; at = bytes.indexOf(LF, at + 1)) count++;
+  return count;
 }
 
 /** The events that one command wrote, by `seq`. An event without a command is a batch of its own. */
@@ -94,14 +122,18 @@ function follow(batch: Batch, item: LedgerEvent | RedactedEvent): Batch {
   const first = seq - (command?.index ?? 0);
   const last = first + (command?.count ?? 1) - 1;
   const continues = first === batch.first && last === batch.last && command !== undefined && command.key === batch.key && command.fingerprint === batch.fingerprint;
-  if (!continues && (first <= batch.last || last < seq)) throw new LedgerError("corrupt", "the event does not fit into the command it names, or interrupts another one", { line: seq });
+  if ((!continues && first <= batch.last) || last < seq) throw new LedgerError("corrupt", "the event does not fit into the command it names, or interrupts another one", { line: seq });
   return { first, last, ...(command && { key: command.key, fingerprint: command.fingerprint }) };
 }
 
-function readLine(bytes: Uint8Array, line: number, allowRedacted: boolean): LedgerEvent | RedactedEvent {
+interface Place { line: number; prev: Sha256; allowRedacted: boolean }
+
+function readLine(bytes: Uint8Array, { line, prev, allowRedacted }: Place): LedgerEvent | RedactedEvent {
+  let text: string | undefined;
+  let value: unknown;
   try {
-    const text = UTF8.decode(bytes);
-    const value: unknown = JSON.parse(text);
+    text = UTF8.decode(bytes);
+    value = JSON.parse(text);
     if (allowRedacted && check(RedactedEvent, value).ok) {
       const stub = value as RedactedEvent;
       if (jcs(stub) !== text) throw new Error("not in canonical form");
@@ -114,8 +146,35 @@ function readLine(bytes: Uint8Array, line: number, allowRedacted: boolean): Ledg
     if (canonical !== text) throw new Error("not in canonical form");
     return value;
   } catch (cause) {
+    if (isFromLaterVersion(value, text, { line, prev })) throw new LedgerError("too_new", `written by a newer version of this program: the chain is intact, the content is unknown (${(cause as Error).message})`, { line, facts: { type: value.type }, cause });
     throw new LedgerError("corrupt", (cause as Error).message, { line, cause });
   }
+}
+
+/** What the serializer of the header relies on, for an event no schema has checked. */
+const HEADER: Readonly<Record<string, RegExp>> = {
+  id: /^[0-9A-Z]{26}$/, session: /^[0-9A-Z]{26}$/, hash: /^sha256:[0-9a-f]{64}$/, prev: /^sha256:[0-9a-f]{64}$/, ts: /^[0-9TZ:.-]{1,40}$/, doc: /^[0-9a-f]{32}$/, type: /^[a-z_]+(\.[a-z_]+)*$/,
+};
+
+/**
+ * Whether a refused line is no damage: its place in the chain is right, and either it has the hash and the form of an
+ * event with content this program does not know, or it says that it has a later format. One changed byte can say that
+ * too, but then the hash is still that of version 1.
+ */
+function isFromLaterVersion(value: unknown, text: string | undefined, { line, prev }: Omit<Place, "allowRedacted">): value is { type: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const event = value as LedgerEvent;
+  if (event.seq !== line || event.prev !== prev || !Object.entries(HEADER).every(([field, form]) => {
+    const said = (value as Record<string, unknown>)[field];
+    return typeof said === "string" ? form.test(said) : (field === "session" && said === undefined) || (field === "doc" && said === null);
+  })) return false;
+  try {
+    const { hash, line: canonical } = sealEvent(event);
+    if (hash === event.hash) return canonical === text;
+  } catch {
+    // No event of version 1 has such values.
+  }
+  return Number.isSafeInteger(event.v) && event.v > 1;
 }
 
 /** Events are shared by every projection; one that changed them would make memory differ from the file. */

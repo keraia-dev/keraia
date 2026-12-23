@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { type Reach, confined } from "../src/cli/confine.ts";
@@ -80,3 +80,33 @@ test("a folder is protected by its real name, also if it does not exist yet", { 
   spawnSync(program, args, { cwd: root });
   assert.deepEqual([existsSync(later), existsSync(join(dirname(later), "now"))], [false, true]);
 }));
+
+/** Asks launchd for each name, as every library of the system does, and prints those it gets. */
+const LOOK_UP = `
+const { dlopen, ptr } = await import("bun:ffi");
+const { symbols } = dlopen("/usr/lib/libSystem.B.dylib", { mach_task_self: { args: [], returns: "u32" }, task_get_special_port: { args: ["u32", "i32", "ptr"], returns: "i32" }, bootstrap_look_up: { args: ["u32", "ptr", "ptr"], returns: "i32" } });
+const start = new Uint32Array(1), port = new Uint32Array(1);
+symbols.task_get_special_port(symbols.mach_task_self(), 4, ptr(start));
+for (const name of process.argv.slice(1)) if (symbols.bootstrap_look_up(start[0], ptr(Buffer.from(name + "\\0")), ptr(port)) === 0) console.log(name);
+`;
+/** Those of macOS 27 through which a program gets at a keychain, or puts a question about one on the screen (seen on 2026-12-23), and one that every connection with TLS needs. */
+const KEYCHAIN_SERVICES = ["com.apple.authd", "com.apple.SecurityServer", "com.apple.securityd.xpc", "com.apple.securityd.general", "com.apple.securityd.systemkeychain", "com.apple.security.octagon", "com.apple.security.kcsharing"];
+const CERTIFICATES = "com.apple.trustd.agent";
+
+// No keychain is touched to show this, and `security` is never run: a trial of that kind once left a dialog on the screen of
+// a person. The names are asked of launchd, from inside the closed sandbox only, and the folders are those of the profile.
+test("AGENT-34 a client with an invented login can neither read nor write a keychain", { skip, timeout: 60_000 }, () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "keraia-keychain-")));
+  try {
+    const closed = confined({ keychain: false }, { write: [root], ports: [] }, [process.execPath, "-e", LOOK_UP, ...KEYCHAIN_SERVICES, CERTIFICATES]);
+    // By the name of the account, whatever home the client is told. That such a folder is closed to it is shown above.
+    for (const folder of [join(userInfo().homedir, "Library/Keychains"), "/Library/Keychains"]) assert.ok(closed.some((arg) => /^PROTECT\d=/.test(arg) && arg.endsWith(`=${folder}`)), folder);
+    const { stdout, status } = spawnSync(closed[0], closed.slice(1), { cwd: root, env: { HOME: root, PATH: "/usr/bin:/bin" }, encoding: "utf8", timeout: 10_000 });
+    assert.deepEqual([stdout.split("\n").filter(Boolean), status], [[CERTIFICATES], 0]);
+    // Only for those that say so: the client of a person needs the place of its login.
+    const open = confined({}, { write: [root], ports: [] }, ["/usr/bin/true"]);
+    assert.ok(!open.some((arg) => /Keychains|SecurityServer/.test(arg)));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

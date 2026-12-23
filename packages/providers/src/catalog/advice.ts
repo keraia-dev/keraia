@@ -8,9 +8,9 @@ import type { ModelConfig, ProviderFailure } from "../types.ts";
 import type { Availability } from "./available.ts";
 import { factsOf, modelsOf } from "./facts.ts";
 import { withService } from "./resolve.ts";
-import { type WayProvider, serviceOf } from "./services.ts";
+import { serviceOf } from "./services.ts";
 
-export type Role = "generator" | "extractor" | "checker" | "auditor";
+export type Role = "generator" | "colleague" | "extractor" | "checker" | "auditor";
 export type Weakness = "no_tools" | "no_structured_output" | "small_context" | "unknown_model";
 export interface Fit { fit: "yes" | "weak" | "no"; reason?: Weakness | "terms_forbid" }
 
@@ -31,13 +31,16 @@ export function abilitiesOf(config: ModelConfig): Abilities {
 /** Whether anybody has said what the model can do: a table of ours, the listing, or the person. */
 const isKnown = (config: ModelConfig): boolean => isDescribed(config) || config.capabilities !== undefined || (config.service !== undefined && factsOf(config.service, config.model) !== undefined);
 
+/** These work with our tools; the others answer one question at a time. */
+const usesTools = (role: Role): boolean => role === "generator" || role === "colleague";
+
 export function fitOf(role: Role, config: ModelConfig): Fit {
   if (config.service !== undefined && serviceOf(config.service)?.forbids?.includes(role)) return { fit: "no", reason: "terms_forbid" };
   const { tools, structuredOutput } = abilitiesOf(config);
   // Calls can be written into an answer that the server holds to a schema (envelope.ts), but not into a mere request for one.
-  if (role === "generator" && !tools && structuredOutput !== "schema") return { fit: "no", reason: "no_tools" };
+  if (usesTools(role) && !tools && structuredOutput !== "schema") return { fit: "no", reason: "no_tools" };
   if (!isKnown(config)) return { fit: "weak", reason: "unknown_model" };
-  if (role !== "generator" && structuredOutput === "prompt") return { fit: "weak", reason: "no_structured_output" };
+  if (!usesTools(role) && structuredOutput === "prompt") return { fit: "weak", reason: "no_structured_output" };
   if (capabilitiesOf(withService(config)).context_window < COMFORTABLE_WINDOW) return { fit: "weak", reason: "small_context" };
   return { fit: "yes" };
 }
@@ -54,13 +57,14 @@ export function sameFamily(a: ModelConfig, b: ModelConfig): boolean | undefined 
  */
 export const DEFAULT_AUDITOR = { service: "google", provider: "gemini", model: "gemini-helium", decided: "2026-12-23" } as const;
 
-type Candidate = { service: string; provider: WayProvider; model: string };
-/** The default, the same model through a gateway, then one model of each further family. No order of quality. */
+type Candidate = { service: string; provider: ModelConfig["provider"]; model: string };
+/** The default, the same model through a gateway, then one model of each further family, at last through the clients of the vendors. No order of quality. */
 const AUDITORS: readonly Candidate[] = [
   DEFAULT_AUDITOR,
   { service: "openrouter", provider: "openai-chat", model: "google/gemini-helium" }, { service: "vercel", provider: "openai-chat", model: "google/gemini-helium" }, { service: "opencode", provider: "gemini", model: "gemini-helium" },
   { service: "anthropic", provider: "anthropic", model: "claude-sonnet-5-6" }, { service: "openai", provider: "openai-responses", model: "gpt-6-luna" }, { service: "mistral", provider: "openai-responses", model: "mistral-large-4" },
   { service: "openrouter", provider: "openai-chat", model: "anthropic/claude-sonnet-5.6" }, { service: "groq", provider: "openai-chat", model: "openai/gpt-oss-120b" },
+  { service: "codex", provider: "codex-cli", model: "gpt-6.2-sol" }, { service: "claude-agent", provider: "claude-cli", model: "claude-sonnet-5-6" },
 ];
 
 export interface Recommendation extends Candidate {
@@ -69,11 +73,18 @@ export interface Recommendation extends Candidate {
   message: string;
 }
 
-/** An auditor for what this writer writes. A suggestion: whoever shows it leaves the choice as it is until the person changes it. */
-export function recommendAuditor(writer: ModelConfig, found: readonly Availability[]): Recommendation {
-  const others = AUDITORS.filter(({ service: _, ...candidate }) => sameFamily(writer, candidate as ModelConfig) === false || sameFamily(writer, writer) === undefined);
-  const isReady = ({ service }: Candidate) => found.some((entry) => entry.service === service && entry.state === "ready");
-  const { service, provider, model } = others.find(isReady) ?? others[0]!;
+/**
+ * An auditor for what this writer writes, and `others` who take part. First somebody who is ready, then the client of a
+ * vendor that is installed and that nobody has asked yet, and only then somebody who needs a key first. A suggestion:
+ * whoever shows it leaves the choice as it is until the person changes it.
+ */
+export function recommendAuditor(writer: ModelConfig, found: readonly Availability[], others: readonly ModelConfig[] = []): Recommendation {
+  const candidates = AUDITORS.filter(({ service: _, ...candidate }) => [writer, ...others].every((one) => sameFamily(one, candidate as ModelConfig) === false || sameFamily(one, one) === undefined));
+  const isIn = (state: Availability["state"]) => ({ service }: Candidate) => found.some((entry) => entry.service === service && entry.state === state);
+  const isAgent = ({ service }: Candidate) => serviceOf(service)!.kind === "agent";
+  const [isReady, isUnchecked] = [isIn("ready"), isIn("not_checked")];
+  const chosen = candidates.find(isReady) ?? candidates.find((one) => isAgent(one) && isUnchecked(one)) ?? candidates[0] ?? DEFAULT_AUDITOR;
+  const { service, provider, model } = chosen;
   const { name, keyVariable, terms } = serviceOf(service)!;
   const isDefault = familyOf(model) === familyOf(DEFAULT_AUDITOR.model);
   const free = terms.find(({ plan, training }) => plan === "free" && training === "yes");
@@ -81,7 +92,8 @@ export function recommendAuditor(writer: ModelConfig, found: readonly Availabili
     isDefault ? `${model} at ${name} is the default auditor: a low price, and another family than the writer, so the two are less likely to share a mistake.` : `The default auditor is of the same family as the writer, so ${model} at ${name} is suggested: a model of another family is less likely to share its mistakes.`,
     "How well it finds errors has not been measured yet.",
     ...(free ? [`On the free plan, what you send may be used for training${free.humanReview === "yes" ? " and read by people" : ""}: use a paid key for unpublished text.`] : []),
-    ...(isReady({ service, provider, model }) ? [] : [`It needs a key in ${keyVariable}.`]),
+    ...(isAgent(chosen) ? ["It uses the limits of your plan."] : []),
+    ...(isReady(chosen) ? [] : [isAgent(chosen) ? `${name} is installed, and nobody has checked yet whether somebody is signed in: do that first.` : `It needs a key in ${keyVariable}.`]),
   ].join(" ");
   return { role: "auditor", service, provider, model, reason: isDefault ? "default_auditor" : "other_family", message };
 }

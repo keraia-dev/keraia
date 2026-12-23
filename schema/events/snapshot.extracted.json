@@ -103,6 +103,10 @@
                   "type": "string"
                 },
                 {
+                  "const": "colleague",
+                  "type": "string"
+                },
+                {
                   "const": "extractor",
                   "type": "string"
                 },
@@ -444,6 +448,10 @@
                   "type": "integer"
                 }
               }
+            },
+            "unsandboxed": {
+              "const": true,
+              "type": "boolean"
             }
           }
         },
