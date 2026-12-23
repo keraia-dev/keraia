@@ -9,7 +9,7 @@ import { Mock } from "../../../docs/api/examples/mock.ts";
 import { App } from "../src/app.ts";
 
 for (const [cols, rows] of [[80, 24], [120, 40]] as const)
-test(`keyboard story from first run through the signed bundle at ${cols}×${rows}`, { timeout: 60_000 }, async () => {
+test(`keyboard story from first run through the signed bundle at ${cols}×${rows}`, { timeout: 20_000 }, async () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "tui-story-")));
   writeFileSync(join(root, "keraia.toml"), "");
   const log: string[] = [];

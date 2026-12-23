@@ -215,3 +215,16 @@ test("a busy server retries a message with its original key and replayed respons
     assert.equal(repeated.cursor, session.cursor);
   });
 });
+
+test("a program is done when it exits, even if what it started keeps its output open", async () => {
+  // The started process outlives the program, as a server does. Its number comes back in the output.
+  const answers = {
+    launcher: { run: `sleep 10 & echo '{"ok":false,"error":{"code":"future","message":"'$!'"}}'; exit 1`, code: "future", pid: (error: any) => error.message },
+    command: { run: "sleep 10 & echo $! >&2; exit 3", code: "command_failed", pid: (error: any) => error.details.output },
+  };
+  for (const [kind, { run, code, pid }] of Object.entries(answers)) {
+    const error = await runLauncher("/", new AbortController().signal, { run: ["/bin/sh", "-c", run], isLauncher: kind === "launcher" }).catch(e => e);
+    assert.equal(error.code, code);
+    assert.ok(process.kill(Number(pid(error)), "SIGTERM"), kind + " was waited for beyond its exit");
+  }
+});

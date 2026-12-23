@@ -17,18 +17,42 @@ export function findProject(folder: string): string {
 
 export type Offer = { run: string[]; isLauncher: boolean; effect?: string };
 
+/** For output that is still in the pipes after the exit, when somebody else keeps them open. */
+const REST_MS = 1000;
+
+/** Waits for the exit, not for the end of the output: a server that the program leaves behind may have inherited it. */
+function execute(run: string[], cwd: string, signal: AbortSignal) {
+  return new Promise<{ exit: number; stdout: string; stderr: string }>((resolve, reject) => {
+    // Only a callback of the event loop is safe: called from elsewhere, Bun 1.4 can emit all events of a quick child
+    // before `spawn` returns, and nobody hears them.
+    setImmediate(() => {
+      try {
+        const child = spawn(run[0]!, run.slice(1), { cwd, signal, stdio: ["ignore", "pipe", "pipe"], shell: false });
+        let stdout = "", stderr = "";
+        child.stdout.setEncoding("utf8").on("data", part => { stdout += part; });
+        child.stderr.setEncoding("utf8").on("data", part => { stderr += part; });
+        let rest: ReturnType<typeof setTimeout> | undefined;
+        const finish = () => {
+          clearTimeout(rest);
+          child.stdout.destroy();
+          child.stderr.destroy();
+          resolve({ exit: child.exitCode ?? -1, stdout, stderr });
+        };
+        const exited = () => { rest ??= setTimeout(finish, REST_MS); };
+        child.once("error", reject).once("exit", exited).once("close", finish);
+        if (child.exitCode !== null || child.signalCode !== null) exited();
+      } catch (error) { reject(error); }
+    });
+  });
+}
+
 export async function runLauncher(root: string, signal: AbortSignal, offer?: Offer): Promise<void> {
   const run = offer?.run ?? ["keraia", "serve", "--detach"];
   if (!Array.isArray(run) || !run[0] || run.some(arg => typeof arg !== "string" || arg.includes("\0"))) {
     throw { code: "invalid_launcher", message: t.invalidLauncher };
   }
-  let stdout = "", stderr = "";
-  const exit = await new Promise<number>((resolve, reject) => {
-    const child = spawn(run[0]!, run.slice(1), { cwd: root, signal, stdio: ["ignore", "pipe", "pipe"], shell: false });
-    child.stdout.setEncoding("utf8").on("data", part => { stdout += part; });
-    child.stderr.setEncoding("utf8").on("data", part => { stderr += part; });
-    child.once("error", () => reject({ code: "launch_failed", message: t.launcher, offer }));
-    child.once("close", code => resolve(code ?? -1));
+  const { exit, stdout, stderr } = await execute(run, root, signal).catch(() => {
+    throw { code: "launch_failed", message: t.launcher, offer };
   });
   const details = { exit, output: stdout + stderr };
   if (offer && !offer.isLauncher) {
