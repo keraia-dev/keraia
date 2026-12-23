@@ -199,13 +199,13 @@ const DAY = 24 * 3_600_000;
 /** These say that a registry gave no answer. Any other reason is one. */
 const SILENCE: ReadonlySet<string> = new Set(["offline", "timeout", "registry_unavailable", "text_unavailable"]);
 
-/** Cited works with a DOI or an arXiv ID for which no registry has said within a day whether they were retracted. */
+/** Cited works with a DOI or an arXiv ID for which no registry has said within a day, and under all names they have now, whether they were retracted. */
 function retractionsUnchecked(view: DocumentView, claims: readonly ClaimStatus[], at: string): Obligation[] {
   const cited = new Set(claims.flatMap(({ version }) => fragmentsOf(view, version).flatMap((found): SourceId[] => (found ? [found.source] : []))));
   // A cached answer keeps the time at which it was given, so a check recorded a moment ago may be weeks old. A time in the future proves nothing either.
   const isFresh = (then: string) => Math.abs(Date.parse(at) - Date.parse(then)) <= DAY;
   return [...cited].filter((source) => [source, ...(view.state.sources.get(source)?.aliases ?? [])].some((id) => doiOfSource(id) !== undefined)).flatMap((source): Obligation[] => {
-    const answers = (view.state.checks.get(source) ?? []).filter(({ ts, actor, data }) => actor.kind === "kernel" && data.code === "D-RETRACT" && isFresh(ts) && (data.responses ?? []).every((response) => isFresh(response.fetch.at)));
+    const answers = (view.state.checks.get(source) ?? []).filter(({ seq, ts, actor, data }) => actor.kind === "kernel" && data.code === "D-RETRACT" && seq > (view.state.named.get(source) ?? -1) && isFresh(ts) && (data.responses ?? []).every((response) => isFresh(response.fetch.at)));
     const reasons = answers.map(({ data }) => ("reason" in data ? data.reason : undefined));
     const last = reasons.at(-1);
     return reasons.some((reason) => reason === undefined || !SILENCE.has(reason)) ? [] : [{ code: "retraction_unchecked", source, check: "D-RETRACT", ...(last && { reason: last }) }];

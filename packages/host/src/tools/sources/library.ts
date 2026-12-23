@@ -5,12 +5,12 @@
 // repeated without doing anything twice (SRC-08).
 
 import { KERNEL_ACTOR, jcs, newUlid } from "@keraia/kernel/core";
-import { type CslItem, draftCheck, IDENTITY_ALGORITHM, RETRACTION_ALGORITHM } from "@keraia/kernel/registry";
+import { type CheckDraft, type CslItem, draftCheck, IDENTITY_ALGORITHM, RETRACTION_ALGORITHM } from "@keraia/kernel/registry";
 import type { AlgorithmId, CheckReason, ExtractionFailure, Sha256, SourceId, Verdict } from "@keraia/schema";
 import { type LibraryItem, withText } from "@keraia/sources";
 import type { HostPorts, State, Transaction } from "../../ports.ts";
 import type { Registries } from "./registries.ts";
-import { describe, isTechnical, recordChecks, register } from "./register.ts";
+import { describe, isTechnical, recordChecks, register, renew } from "./register.ts";
 import { checkOf, isReadable, ofProject, sourceOf, sourcesState } from "./state.ts";
 import { type TextLimits, type TextPorts, checkWork, compareText, fileText, openText } from "./texts.ts";
 
@@ -97,20 +97,23 @@ export async function identifyFile(ports: TextPorts & Pick<HostPorts, "clock">, 
   const id = fileId(item.sha256);
   const description = await describe(ports, registries, { id, csl: item.csl satisfies CslItem }, "library", signal);
   if ("unknown" in description && description.silent) return;
-  await ports.journal.record((tx) => {
+  const { value: work } = await ports.journal.record((tx) => {
     const state = tx.of(sourcesState);
     // Somebody else may have identified it in the meantime.
     if (sourceOf(state, id)?.id !== id) return;
-    if ("unknown" in description) { recordChecks(tx, id, description.checks); return; }
+    // What the registries say is about the entry or the guess, and not about the file: that stays what it is, a file nobody knows.
+    const stays = (checks: readonly CheckDraft[], reason: CheckReason) => { recordChecks(tx, id, checks.filter(({ code }) => code !== "D-VERSION").map((check) => ({ ...check, verdict: "inconclusive" as const, reason: check.code === "D-ID" ? reason : "no_identifier" }))); };
+    if ("unknown" in description) { stays(description.checks, description.unknown); return; }
     const texts = state.texts.get(item.sha256);
     const fit = texts && compareText(tx, description.known.facts, texts).verdict;
     // An entry of the person may be wrong and a guess even more so: a file must not become a work whose title it does not have.
     if (fit === "fail" || (item.from === "text" && fit !== "pass")) {
-      const [identity, ...others] = description.known.checks;
-      recordChecks(tx, id, [{ ...identity!, verdict: "inconclusive", reason: "ambiguous_match" }, ...others.filter(({ code }) => code === "D-RETRACT").map((check) => ({ ...check, verdict: "inconclusive" as const, reason: "no_identifier" as const }))]);
+      stays(description.known.checks, "ambiguous_match");
       return;
     }
-    const { id: work } = register(tx, description.known);
-    if (texts) checkWork(tx, description.known.facts, work, item.sha256, texts);
+    const registered = register(tx, description.known);
+    if (texts) checkWork(tx, registered.facts, registered.id, item.sha256, texts);
+    return registered;
   });
+  if (work && !work.isNew) await renew(ports, registries, work.id, signal);
 }

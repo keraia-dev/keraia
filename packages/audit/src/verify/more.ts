@@ -9,7 +9,7 @@ import { LIMITS, type Pace } from "../bundle/limits.ts";
 import { type TextExtractor, hashJson, jcs, sha256 } from "@keraia/kernel/core";
 import { type Answer, Answers, type EntryStatus, type Notice, type Question, cslItem, deriveEntry, deriveSourceChecks, entryChecks, readAnswer } from "@keraia/kernel/registry";
 import type { Findings } from "./findings.ts";
-import { entriesOf } from "./registries.ts";
+import { entriesOf, isFile } from "./registries.ts";
 import type { Texts } from "./texts.ts";
 
 // ---- 11.1: the checked file ----
@@ -95,7 +95,7 @@ function subjectsOf(events: readonly LedgerEvent[], texts: Texts): { source?: So
       const { source, aliases, csl } = event.data;
       const checks = recorded.get(source);
       const record = texts.json(csl);
-      return checks && record ? [{ source, name: source, checks, derive: (known: Answers) => deriveSourceChecks({ id: source, aliases, csl: cslItem(record) }, known) }] : [];
+      return checks && record && !isFile(source) ? [{ source, name: source, checks, derive: (known: Answers) => deriveSourceChecks({ id: source, aliases, csl: cslItem(record) }, known) }] : [];
     }
     if (event.type === "bibliography.recorded") return (entriesOf(event, texts) ?? []).flatMap(({ key, csl }, i) => {
       const checks = recorded.get(`${event.data.bibliography} ${i}`);

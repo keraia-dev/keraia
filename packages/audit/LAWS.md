@@ -99,3 +99,4 @@ The export of a bundle, its report and the offline verification. Nothing here gi
 | V19. A history that makes no sense gets a verdict like any other. A verifier that trips over a bundle would say nothing about it. | `test/verify/nonsense.test.ts`: "gets a verdict and no excuse" |
 | V20. The rules of the format for which the corpus has no case are tried as well. | `test/verify/rules.test.ts`: "a verifier also notices" |
 | V21. Long work gives the event loop its turn, and ends when somebody wants that. | `test/verify/answer.test.ts`: "leaves room for others while it is made" |
+| V22. A file of a person that nobody could identify neither passes nor fails by the word of a registry. | `test/verify/rules.test.ts`: "has no result that a registry could give: it neither passes nor fails" |

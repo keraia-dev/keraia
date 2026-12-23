@@ -10,7 +10,7 @@ import { deriveRetraction } from "@keraia/kernel/registry";
 import { settle } from "@keraia/sources";
 import { FakeRegistries } from "../../../kernel/test/support/registry.ts";
 import type { Site } from "../sources/support.ts";
-import { PAPER } from "./changes.ts";
+import { PAPER, ofProject } from "./changes.ts";
 import { DAY, LONG, type Room, newDocument, open, papers } from "./support.ts";
 
 /** The last word on a retraction, as it is recorded. */
@@ -85,4 +85,16 @@ test("RELEASE-03 a person can accept that a registry is silent, and only as long
   room.seams.clock.advance(DAY + 1_000);
   await room.gate();
   assert.equal(found(room).verdict, "fail");
+});
+
+test("RELEASE-03 a name that the work got after the last gate is asked about, however fresh the answers about the others are", LONG, async () => {
+  const world = papers();
+  const room = await open(newDocument(), { world });
+  await room.ready();
+  const { type, actor, data } = room.events("source.registered").find((event) => event.data.source === PAPER)!;
+  world.works.push({ title: world.works[0]!.title, authors: world.works[0]!.authors, year: 2019, arxiv: "1901.00001", withdrawn: true });
+  await room.record(ofProject({ type, actor, data: { ...data, aliases: [...data.aliases, "arxiv:1901.00001"] } }));
+  const shown = await room.gate();
+  assert.deepEqual([found(room).verdict, found(room).flags], ["pass", ["other_version_retracted"]]);
+  assert.deepEqual([shown.state, [...new Set(shown.obligations.map(({ code, flag }) => `${code} ${flag}`))]], ["blocked", ["flag_unresolved other_version_retracted"]]);
 });

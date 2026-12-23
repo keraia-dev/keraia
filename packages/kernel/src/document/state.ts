@@ -51,6 +51,8 @@ export interface DocumentState {
   fragments: Map<Ulid, FragmentFacts>;
   sources: Map<SourceId, EventData<"source.registered">>;
   merged: Map<SourceId, SourceId>;
+  /** Where a work got the last of its names. What was asked before that was not asked about all of them. */
+  named: Map<SourceId, number>;
   bibkeys: Map<SourceId, string>;
   traces: Map<Ulid, LedgerEvent<"search.performed">>;
   claimDocuments: Map<Ulid, Slug>;
@@ -85,7 +87,7 @@ const aboutClaim = (state: DocumentState, event: LedgerEvent<"claim.revised" | "
 export const documentState: Projection<DocumentState> = {
   init: () => ({
     handles: handleIndex.init(), sessions: new Map(), documents: new Map(), plans: new Map(), confirmations: [], planSignatures: [], policies: new Map(), glossary: [],
-    snapshots: new Map(), texts: new Map(), fragments: new Map(), sources: new Map(), merged: new Map(), bibkeys: new Map(), traces: new Map(),
+    snapshots: new Map(), texts: new Map(), fragments: new Map(), sources: new Map(), merged: new Map(), named: new Map(), bibkeys: new Map(), traces: new Map(),
     claimDocuments: new Map(), claimEvents: new Map(), checks: new Map(), decisions: new Map(), audits: [], auditEnds: new Map(), runs: [], commands: [], work: workHistory.init(), unlisted: Infinity, outputs: new Map(),
   }),
   on: {
@@ -111,8 +113,12 @@ export const documentState: Projection<DocumentState> = {
     },
     // The first one counts: people sign claims under its ID, and a later event must not exchange what they have seen.
     "search.performed": (state, event) => { if (!state.traces.has(event.data.trace)) state.traces.set(event.data.trace, event); },
-    "source.registered": (state, { data }) => { state.sources.set(data.source, data); },
-    "source.merged": (state, { data }) => { state.merged.set(data.from, data.into); },
+    "source.registered": (state, { seq, data }) => {
+      const known = state.sources.get(data.source)?.aliases;
+      if (!known || data.aliases.some((alias) => !known.includes(alias))) state.named.set(data.source, seq);
+      state.sources.set(data.source, data);
+    },
+    "source.merged": (state, { seq, data }) => { state.merged.set(data.from, data.into); state.named.set(data.into, seq); },
     "bibkey.assigned": (state, { data }) => { state.bibkeys.set(data.source, data.key); },
     "snapshot.stored": (state, { data: { content, attempts: _attempts, degraded: _degraded, ...facts } }) => {
       // The same bytes may be filed under another source, and nobody extracts them twice.

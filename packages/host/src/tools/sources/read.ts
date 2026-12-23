@@ -8,7 +8,7 @@ import { type Selection, selectPassages } from "./cards.ts";
 import { type Desk, extractorOf, questionOf, sourceTarget } from "./desk.ts";
 import { DATA_NOTE, checkLine, named, passage, quoted, readLine } from "./present.ts";
 import { type ReadableCopy, obtainText, recordOf } from "./reading.ts";
-import { cslOfId, describe, isOutdated, recordNews, recordedCsl, register } from "./register.ts";
+import { cslOfId, describe, isOutdated, recordedCsl, register, renew } from "./register.ts";
 import { checkOf, issueHandles, sourceOf, sourcesState, textCheck, viewOf } from "./state.ts";
 
 /** Characters of passages in one result: about eight thousand tokens with the lines around them. */
@@ -55,10 +55,15 @@ export async function resolveWork(desk: Desk, handle: Handle, id: SourceId, sign
     return { finish: () => ({ content, output: { status: "unknown", id } }) };
   }
   const description = await describe(ports, registries, { id, csl }, "registry", signal);
-  if ("known" in description) return (await ports.journal.record((tx) => register(tx, description.known))).value;
-  const { unknown: reason, silent, checks } = description;
+  if ("known" in description) {
+    const { value } = await ports.journal.record((tx) => register(tx, description.known));
+    if (!value.isNew) await renew(ports, registries, value.id, signal);
+    return value;
+  }
+  const { unknown: reason, silent } = description;
   if (known) {
-    await ports.journal.record((tx) => { recordNews(tx, sourceOf(tx.of(sourcesState), known.id)!.id, checks, ports.clock.now()); });
+    // Silence says nothing about its identity.
+    await renew(ports, registries, known.id, signal, !silent);
     return { id: known.id, merged: [] };
   }
   const content = silent

@@ -23,6 +23,7 @@ import { LIMITS } from "../../src/limits.ts";
 import { createOutside } from "../../src/outside/index.ts";
 import type { CheckerPort, Core, State } from "../../src/ports/index.ts";
 import { createStart } from "../../src/start/index.ts";
+import { buryOwner } from "../sessions/copies.ts";
 import { type ScriptedModels, scriptedModels } from "../support/models.ts";
 import { type TestSeams, testSeams } from "../support/seams.ts";
 import { type TestServer, startTestServer } from "../support/server.ts";
@@ -336,6 +337,7 @@ export function copyOf(root: string): string {
   const folder = mkdtempSync(join(tmpdir(), "krc-"));
   after(() => { rmSync(folder, { recursive: true, force: true }); });
   cpSync(root, folder, { recursive: true, filter: (path) => !/\.sock$/.test(path) });
+  buryOwner(folder);
   return folder;
 }
 

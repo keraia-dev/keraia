@@ -324,6 +324,7 @@ What bars a release follows from the ledger alone, so the gate and a verifier fi
 | G13. Nobody chooses the sample, and it is never drawn again. | `../audit/test/verify/sample.test.ts`: "grows with another audit by the share of the first draw, and is never drawn again" |
 | G14. A draw that the gate forgot bars the release. | `../audit/test/verify/sample.test.ts`: "is missed if the gate forgot to draw it" |
 | G15. Every decision that changed a label or removed an obligation stands above the signature. | `../audit/test/verify/statement.test.ts`: "lists every word of the authors, everything kept without a verdict, and every signature with its decision" |
+| G16. An answer about a retraction counts only for the names the work had when it was asked for. | `../audit/test/verify/obligations.test.ts`: "counts only for the names the work had when it was asked for" |
 
 ## Architecture
 

@@ -337,13 +337,14 @@ class Obligations:
                         self._open("flag_unresolved", obligation, f"{code}: {result.get('reason')}")
 
     def _retractions(self) -> set:
-        """The sources whose last look at retractions is too old or had no answer. Accepted ones are among them."""
+        """The sources whose last look at retractions is too old, had no answer or did not know all their names. Accepted ones are among them."""
         found = set()
         for source in dict.fromkeys(source for version in self.state.kept for source in self.state.sources(version)):
             if not any(name.startswith(("doi:", "arxiv:")) for name in self.history.names_of(source)):
                 continue
+            named = self.history.named_at(source)
             looks = [event for event in self.history.anywhere("D-RETRACT")
-                     if event["actor"]["kind"] == "kernel" and event["data"]["target"].get("source") and self.history.canonical(event["data"]["target"]["source"]) == source]
+                     if event["actor"]["kind"] == "kernel" and event["seq"] > named and event["data"]["target"].get("source") and self.history.canonical(event["data"]["target"]["source"]) == source]
             if any(event["data"].get("reason") not in SILENT and self._near(_time(event), *_fetched(event)) for event in looks):
                 continue
             found.add(source)

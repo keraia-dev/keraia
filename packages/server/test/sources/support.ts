@@ -30,6 +30,7 @@ import { createJobs } from "../../src/jobs/index.ts";
 import type { Core, CreateModule, JobRequest, Models, State } from "../../src/ports/index.ts";
 import { createSourcesWith } from "../../src/sources/index.ts";
 import type { Scan } from "../../src/sources/scan.ts";
+import { assertDerived } from "../support/derived.ts";
 import { ledgerOf, newProject, settingsIn } from "../support/project.ts";
 import { testSeams } from "../support/seams.ts";
 import { type TestServer, startTestServer } from "../support/server.ts";
@@ -226,12 +227,18 @@ export async function startSources({ root = newProject(), site = () => undefined
   };
   Object.defineProperty(server, "events", { get: () => ledgerOf(root) });
   return Object.assign(server as typeof server & { readonly events: LedgerEvent[] }, {
-    core, net, extractor, passing, finished: (job: Ulid) => passing(endOf(job).promise),
+    core, net, extractor, passing,
+    async finished(job: Ulid) {
+      const report = await passing(endOf(job).promise);
+      await assertDerived(ledgerOf(root), core.blobs);
+      return report;
+    },
     async call(name: string, args: object, { session: caller = SESSION, signal = new AbortController().signal }: { session?: Ulid; signal?: AbortSignal } = {}): Promise<Called> {
       const tool = tools.find(({ spec }) => spec.name === name);
       assert.ok(tool, `there is no tool ${name}`);
       const finish = await passing(tool.run({ invocation: "01KE0000000000000000000009", session: caller, arguments: args, signal }));
       const { value, events } = await core.journal.record((tx) => finish(tx));
+      await assertDerived(ledgerOf(root), core.blobs);
       return { sources: [], ...value, events };
     },
   });

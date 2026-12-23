@@ -51,7 +51,7 @@ export async function checkRegistries(events: readonly LedgerEvent[], texts: Tex
 
   for (const [i, event] of events.entries()) {
     const { type, data } = event;
-    if (type === "source.registered") for (const id of [data.source, ...data.aliases]) sources.set(id, data);
+    if (type === "source.registered") sources.set(data.source, data);
     if (type === "snapshot.extracted" && data.outcome === "ok") extracted.set(data.snapshot, data);
     if (type === "snapshot.stored") stored.push(data);
     if (includesWork && type === "workspace.written") { const hash = texts.contentHash(data.blob); if (hash) written.add(hash); }
@@ -69,7 +69,10 @@ export async function checkRegistries(events: readonly LedgerEvent[], texts: Tex
     if (algorithm !== KNOWN[code]) { findings.add("registries", "other_algorithm", { seq: event.seq, detail: algorithm }); continue; }
     if (FROM_ANSWERS[code] && "source" in target) {
       const source = sources.get(target.source);
-      if (source) {
+      if (isFile(target.source)) {
+        if (data.verdict !== "inconclusive") differs(event, "a file that is known as no work has nothing to pass or fail");
+      } else if (!source) findings.add("registries", "response_missing", { seq: event.seq, source: target.source, detail: "the record of the work is not in the bundle" });
+      else {
         const csl = texts.json(source.csl);
         if (csl === undefined) findings.add("registries", "response_missing", { seq: event.seq, source: target.source, detail: "the record of the work is not in the bundle" });
         // Whether there is a later version is asked of the work that D-ID found.
@@ -129,6 +132,9 @@ function read(responses: readonly RegistryResponse[], texts: Texts): [known: Ans
   }
   return [known, foreign, absent];
 }
+
+/** A file that nobody could identify. Of the work in it no registry says anything, only of the entry or the title that somebody gave it. */
+export const isFile = (source: SourceId): boolean => source.startsWith("file:");
 
 /** `flags` are a set. Which algorithm and which answers there were is compared elsewhere. */
 function isSame(recorded: CheckRecord, derived: CheckDraft): boolean {

@@ -28,7 +28,7 @@ export interface KnownSource {
 }
 
 /** The last result of a check of a source, or of one of its texts. */
-export interface SourceCheck extends Pick<CheckRecord, "code" | "verdict" | "flags"> { readonly reason?: CheckReason; readonly at: string; readonly seq: number; readonly snapshot?: Sha256 }
+export interface SourceCheck extends Pick<CheckRecord, "code" | "verdict" | "flags"> { readonly reason?: CheckReason; readonly at: string; readonly seq: number; readonly snapshot?: Sha256; /** The work has got another name since, about which nobody was asked. */ readonly partial?: true }
 
 export interface SourcesState {
   readonly sources: Map<SourceId, KnownSource>;
@@ -52,6 +52,11 @@ export interface SourcesState {
 
 const keyOf = (target: HandleTarget): string => jcs(target.kind === "web" ? { kind: "web", id: target.id } : target);
 
+const renamed = ({ checks }: SourcesState, source: SourceId): void => {
+  const found = checks.get(source);
+  if (found) checks.set(source, found.map((check) => (check.code === "D-RETRACT" ? { ...check, partial: true } : check)));
+};
+
 export const sourcesState: Projection<SourcesState> = {
   init: () => ({
     sources: new Map(), owners: new Map(), merged: new Map(), filed: new Map(), texts: new Map(), failures: new Map(), fragments: new Map(), tables: [],
@@ -60,11 +65,15 @@ export const sourcesState: Projection<SourcesState> = {
   on: {
     "source.registered": (state, { data }) => {
       const known = state.sources.get(data.source);
+      if (data.aliases.some((alias) => !known?.facts.aliases.includes(alias))) renamed(state, data.source);
       if (known) known.facts = data;
       else state.sources.set(data.source, { facts: data, copies: [] });
       for (const id of [data.source, ...data.aliases]) state.owners.set(id, data.source);
     },
-    "source.merged": (state, { data }) => { if (data.from !== data.into) state.merged.set(data.from, data.into); },
+    "source.merged": (state, { data }) => {
+      if (data.from !== data.into) state.merged.set(data.from, data.into);
+      renamed(state, data.into);
+    },
     "snapshot.stored": (state, { data: { attempts, ...facts } }) => {
       const copies = state.sources.get(facts.source)?.copies;
       const known = copies?.find((copy) => copy.facts.content.sha256 === facts.content.sha256);

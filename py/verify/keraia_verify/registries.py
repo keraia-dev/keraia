@@ -102,6 +102,10 @@ class Registries:
             return self._snapshot(target)
         if "source" not in target and "bibliography" not in target:
             raise Differs("this check has no such target")
+        if target.get("source", "").startswith("file:"):
+            if about["verdict"] != "inconclusive":
+                raise Differs("a file that is known as no work has nothing to pass or fail")
+            return None
         lookups = Lookups(about.get("responses", []), self.bundle.blobs.content)
         if lookups.unasked:
             raise Differs("an answer to no question of this format")
@@ -173,7 +177,8 @@ class Registries:
             raise Missing("the text of the source")
         source = target.get("source", stored["source"])
         item = self._item({"source": source})
-        titles = [title] if (title := string(item.get("title"))) else []
+        # The name of a file stands where nobody knows the title. It says nothing about the text.
+        titles = [title] if (title := string(item.get("title"))) and not title.lower().endswith(".pdf") else []
         authors = persons(item.get("author"))
         return status.snapshot(text, structure["pages"], [source, *self.registered[source]["aliases"]], titles, authors[0] if authors else None).shown
 

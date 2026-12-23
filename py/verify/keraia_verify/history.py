@@ -257,6 +257,19 @@ class History:
         names = {name for name in self._registered if self.canonical(name) == source} | {source}
         return names | {alias for name in names if name in self._registered for alias in self._registered[name]["aliases"]}
 
+    def named_at(self, source: str) -> int:
+        """Where the source got the last of its names. Who asked before that did not ask about all of them."""
+        at, known = -1, None
+        for event in self.anywhere("source.registered", "source.merged"):
+            about = event["data"]
+            if event["type"] == "source.merged":
+                at = event["seq"] if about["into"] == source else at
+            elif about["source"] == source:
+                if known is None or not known.issuperset(about["aliases"]):
+                    at = event["seq"]
+                known = set(about["aliases"])
+        return at
+
     def csl(self, source: str):
         """The record of a source in CSL-JSON, or None if it is not there."""
         found = self._registered.get(source)

@@ -188,8 +188,8 @@ export async function* readingChain(client: RegistryClient, options: ReadingOpti
 
   const { title, authors, venue, year } = options.record;
   const bytes = new TextEncoder().encode([title, authors.join(", "), [venue, year].filter((part) => part !== undefined).join(", ")].filter((line) => line !== "").join("\n").normalize("NFC"));
-  // Bibliographic facts belong to nobody, and every bundle contains them anyway.
-  yield { bytes, facts: { ...factsOf({ origin: "registry:metadata", readAs: id, readVersion: "unknown" }, "metadata", bytes, "text/plain", { spdx: null, via: "registry" }), redistributable: true }, attempts: [...attempts], degraded: degraded() };
+  // These facts belong to nobody. But no license says so, and a verifier takes nobody's word for it. A bundle has them in the record of the work.
+  yield { bytes, facts: factsOf({ origin: "registry:metadata", readAs: id, readVersion: "unknown" }, "metadata", bytes, "text/plain", { spdx: null, via: "registry" }), attempts: [...attempts], degraded: degraded() };
 }
 
 /** Formulas stay as they are written: a quote must find what the registry sent. */

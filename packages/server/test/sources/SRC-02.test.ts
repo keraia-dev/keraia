@@ -3,6 +3,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { sourceOf, sourcesState } from "@keraia/host/sources";
+import { register } from "../../../host/src/tools/sources/register.ts";
+import { Answers, claimedWork, cslItem, deriveRetraction, readAnswer } from "@keraia/kernel/registry";
+import type { EventData } from "@keraia/schema";
 import { FakeRegistries } from "../../../kernel/test/support/registry.ts";
 import { type SourceServer, fakeNet, handleFor, of, openCopies, paper, pdf, registries, sessionStarted, startSources } from "./support.ts";
 
@@ -25,6 +28,28 @@ export function assertOneOwner(server: SourceServer): void {
       }
     }
   });
+}
+
+/** Every result about a retraction, each as the verifiers derive it again: with the names the work had at that place, from the answers of the result alone. */
+async function retractions(server: SourceServer) {
+  const [names, found] = [new Map<string, EventData<"source.registered">>(), [] as { source: string; verdict: string; reason?: string; flags: readonly string[] }[]];
+  for (const { type, data } of server.events) {
+    if (type === "source.registered") names.set(data.source, data);
+    if (type !== "check.recorded" || data.code !== "D-RETRACT" || !("source" in data.target)) continue;
+    const { source, aliases, csl } = names.get(data.target.source)!;
+    const claim = claimedWork(cslItem(JSON.parse(new TextDecoder().decode(await server.core.blobs.read(csl)))));
+    const answers = new Answers();
+    for (const response of data.responses ?? []) {
+      const answer = readAnswer(response, "body" in response.fetch && response.fetch.body ? await server.core.blobs.read(response.fetch.body) : undefined);
+      if (answer) answers.add(answer);
+    }
+    const again = deriveRetraction(source, aliases, answers, claim);
+    const said = { verdict: data.verdict, ...("reason" in data && { reason: data.reason }), flags: data.flags };
+    assert.deepEqual(again.open, [], `${source}: a name was not asked about`);
+    assert.deepEqual({ verdict: again.verdict, ...(again.reason && { reason: again.reason }), flags: again.flags }, said);
+    found.push({ source, ...said });
+  }
+  return found;
 }
 
 describe("SRC-02 the same source registered twice at once", () => {
@@ -67,6 +92,68 @@ describe("SRC-02 the same source registered twice at once", () => {
     assert.deepEqual(of(server.events, "source.merged").map(({ data }) => [data.from, data.into, data.reason]), [["arxiv:1901.00001", `doi:${DOI}`, "published_version"]]);
     assert.equal(again.output.source, `doi:${DOI}`);
     assert.match(again.content, /was registered as arxiv:1901\.00001\. It is the same work as doi:10\.1000\/dense/);
+    assertOneOwner(server);
+  });
+
+  describe("a preprint that only arXiv links to the article", () => {
+    const PREPRINT = "1901.00001";
+    const ARTICLE = `doi:${DOI}` as const;
+    const start = async (withdrawn: boolean) => {
+      const world = new FakeRegistries(WORK, { title: WORK.title, authors: WORK.authors, year: 2019, arxiv: PREPRINT, publishedDoi: DOI, withdrawn });
+      const seen = { offline: false };
+      const site = registries(world, (url) => (url.includes("select=") && url.includes("openalex") ? openCopies(DOI, COPY) : url === COPY ? pdf(paper(WORK.title)) : undefined));
+      const server = await startSources({ site: (url) => (seen.offline ? undefined : site(url)) });
+      const handles = { article: await handleFor(server, ARTICLE), preprint: await handleFor(server, `arxiv:${PREPRINT}`) };
+      return { server, seen, read: async (which: keyof typeof handles) => server.call("read", { source: handles[which] }) };
+    };
+
+    for (const order of [["article", "preprint"], ["preprint", "article"]] as const) {
+      test(`SRC-02 is asked about as soon as it is a name of the work, the ${order[0]} first`, async () => {
+        const { server, read } = await start(true);
+        for (const which of order) await read(which);
+        const last = (await retractions(server)).at(-1);
+        assert.deepEqual(last, { source: ARTICLE, verdict: "pass", flags: ["other_version_retracted"] }, "the notice is on record, and not only after a month");
+        assertOneOwner(server);
+      });
+    }
+
+    test("SRC-02 changes nothing if nobody has withdrawn it, and nobody asks once more", async () => {
+      const { server, read } = await start(false);
+      for (const which of ["article", "preprint"] as const) await read(which);
+      assert.deepEqual((await retractions(server)).map(({ verdict, flags }) => [verdict, flags]), [["pass", []], ["pass", []]]);
+      const before = server.events.length;
+      await read("article");
+      assert.deepEqual(of(server.events.slice(before), "check.recorded"), []);
+    });
+
+    test("SRC-02 is still a name of the work when the registries are asked about the article again after a month", async () => {
+      const { server, read } = await start(true);
+      for (const which of ["article", "preprint", "article"] as const) { await read(which); server.seams.clock.advance(31 * 24 * 3_600_000); }
+      const found = await retractions(server);
+      assert.equal(found.length, 3);
+      assert.deepEqual(found.at(-1)!.flags, ["other_version_retracted"], "the article alone says nothing of it");
+    });
+
+    test("SRC-02 and if the registries are silent by then, that is recorded as the verifiers derive it", async () => {
+      const { server, seen, read } = await start(true);
+      for (const which of ["article", "preprint"] as const) await read(which);
+      server.seams.clock.advance(31 * 24 * 3_600_000);
+      seen.offline = true;
+      await read("article");
+      const found = await retractions(server);
+      assert.deepEqual([found.length, found.at(-1)!.verdict, found.at(-1)!.reason], [3, "inconclusive", "registry_unavailable"]);
+    });
+  });
+
+  test("SRC-02 a work takes over every name of a source that turns out to be the same one", async () => {
+    const server = await startSources({ net: fakeNet(read) });
+    await server.call("read", { source: await handleFor(server, `doi:${DOI}`) });
+    const { facts } = server.core.journal.read((state) => state.of(sourcesState).sources.get(`doi:${DOI}`)!);
+    const described = (source: `doi:${string}`, aliases: `doi:${string}`[]) => ({ at: server.seams.clock.now(), facts: { ...facts, source, aliases }, checks: [] });
+    await server.core.journal.record((tx) => register(tx, described("doi:10.1000/draft", ["doi:10.48550/arxiv.1901.00001"])));
+    const { value } = await server.core.journal.record((tx) => register(tx, described("doi:10.1000/final", ["doi:10.1000/draft"])));
+    assert.deepEqual([value.id, value.merged, value.isNew], ["doi:10.1000/final", ["doi:10.1000/draft"], false]);
+    assert.deepEqual(of(server.events, "source.registered").at(-1)!.data.aliases, ["doi:10.1000/draft", "doi:10.48550/arxiv.1901.00001"]);
     assertOneOwner(server);
   });
 

@@ -49,3 +49,5 @@ Each law names the test in `tests/` that proves it.
 | PY-43. A match under one identifier does not hide what stands under another one. | `test_registries.py`: `test_every_identifier_is_judged` |
 | PY-44. A work is not called invented if no registry has its journal. | `test_registries.py`: `test_a_journal_that_nobody_indexes` |
 | PY-45. The notice of the article counts where the ID of its preprint is cited. | `test_registries.py`: `test_the_article_behind_a_preprint` |
+| PY-46. A look at retractions counts only for the names the work had at that time. | `test_findings.py`: `test_a_look_at_retractions_counts_for_the_names_of_that_time` |
+| PY-47. A file of a person that nobody could identify neither passes nor fails by the word of a registry. | `test_findings.py`: `test_a_file_that_nobody_could_identify` |

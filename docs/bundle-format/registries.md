@@ -341,7 +341,7 @@ The input is the cited ID, the other IDs of the work, the claim and the answers.
 
 ## B.14 D-SNAPSHOT-ID
 
-The input is the extracted text of a snapshot, its page structure, and the source: its IDs, the titles and authors of its CSL-JSON.
+The input is the extracted text of a snapshot, its page structure, and the source: its IDs, the titles and authors of its CSL-JSON. A title that ends in `.pdf`, in any case, is the name of a file and counts as none.
 
 1. The **beginning** is the text up to the end of the second page (of the last one, if there are fewer), counted in code points; without pages the whole text.
 2. The first match of `/\barXiv:\s?(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})v\d+\s*\[/` in it decides alone if the source has an arXiv ID: `pass` if it is one of them, else `fail other_work`.
@@ -352,5 +352,7 @@ The input is the extracted text of a snapshot, its page structure, and the sourc
 ## B.15 How a verifier repeats a recorded check
 
 For a check on an entry or a source with one of these algorithms: take the `RegistryResponse`s in `responses`, each with its body from the bundle, derive the check and compare `verdict`, `reason`, `flags` as a set, `resolved` and `reinstated`. Each response has to answer a question of B.7; one that does not makes the check `check_differs`. The responses may be more than are needed. `D-SNAPSHOT-ID` has no responses: its inputs are the text and the structure of the snapshot, which are of the class `source_text` and can be absent.
+
+Nothing is derived for a source `file:`, a file of a person that nobody could identify as a work. Its D-ID, D-RETRACT and D-VERSION are `inconclusive` with any reason; another verdict is `check_differs`. *Why:* the registries say something about the entry or the title that somebody gave the file, and not about what is in it. So no statement passes on their word and none is rejected.
 
 Two checks cannot be derived. `D-WEB-ID@1` passes if the one response is the web fetch that brought the snapshot, with the outcome `ok`, the hash of the snapshot, and `https:` in its URL and in every redirect; with another scheme it is `inconclusive no_tls`. `D-ORIGIN@1` and `D-SANDBOX@1` record what the machine saw: a verifier can only compare them with the events around them (section 9).

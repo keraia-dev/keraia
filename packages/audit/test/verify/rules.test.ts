@@ -56,6 +56,25 @@ const RULES: readonly Rule[] = [
   ["a claim that a person decided about before it was there", "labels/decision_not_valid breaks", (f) => { const { data, doc } = f.last("human.decided", (event) => event.data.decision === "sign"); if (data.decision === "sign") f.insert(f.one("plan.recorded"), { type: "human.decided", actor: PERSON, doc, data: { ...data, on: hashJson("nothing") } }); return f.chain().verify(); }],
 ];
 
+/** A file of a person with one result about it, for which nobody was asked. */
+function unknownFile(f: Forgery, code: "D-ID" | "D-RETRACT", said: { verdict: "pass" } | { verdict: "fail" | "inconclusive"; reason: "not_found" | "offline" | "ambiguous_match" }): Promise<VerifyReport | VerifyRefusal> {
+  const [work, source] = [f.one("source.registered", ({ data }) => data.source === DENSE), `file:sha256:${"7".repeat(64)}` as const];
+  f.insert(work, { type: "source.registered", actor: KERNEL, doc: null, data: { ...work.data, source, aliases: [], cslOrigin: "user-provided", via: "library", responses: [] } });
+  f.insert(work, { type: "check.recorded", actor: KERNEL, doc: null, data: { check: "01KF0000000000000000000F00", target: { source }, code, algorithm: `${code}@1`, inputs: [], flags: [], responses: [], ...said } });
+  return f.history().verify();
+}
+
+describe("a file that nobody could identify", () => {
+  test("has no result that a registry could give: it neither passes nor fails", async () => {
+    const codesOf = async (...given: Parameters<typeof unknownFile> extends [unknown, ...infer Rest] ? Rest : never) => codes(await unknownFile(new Forgery(await baseOf("draft")), ...given)).filter((code) => code.startsWith("registries/"));
+    const before = codes(await new Forgery(await baseOf("draft")).verify()).filter((code) => code.startsWith("registries/"));
+    for (const code of ["D-ID", "D-RETRACT"] as const) {
+      for (const reason of ["offline", "ambiguous_match"] as const) assert.deepEqual(await codesOf(code, { verdict: "inconclusive", reason }), before);
+      for (const said of [{ verdict: "pass" }, { verdict: "fail", reason: "not_found" }] as const) assert.ok((await codesOf(code, said)).includes("registries/check_differs breaks"), JSON.stringify(said));
+    }
+  });
+});
+
 describe("a verifier also notices", () => {
   for (const [what, expected, change, profile = "draft", on] of RULES) test(what, async () => {
     const answer = await change(new Forgery(await baseOf(profile, on)));

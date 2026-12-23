@@ -270,6 +270,21 @@ describe("a notice of retraction", () => {
     assert.deepEqual(later.found("retraction_unchecked"), []);
   });
 
+  test("counts only for the names the work had when it was asked for", () => {
+    const { gate } = audited();
+    const { data } = gate.last("source.registered");
+    const register = (aliases: string[]) => gate.record({ type: "source.registered", actor: KERNEL, session: gate.session, data: { ...data, aliases } } as Parameters<Gate["record"]>[0]);
+    const again = () => { gate.checkSource(SOURCE, "D-RETRACT", "pass"); assert.deepEqual(gate.found("retraction_unchecked"), []); };
+    register([...data.aliases]);
+    assert.deepEqual(gate.found("retraction_unchecked"), [], "no name is new");
+    register([...data.aliases, "arxiv:1901.00001"]);
+    assert.deepEqual(gate.found("retraction_unchecked"), [old], "nobody has asked about the preprint");
+    again();
+    gate.record({ type: "source.merged", actor: KERNEL, session: gate.session, data: { from: "doi:10.1000/sparse", into: SOURCE, reason: "duplicate", responses: [] } } as Parameters<Gate["record"]>[0]);
+    assert.deepEqual(gate.found("retraction_unchecked"), [old], "nor about the other work that is this one");
+    again();
+  });
+
   test("that a registry kept to itself can be accepted by a person, one that nobody asked for cannot", () => {
     const gate = new Gate();
     const claim = gate.claim(quoting(gate.source(SOURCE, { checks: { "D-RETRACT": "offline" } })));

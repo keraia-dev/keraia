@@ -14,6 +14,7 @@ from damage import base, checks, closed, derived, manifests, of_claim, of_head, 
 from forge import Memory, Redo, fresh, ulid
 
 from keraia_verify import archive, chain, jcs
+from keraia_verify.registries import Registries
 from keraia_verify.verify import Refusal, verify
 
 DENSE = damage.DENSE
@@ -292,6 +293,60 @@ class FindingTest(unittest.TestCase):
             return {"retraction_unchecked", "acknowledgement_not_valid"} & set(codes(case))
         self.assertEqual(silent("timeout"), set())
         self.assertEqual(silent("offline"), {"acknowledgement_not_valid"})
+
+    def test_a_look_at_retractions_counts_for_the_names_of_that_time(self):
+        """A notice may stand under the ID of the preprint alone, so a name that comes later has to be asked about, too."""
+        def codes(change) -> list:
+            case = material.raw_release()
+            start = case.find("release.started")
+            change(case, case.events.index(start), start["ts"])
+            return [code for step, code, _ in found(material.finish(case).pack()) if step == "release"]
+
+        def register(*more):
+            def change(case, at: int, ts: str) -> None:
+                about = case.find("source.registered", source=DENSE)["data"]
+                case.add("source.registered", about | {"aliases": [*about["aliases"], *more]}, at=at, doc=None, ts=ts)
+            return change
+
+        def merge(case, at: int, ts: str) -> None:
+            case.add("source.merged", {"from": "doi:10.1000/closed", "into": DENSE, "reason": "duplicate", "responses": []}, at=at, doc=None, ts=ts)
+        self.assertEqual(codes(register()), [])
+        self.assertIn("retraction_unchecked", codes(register("arxiv:1901.00001")))
+        self.assertIn("retraction_unchecked", codes(merge))
+
+    def test_a_file_that_nobody_could_identify(self):
+        """No registry says anything about what is in it, so it neither passes nor fails."""
+        def codes(code: str, **said) -> list:
+            undecided = {"verdict": "inconclusive", "reason": "offline"}
+            case, source = material.raw_release(), "file:sha256:" + "7" * 64
+            work = case.find("source.registered", source=DENSE)
+            at = case.events.index(work) + 1
+            case.add("source.registered", work["data"] | {"source": source, "aliases": [], "cslOrigin": "user-provided", "via": "library", "responses": []}, at=at, doc=None)
+            case.add("check.recorded", {"check": ulid(), "target": {"source": source}, "code": code, "algorithm": f"{code}@1", "inputs": [], "flags": [], "responses": []} | undecided, at=at + 1, doc=None)
+            material.finish(case)
+            about = case.find("check.recorded", target={"source": source})["data"]
+            del about["reason"]
+            about.update(said)
+            return [name for step, name, _ in found(sealed(case)) if step == "registries"]
+        for code in ("D-ID", "D-RETRACT"):
+            for reason in ("offline", "ambiguous_match"):
+                self.assertEqual(codes(code, verdict="inconclusive", reason=reason), [])
+            self.assertEqual(codes(code, verdict="pass"), ["check_differs"])
+            self.assertEqual(codes(code, verdict="fail", reason="not_found"), ["check_differs"])
+
+    def test_the_name_of_a_file_is_no_title(self):
+        """It stands where nobody knows the title, so a text without it need not be another work."""
+        def said(title: str) -> str:
+            case = material.raw_release()
+            about = case.find("source.registered", source=DENSE)["data"]
+            about["csl"] = case.blob(json.loads(case.blobs[about["csl"]["sha256"]]) | {"title": title})
+            target = next(event["data"]["target"] for event in checks(case) if event["data"]["code"] == "D-SNAPSHOT-ID" and event["data"]["target"]["source"] == DENSE)
+            read = case.find("snapshot.extracted", snapshot=target["snapshot"])["data"]
+            read["text"], read["structure"] = case.blob("Nothing here is what the entry says. " * 400), case.blob(json.loads(case.blobs[read["structure"]["sha256"]]) | {"pages": []})
+            registries = Registries(Redo(case).bundle(), lambda *_, **__: None)
+            registries.run()
+            return registries._snapshot(target)[0]
+        self.assertEqual([said(title) for title in ("Quite another work about the weather in May", "Weather_2020.PDF")], ["fail", "inconclusive"])
 
     def test_a_concern_that_a_person_accepted(self):
         case = material.raw_release().seal()
