@@ -87,18 +87,24 @@ describe("LIFE-01 planned stop with streams and jobs open", () => {
 
   test("LIFE-01 whenever the signal comes, a command is recorded and answered, or neither", PATIENT, async () => {
     const answers = { ok: 0, stopping: 0, none: 0 };
-    for (const delayMs of [0, 1, 2, 4, 8]) {
+    // The signal comes after so many answers, so it falls among the commands on a slow machine as well.
+    for (const after of [0, 1, 5, 20, 40]) {
       const root = newProject();
       const server = await startProcess(root);
       const { client } = server;
       const terms = Array.from({ length: 60 }, (_, index) => `T${index}`);
       const seen = cursorOf(ledgerOf(root).at(-1)!);
+      let [answered, isDue] = [0, () => {}];
+      const due = new Promise<void>((resolve) => { isDue = resolve; });
+      if (after === 0) isDue();
       const sending = terms.map(async (term) => {
         // Spread over the time around the signal.
         await new Promise((resolve) => { setTimeout(resolve, Number(term.slice(1)) / 5); });
-        return client.call("changeGlossary", { body: { add: [term] }, seen }).then((answer) => (answer.status === 200 ? "ok" : answer.refused("stopping") && "stopping"), () => "none" as const);
+        const outcome = await client.call("changeGlossary", { body: { add: [term] }, seen }).then((answer) => (answer.status === 200 ? "ok" : answer.refused("stopping") && "stopping"), () => "none" as const);
+        if (++answered === after) isDue();
+        return outcome;
       });
-      await new Promise((resolve) => { setTimeout(resolve, delayMs); });
+      await due;
       server.signal("SIGTERM");
       const outcomes = await Promise.all(sending);
       assert.deepEqual(await server.exited, { code: 0, signal: null });

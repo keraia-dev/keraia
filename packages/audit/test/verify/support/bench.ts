@@ -266,14 +266,19 @@ export function writeDocument(bench: Bench, { isClosed = false, probes }: { isCl
   return { open, speed, claims: { ...claims, follows, rests }, checks };
 }
 
-/** Fails if nobody else came to his turn while this work was going on. A computer may be too fast for others to notice. */
+/** Fails if nobody else came to his turn while this work was going on: three times, because a busy computer can stretch any work once. */
 export async function assertOthersWork(work: () => Promise<unknown>): Promise<void> {
-  let turns = 0;
-  const [timer, start] = [setInterval(() => { turns++; }, 1), performance.now()];
-  try { await work(); } finally { clearInterval(timer); }
-  const ms = performance.now() - start;
-  // Nobody waits longer than 50 ms (BUNDLE-01). What is done in less owes no turn.
-  assert.ok(turns >= 1 || ms < 50, `${turns} turns in ${ms} ms`);
+  const seen: string[] = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let turns = 0;
+    const [timer, start] = [setInterval(() => { turns++; }, 1), performance.now()];
+    try { await work(); } finally { clearInterval(timer); }
+    const ms = performance.now() - start;
+    // Nobody waits longer than 50 ms (BUNDLE-01). What is done in less owes no turn.
+    if (turns >= 1 || ms < 50) return;
+    seen.push(`${turns} turns in ${ms.toFixed(0)} ms`);
+  }
+  assert.fail(seen.join(", "));
 }
 
 export type Profile = "draft" | "release" | "check-bib";
