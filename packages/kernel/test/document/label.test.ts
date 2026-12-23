@@ -28,7 +28,7 @@ test("the table of required checks", () => {
   assert.deepEqual(requiredSourceChecks({ ...article, web: true }), ["D-WEB-ID"]);
 });
 
-describe("each branch of spec 6.8", () => {
+describe("each branch of the label", () => {
   const cases: [name: string, input: LabelInput, expected: string][] = [
     ["a quotation", good("quote"), "verified D"],
     ["an absence", good("absence"), "verified D"],
@@ -141,7 +141,7 @@ test("exhaustive: over all abstract states no claim is verified without everythi
 });
 
 /**
- * The label as spec 6.8 and the decisions of the plan tell it, written from their text and not from the code: first what
+ * The label as its rules tell it, written from their text and not from the code: first what
  * rejects, then what is missing, then the branch of the kind. An audit is missing only where it could decide something.
  */
 function told({ kind, retracted, checks, sources, premises, decision, auditor, auditorVerdict, allowAbstract }: LabelInput): { label: string; by?: string; missing?: string[] } {
@@ -172,7 +172,7 @@ function told({ kind, retracted, checks, sources, premises, decision, auditor, a
   return { label: decision === "accept_unverified" ? "accepted_unverified" : "unverified" };
 }
 
-test("exhaustive: the label is the one spec 6.8 tells, for every state of a claim with up to two sources or premises", { timeout: 60_000 }, () => {
+test("exhaustive: the label is the one the rules tell, for every state of a claim with up to two sources or premises", { timeout: 60_000 }, () => {
   const states = (fail: Outcome["reason"], open: Outcome["reason"]): (Outcome | undefined)[] => [PASS, { verdict: "fail", reason: fail! }, { verdict: "inconclusive", reason: open! }, undefined];
   const web = (check: Outcome | undefined, overrides: SourceInput["overrides"] = []): SourceInput => ({ access: "full_text", web: true, registry: false, checks: { "D-WEB-ID": check }, overrides });
   const others: SourceInput[][] = [[], [article], [{ ...article, access: "metadata", registry: true, checks: { "D-ID": PASS, "D-RETRACT": PASS } }], ...states("not_found", "no_tls").map((state) => [web(state)]), [web({ verdict: "fail", reason: "not_found" }, ["D-WEB-ID"])]];

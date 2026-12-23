@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// HTTP. Phase 1. `getBlob`: stored bytes and ranges of them, sent from the file and never as what they are, because an
+// HTTP. `getBlob`: stored bytes and ranges of them, sent from the file and never as what they are, because an
 // HTML page or an SVG from a source would otherwise run on the origin of the API and could sign (HTTP-12).
 
 import { createHash } from "node:crypto";

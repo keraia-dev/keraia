@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The server dies in the middle of an exchange, and the writer goes on in an old conversation (docs/agents/design.md,
-// cases 49 and 52).
+// The server dies in the middle of an exchange, and the writer goes on in an old conversation.
 
 import assert from "node:assert/strict";
 import type { Tool } from "@keraia/host";

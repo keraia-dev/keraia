@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The label of a claim, algorithm `label@1` (spec 6.8). A pure function of recorded results, decisions and policy.
+// The label of a claim, algorithm `label@1`. A pure function of recorded results, decisions and policy.
 
 import type { AccessLevel, CheckCode, CheckReason, ClaimKind, Label, SourceCheckCode, Verdict } from "@keraia/schema";
 import { applicable } from "./checks.ts";

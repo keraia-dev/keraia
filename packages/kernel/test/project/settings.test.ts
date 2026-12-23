@@ -9,7 +9,7 @@ import { forAll } from "../support/random.ts";
 const minimal = { project: { name: "review" } };
 
 describe("policy", () => {
-  test("defaults are those of the specification", () => {
+  test("has these defaults", () => {
     assert.deepEqual(parsePolicy({ schema: "keraia/policy@1" }), {
       schema: "keraia/policy@1",
       support: { allow_abstract_support: false, max_attempts_per_line: 3, same_family_auditor: "allow_marked", minicheck: { pass_at: "0.65", fail_at: "0.35" } },

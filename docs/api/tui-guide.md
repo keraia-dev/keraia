@@ -223,7 +223,7 @@ Build links only from a field named `url`, only for `http` and `https`, and only
 
 ## 5. Screens
 
-The numbers are those of the design specification, section 10.4. Keys are suggestions, the second key of section 3.4 is not; `1` to `6` for the screens, `j`/`k` or arrows to move, `Enter` to open, `Esc` to go back, `?` for help.
+Keys are suggestions, the second key of section 3.4 is not; `1` to `6` for the screens, `j`/`k` or arrows to move, `Enter` to open, `Esc` to go back, `?` for help.
 
 ### 5.0. Status line, always visible
 
@@ -377,7 +377,7 @@ The heading says "agent's files · never a source". `by: "unknown"` is "changed,
 
 ### 5.7. Bibliography check
 
-Not a screen of the specification, but the shortest way to something useful: `checkBibliography` with the content of a `.bib`, `.tex` or `.json` file, then `getJob`. Ask before `consentOnline: true`, because titles and DOIs go to registries. One line per entry; `inconclusive` is "could not be determined", never "fine". List `missingKeys`. With anything in `unread` say so first: parts of the file were not read, so nothing in them was checked, and the report as a whole says nothing good.
+The shortest way to something useful: `checkBibliography` with the content of a `.bib`, `.tex` or `.json` file, then `getJob`. Ask before `consentOnline: true`, because titles and DOIs go to registries. One line per entry; `inconclusive` is "could not be determined", never "fine". List `missingKeys`. With anything in `unread` say so first: parts of the file were not read, so nothing in them was checked, and the report as a whole says nothing good.
 
 ### 5.8. Ledger inspector
 

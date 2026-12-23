@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-/** Milliseconds between requests to a domain and its subdomains (spec 8.7). */
+/** Milliseconds between requests to a domain and its subdomains. */
 const INTERVALS: Readonly<Record<string, number>> = { "arxiv.org": 3000, "api.semanticscholar.org": 1000 };
 const DEFAULT_INTERVAL = 200;
 

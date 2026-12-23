@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// How long two models may talk, and what happens when one of them, or a person, ends it (docs/agents/design.md, cases 46
-// to 48 and 50).
+// How long two models may talk, and what happens when one of them, or a person, ends it.
 
 import assert from "node:assert/strict";
 import type { FauxTurn } from "@keraia/providers";

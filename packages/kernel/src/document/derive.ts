@@ -62,7 +62,7 @@ export function deriveClaim(view: DocumentView, cm: string, seq: number, slot: "
   };
 }
 
-/** Line of versions (spec 9.4): the document and the set of fragments, whatever the wording. */
+/** Line of versions: the document and the set of fragments, whatever the wording. */
 export const lineOf = (document: string, fragments: readonly Ulid[]) => hashJson([document, [...new Set(fragments)].sort()]);
 
 function targetOf(view: DocumentView, handle: Handle): Ulid {

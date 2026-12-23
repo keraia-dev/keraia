@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Files of `work/` by the path a model or a person has given (spec 7.2). The sandbox does not hold this process, so a
+// Files of `work/` by the path a model or a person has given. The sandbox does not hold this process, so a
 // link that a command left there would lead it anywhere. Nothing here follows one: every folder on the way is looked at
 // with `lstat` and from then on named by its identity, so whatever takes its place later is not used either.
 

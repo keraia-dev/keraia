@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// HTTP. Phase 1. One path for every request on every listener, in the order of README 4.2 and catalogue 6.5.
+// HTTP. One path for every request on every listener, in the order of docs/api/README.md 4.2.
 
 import { newUlid } from "@keraia/kernel/core";
 import { errorEntry, isErrorCode, refuse } from "../codes.ts";

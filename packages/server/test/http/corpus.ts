@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Raw requests with what has to come of them. Half of the table is the behaviour of Bun, which our code relies on, so
-// this is also the test for a new version of Bun (catalogue 9, facts 22 and 23).
+// this is also the test for a new version of Bun.
 
 import { LIMITS } from "../../src/limits.ts";
 import { requestText } from "./wire.ts";

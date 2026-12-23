@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What the host and the roles see of a model, whatever protocol it speaks (spec 7.6).
+// What the host and the roles see of a model, whatever protocol it speaks.
 
 import type { Capabilities, ModelError, ProjectConfig, Usage } from "@keraia/schema";
 

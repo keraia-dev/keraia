@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Who may ask at all, decided from the headers before anything else looks at a request: catalogue 6.5, steps 2 to 6.
+// Who may ask at all, decided from the headers before anything else looks at a request.
 // The same rules hold on the socket, because people forward sockets to ports, and there a web page can reach them.
 
 import { createHash, timingSafeEqual } from "node:crypto";

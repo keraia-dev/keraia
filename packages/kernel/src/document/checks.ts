@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The deterministic checks of claims (spec 9.1). Every one is a pure function of the ledger up to the claim, the
+// The deterministic checks of claims. Every one is a pure function of the ledger up to the claim, the
 // texts at hand and the line itself, so that `verify` can run it again and has to get the same result.
 // Where a text is not at hand, the result is `inconclusive` or rests on recorded facts, and never on trust.
 
@@ -298,7 +298,7 @@ const LINT_HELP: Partial<Record<CheckReason, string>> = {
 
 const citedAuthors = (view: DocumentView, content: ClaimContent) => evidenceFragments(view, content).flatMap(({ source }) => view.source(source).authors);
 
-// ---- allowed moves (spec 9.4) ----
+// ---- allowed moves ----
 
 /** What the model wrote and the checker had rejected before `seq`, with the number of negative verdicts. */
 const rejections = (view: DocumentView, seq: number): { content: ClaimContent; count: number }[] =>

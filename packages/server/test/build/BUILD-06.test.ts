@@ -17,7 +17,7 @@ test("BUILD-06 after its claim was rejected nothing in the folder has the text o
   assert.deepEqual(has(root, "the best of all"), [REPORT, "review-redacted.tex", "review.pdf", "review.tex", "sections/method.tex"].filter((path) => path !== REPORT));
   desk.decide(claim, "reject");
   await build();
-  // The report names what was removed and why (spec 6.7), and is the only place.
+  // The report names what was removed and why, and is the only place.
   assert.deepEqual(has(root, "the best of all"), [REPORT]);
   assert.equal("review.pdf" in files(root), false);
   assert.match(read(root, "sections/method.tex"), /% keraia omitted c=\w+ label=rejected/);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Mutation of inputs (spec 12.1): correct lines are damaged automatically in one place, and the check responsible
+// Mutation of inputs: correct lines are damaged automatically in one place, and the check responsible
 // has to fail. A mutant that gets through is an error, not a statistic.
 
 import assert from "node:assert/strict";

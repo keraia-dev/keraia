@@ -61,7 +61,7 @@ test("READ-03 the server sends no answer that the contract does not know: a labe
 
 test("READ-03 what is not known yet is `pending` with the checks that are missing, in every view", async () => {
   const { desk, open, idOf } = mixedDocument();
-  // The checker decides nothing (spec 6.8), so a held checker leaves nothing pending. The auditor does.
+  // The checker decides nothing, so a held checker leaves nothing pending. The auditor does.
   desk.verdict(open, "M-SUPPORT-CHECK", "pass");
   const server = await serve(desk);
   const claim = (await server.client.call("getClaim", { params: { claim: idOf(open) } })).ok();

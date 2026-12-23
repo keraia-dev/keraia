@@ -25,7 +25,7 @@ const wordsOf = ({ anchor }: Evidence): string => (!anchor ? "" : "exact" in anc
 export function claimState(doc: DocumentLook, status: ClaimStatus, rules: ClaimRules = doc.rules): ClaimState {
   const { claim, version, result, flags } = status;
   const gone = result.label === "none";
-  // A claim without a label is shown as the weakest there is, for a client that does not look at the state (server.md 9.2).
+  // A claim without a label is shown as the weakest there is, for a client that does not look at the state (server.md 9).
   const label = result.label === "none" ? ("rejected" as const) : result.label;
   const by = doc.rules.by(status);
   return {

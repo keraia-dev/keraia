@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Two models in one project (docs/agents/design.md, section 5). There are two ways to a conversation. `duo` is the real
+// Two models in one project. There are two ways to a conversation. `duo` is the real
 // server with the real loop, in which the writer asks the colleague by itself. `asked` writes the events of one into a
 // ledger by hand, for everything that only reads them.
 

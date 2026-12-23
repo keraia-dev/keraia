@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What the words of a colleague can do: nothing (docs/agents/design.md, cases 40 to 43 and 54).
+// What the words of a colleague can do: nothing.
 
 import assert from "node:assert/strict";
 import type { Handle } from "@keraia/schema";

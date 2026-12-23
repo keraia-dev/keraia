@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Verdicts of models and programs about claims: whose count, and when (spec 6.10, EVENTS.md "Checks").
+// Verdicts of models and programs about claims: whose count, and when (EVENTS.md "Checks").
 
 import type { CheckReason, LedgerEvent, RoleBinding, Ulid } from "@keraia/schema";
 import { jcs } from "../core/index.ts";

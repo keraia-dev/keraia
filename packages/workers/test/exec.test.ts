@@ -172,7 +172,7 @@ describe("the end of a command", () => {
     }
   });
 
-  // Every way out of a process group that edge case AL-45 measured, and a lost environment on top.
+  // Every way out of a process group that was found by measuring, and a lost environment on top.
   const escapes: [name: string, command: (marker: string) => string][] = [
     ["a background job", (m) => `sh -c 'sleep 2; echo late > late.txt' ${m} &`],
     ["a job that ignores SIGHUP", (m) => `(trap '' HUP; sh -c 'sleep 2; echo late > late.txt' ${m}) & echo done`],

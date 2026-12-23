@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Every number the contract promises, and those of the edge-case catalogue that several modules need. Nothing reads
+// Every number the contract promises, and those that several modules need. Nothing reads
 // this constant except app.ts: modules get `limits` as an argument, so a test can lower one of them. A limit of one
 // module alone stays in that module.
 
@@ -82,7 +82,7 @@ export const LIMITS = {
   // server.md 2.3, launcher
   startStallMs: 30_000,
 
-  // Catalogue: HTTP-09, READ-11, STREAM-10, LIFE-12, START-02, WRITER-09, WRITER-16
+  // Tests: HTTP-09, READ-11, STREAM-10, LIFE-12, START-02, WRITER-09, WRITER-16
   jsonDepth: 32,
   heavyReads: 4,
   heavyReadsWaiting: 16,

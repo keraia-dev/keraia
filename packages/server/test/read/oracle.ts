@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// ORACLE (catalogue, section 5): labels computed a second time, from the events alone.
+// ORACLE: labels computed a second time, from the events alone.
 //
-// Written from packages/schema/EVENTS.md, docs/api/README.md 4.6 and spec 6.8, without reading the label function of the
+// Written from packages/schema/EVENTS.md, docs/api/README.md 4.6 and the rules for labels, without reading the label function of the
 // kernel, and it imports nothing from it. Do not "fix" it by looking there: a difference is a defect of one of the two,
 // or of the text both were written from. It is slow and plain on purpose. Where the documents say nothing, the comment
 // says `silent`; test/read/oracle.test.ts names those places again.
@@ -35,7 +35,7 @@ const WITH_EVIDENCE = [...WITH_HANDLES, "D-ANCHOR", "D-QUOTE-LEN", "D-EVIDENCE-S
 const REQUIRED: Readonly<Record<EventData<"claim.asserted">["kind"], readonly string[]>> = {
   quote: WITH_EVIDENCE, paraphrase: WITH_EVIDENCE, absence: WITH_HANDLES, inference: WITH_HANDLES, authorial: [...EVERY, "D-NUM-AUTHORIAL"],
 };
-/** Spec 6.8: a failure of these rejects, and no person can lift it. */
+/** A failure of these rejects, and no person can lift it. */
 const BINDING = ["D-HANDLE", "D-READ-ORDER", "D-ANCHOR", "D-QUOTE-LEN", "D-EVIDENCE-SECTION", "D-NUM", "D-LINT-CITE", "D-LINT-QUOTE", "D-GLYPH", "D-KIND", "D-MOVE"];
 /** EVENTS.md, "Several results of one check". */
 const READS_GLOSSARY = ["D-NUM", "D-NUM-AUTHORIAL", "D-NUM-RUN"];
@@ -137,8 +137,8 @@ class Oracle {
     const { kind, premises = [] } = version.data;
     const rejected = (by: "D" | "M" | "H", reasons: string[]) => ({ label: "rejected" as const, by, reasons, missing: [] });
 
-    // A claim known to be wrong is rejected at once, whatever else is missing: the kernel's report says so against the
-    // order of spec 6.8, and EVENTS.md says it of the auditor ("a `fail` counts at once").
+    // A claim known to be wrong is rejected at once, whatever else is missing: the kernel's report says so, and
+    // EVENTS.md says it of the auditor ("a `fail` counts at once").
     const results = new Map(REQUIRED[kind].map((code) => [code, this.#computed(version, code)]));
     const failed = BINDING.map((code) => results.get(code)).filter((check) => check?.data.verdict === "fail");
     if (failed.length > 0) return rejected("D", failed.map(reasonOf));
@@ -168,10 +168,10 @@ class Oracle {
       if (broken.length > 0) return rejected("D", broken);
       const labels = premises.map((premise) => this.#label(premise).label);
       if (labels.includes("pending")) missing.push("premise");
-      // Plan, section 5: a conclusion is as good as its premises, and all of them have to be verified.
+      // A conclusion is as good as its premises, and all of them have to be verified.
       if (!unresolved && labels.every((label) => label === "verified") && signed) base = { label: "verified", by: "H" };
     } else {
-      // The order of spec 6.8: an open source or a text out of reach first, then the person, then the auditor. The verdict is
+      // The order: an open source or a text out of reach first, then the person, then the auditor. The verdict is
       // missing only where it would decide (silent). The checker decides nothing, although AUDIT-10 calls a claim without its
       // verdict pending.
       if (!unresolved && this.#supportable(version)) {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What the feed promises beyond the cases of the catalogue: how a stream ends, where frames that are no facts stand,
+// What the feed promises beyond the numbered cases: how a stream ends, where frames that are no facts stand,
 // and that it does nothing while nobody listens.
 
 import assert from "node:assert/strict";

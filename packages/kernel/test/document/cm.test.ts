@@ -16,7 +16,7 @@ const refused = (line: string) => {
 const shape = ({ kind, content }: ParsedLine) => [kind, ...content.map((node) => (node.t === "text" ? node.s : node))];
 
 describe("one line", () => {
-  test("the examples of spec 6.4", () => {
+  test("an example of each kind", () => {
     assert.deepEqual(shape(ok('{p} Dense passage retrieval outperforms BM25 by 9 to 19 points in top-20 accuracy [[e:k3f9m "largely by 9%-19%"]].')), [
       "paraphrase", "Dense passage retrieval outperforms BM25 by 9 to 19 points in top-20 accuracy ", { t: "cite", handle: "e:k3f9m", anchor: { exact: "largely by 9%-19%" } }, ".",
     ]);

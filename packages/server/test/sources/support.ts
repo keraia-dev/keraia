@@ -135,7 +135,7 @@ export interface SourceServer extends TestServer {
   readonly core: Core;
   readonly net: FakeNet;
   readonly extractor: FakeExtractor;
-  /** The end of a job as its module gave it: JOB hands out results from phase 4 on. */
+  /** The end of a job as its module gave it. */
   finished(job: Ulid): Promise<Report>;
   /** Runs a tool as RUN does: its end is recorded with what it leaves behind. Time passes until it is over. */
   call(tool: string, args: object, options?: { session?: Ulid; signal?: AbortSignal }): Promise<Called>;

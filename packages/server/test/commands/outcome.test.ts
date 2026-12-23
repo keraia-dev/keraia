@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // `getCommand`: what became of a command whose answer was lost (README 4.2 and 6.5, server.md 5). `recorded` and
-// `not_recorded` are certain and final, everything else is `unknown`. The catalogue has no cases for it yet, so these
-// have numbers of their own.
+// `not_recorded` are certain and final, everything else is `unknown`.
 
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";

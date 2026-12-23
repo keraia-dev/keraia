@@ -100,7 +100,7 @@ export async function askClient(client: Client, { env = process.env, confinement
 const turns = new Map<Client, Promise<unknown>>();
 /**
  * One process per sign-in at a time: two that find it expired renew it twice with the same token, and a vendor may take
- * that for a theft and sign the person out (docs/agents/sdk-facts.md, 6). Whoever starts such a client goes through here.
+ * that for a theft and sign the person out. Whoever starts such a client goes through here.
  */
 export async function inTurn<T>(client: Client, signal: AbortSignal, work: () => Promise<T>): Promise<T> {
   const before = turns.get(client);

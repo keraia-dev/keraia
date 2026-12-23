@@ -2,7 +2,7 @@
 
 // A drive with a cache, behind the two seams that reach the disk. The real files are the cache, and here is what a power
 // cut would leave: a content or a name is on the platter only after a sync that succeeded. After a failed sync the system
-// takes the pages for clean, so the next sync succeeds without them (fact 7 of the catalogue, assumed there).
+// takes the pages for clean, so the next sync succeeds without them (assumed, not measured).
 
 import { fstatSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";

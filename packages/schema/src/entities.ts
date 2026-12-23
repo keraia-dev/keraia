@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Entities of spec 6.3. An entity is what a projection of the ledger produces; events record
+// An entity is what a projection of the ledger produces; events record
 // only the facts. The property bags below are shared by both, so the two cannot drift apart.
 
 import { type Static, Type } from "@sinclair/typebox";
@@ -87,7 +87,7 @@ export const TextStructure = Strict({
 });
 export type TextStructure = Static<typeof TextStructure>;
 
-/** What an extractor returns (spec 9.6). The kernel checks it before anything is recorded. */
+/** What an extractor returns. The kernel checks it before anything is recorded. */
 export const ExtractionResult = Strict({
   text: Type.String(),
   ...TextStructure.properties,
@@ -264,7 +264,7 @@ export const claimContent = {
   evidence: Type.Array(Evidence),
   premises: Type.Optional(Type.Array(Ulid, { minItems: 1 })),
   traces: Type.Optional(Type.Array(Ulid, { minItems: 1 })),
-  /** Line of versions: hash of the JCS array `[document, sorted fragment ids]` (spec 9.4). */
+  /** Line of versions: hash of the JCS array `[document, sorted fragment ids]`. */
   line: Sha256,
 };
 export const claimPlace = {

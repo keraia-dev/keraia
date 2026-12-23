@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The checker: judges each paraphrase as soon as it has passed the checks of class D, so that the agent hears of a wrong
-// one while it still writes (spec 9.2). Nobody asks for it. The work follows from the ledger: whenever something happens in
+// one while it still writes. Nobody asks for it. The work follows from the ledger: whenever something happens in
 // a session, every present paraphrase without a verdict is asked about (AUDIT-10). So it needs no list that a crash loses,
 // and whoever waits for the checks, such as `submit`, waits for the ledger to have them.
 
@@ -138,7 +138,7 @@ export class Checks {
   }
 
   /**
-   * Hands paraphrases that the checker did not pass to a person once their evidence has used up its attempts (spec 9.4).
+   * Hands paraphrases that the checker did not pass to a person once their evidence has used up its attempts.
    * A line is looked at only when all its paraphrases have a result, so their order does not matter (AUDIT-09).
    */
   async #park({ session, of, hash }: Question): Promise<void> {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The builder (spec 6.7): the only way text gets into a LaTeX file. `render` is a pure function of the ledger and the
+// The builder: the only way text gets into a LaTeX file. `render` is a pure function of the ledger and the
 // blobs, so the same history gives the same bytes; `buildDocument` records and writes what it returns.
 
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";

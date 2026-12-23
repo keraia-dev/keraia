@@ -31,7 +31,7 @@ import { TASKS, type Task } from "./tasks.ts";
 
 interface Setup { config: Model["config"]; way: "loop" | "direct" | "pair"; /** Of a pair: whom the writer may ask. */ colleague?: Model["config"]; /** What to do if the provider cannot be made. */ hint?: string }
 const CLAUDE = { provider: "claude-cli", model: "claude-sonnet-5-6", family: "anthropic/claude" };
-/** Nobody gives a client a token: docs/agents/vendor-rules.md rules that out. */
+/** Nobody gives a client a token: a person signs in to it themselves. */
 const SIGN_IN = "Sign in with the client itself, in a terminal: `claude auth login`, `codex login`. claude-api works with a key.";
 export const SETUPS: Readonly<Record<string, Setup>> = {
   claude: { way: "loop", config: CLAUDE, hint: SIGN_IN },

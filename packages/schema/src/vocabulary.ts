@@ -9,7 +9,7 @@ import { OneOf } from "./primitives.ts";
 export const Verdict = OneOf("pass", "fail", "inconclusive");
 export type Verdict = Static<typeof Verdict>;
 
-/** Source checks are the only ones a human may lift with an `override` (spec 6.8). */
+/** Source checks are the only ones a human may lift with an `override`. */
 export const SourceCheckCode = OneOf("D-ID", "D-SNAPSHOT-ID", "D-RETRACT", "D-WEB-ID");
 export type SourceCheckCode = Static<typeof SourceCheckCode>;
 
@@ -58,7 +58,7 @@ export type CheckReason = Static<typeof CheckReason>;
 export const OwnNumbers = OneOf("number_typed", "own_data");
 export type OwnNumbers = Static<typeof OwnNumbers>;
 
-/** What a verifier model may say about a claim it does not fully support (spec 9.2). */
+/** What a verifier model may say about a claim it does not fully support. */
 export const SupportIssue = OneOf("none", "number", "direction", "scope", "population", "modality", "causality", "attribution", "other");
 export type SupportIssue = Static<typeof SupportIssue>;
 
@@ -73,7 +73,7 @@ export type Flag = Static<typeof Flag>;
 export const Label = OneOf("verified", "rejected", "unverified", "accepted_unverified", "authorial");
 export type Label = Static<typeof Label>;
 
-/** What still stands between a document and its release (spec 10.5). */
+/** What still stands between a document and its release. */
 export const ObligationCode = OneOf(
   "pending_check", "unverified_claim", "unsigned_inference", "unsigned_digits", "unsigned_authorial", "unsigned_absence", "unsigned_plan", "audit_missing", "sample_unreviewed", "weak_auditor", "same_family_auditor",
   "flag_unresolved", "retraction_unchecked", "sandbox_missing", "build_not_deterministic", "check_inconclusive", "document_empty", "disputed_quote",

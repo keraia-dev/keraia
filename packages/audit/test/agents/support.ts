@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What a question to a colleague leaves in the ledger (docs/agents/design.md, section 5), written the way the host does.
+// What a question to a colleague leaves in the ledger, written the way the host does.
 
 import type { Actor, EventData, Handle, LedgerEvent, Ulid } from "@keraia/schema";
 import { type Desk, KERNEL } from "../../../kernel/test/document/support/desk.ts";

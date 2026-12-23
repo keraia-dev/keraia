@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Codex for people with a ChatGPT subscription (spec 7.6): the installed client with the sign-in the person has made in it,
+// Codex for people with a ChatGPT subscription: the installed client with the sign-in the person has made in it,
 // which this package neither asks for nor reads. How the client is started, watched and read is in codex-app.ts. A request
 // with tools goes to a conversation that the client keeps in step with our loop; one without is a question of its own.
 

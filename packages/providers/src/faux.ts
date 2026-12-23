@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// A scripted model for tests (spec 7.6). It goes through the same contract, lowering and lifting
+// A scripted model for tests. It goes through the same contract, lowering and lifting
 // as the real providers, so a scenario sees what the host would see.
 
 import type { Capabilities, ModelError, Usage } from "@keraia/schema";

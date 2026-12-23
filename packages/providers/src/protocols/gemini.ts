@@ -2,7 +2,7 @@
 
 // Google's own protocol, `streamGenerateContent`, as the Gemini API and Gemini on Google Cloud speak it. Plain requests:
 // Google's SDK continues an answer by itself with further requests, takes keys, addresses and projects from the
-// environment, and brings four dependencies (docs/research/2026-12-23-api-protocols.md).
+// environment, and brings four dependencies.
 
 import type { Usage } from "@keraia/schema";
 import { Failure, type Redact, httpFailure, redactor } from "../failure.ts";

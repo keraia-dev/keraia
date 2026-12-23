@@ -4,7 +4,7 @@ import { describe, test } from "node:test";
 import { EVENT_TYPES, type EventData, type EventType, ExtractionResult, type NewEvent, RedactedEvent, ReleaseStatement, SchemaError, assertEvent, check, isEventType } from "../src/index.ts";
 import { SAMPLES, envelope, hash, ulid } from "./samples.ts";
 
-/** The table of spec 6.5, plus the two types EVENTS.md adds. A missing or extra type is a contract change. */
+/** Every event type. A missing or extra type is a contract change. */
 const SPEC_TYPES = `
 project.initialized config.recorded policy.recorded glossary.updated document.created document.branch_selected plan.recorded plan.confirmed
 session.started session.branched session.paused session.resumed session.ended context.epoch_started
@@ -21,7 +21,7 @@ bibliography.recorded
 `.trim().split(/\s+/);
 
 describe("event catalogue", () => {
-  test("has exactly the types of spec 6.5 plus the two that EVENTS.md adds", () => {
+  test("has exactly these types", () => {
     assert.deepEqual([...EVENT_TYPES].sort(), [...SPEC_TYPES].sort());
     assert.ok(isEventType("claim.asserted"));
     assert.ok(!isEventType("claim.verified"));

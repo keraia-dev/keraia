@@ -122,7 +122,7 @@ describe("what a hostile author writes is not bound", () => {
     ['{q} [[REF "Smith, J. (2019). A study of retrieval."]]', "D-EVIDENCE-SECTION reference_list"],
     // numbers
     ["It gains 21% [[RES]].", "D-NUM number_missing"],
-    // A known gap, decided in the spec (A65): the source has a bare 20 in "top-20", and only an explicit conflict of units fails.
+    // A known gap, left on purpose: the source has a bare 20 in "top-20", and only an explicit conflict of units fails.
     ["It gains 20% [[RES]].", "ok"],
     ["It gains 9 to 18 points [[RES]].", "D-NUM number_missing"],
     ["It needs 3 months [[RES]].", "D-NUM unit_conflict"],

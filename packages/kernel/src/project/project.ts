@@ -17,7 +17,7 @@ export class ProjectError extends Error {
 
 export type ProjectPaths = ReturnType<typeof projectPaths>;
 
-/** Where everything lives (spec 5.5). Nothing below `.keraia/` may be visible to a sandboxed process except `jobs`. */
+/** Where everything lives. Nothing below `.keraia/` may be visible to a sandboxed process except `jobs`. */
 export function projectPaths(root: string) {
   const at = (...parts: string[]) => join(resolve(root), ...parts);
   return {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Calls of the extractor, the checker and the auditor (spec 7.1, 7.6): one request, one JSON object,
+// Calls of the extractor, the checker and the auditor: one request, one JSON object,
 // no tools, a clean context. Whatever goes wrong becomes a typed failure, never a verdict.
 
 import { type CheckReason, type Usage, check } from "@keraia/schema";

@@ -16,8 +16,7 @@
     "./codes": "./src/codes.ts"
   },
   "scripts": {
-    "generate": "bun scripts/generate-contract.ts",
-    "cases": "bun scripts/cases.ts"
+    "generate": "bun scripts/generate-contract.ts"
   },
   "dependencies": {
     "@keraia/audit": "workspace:*",

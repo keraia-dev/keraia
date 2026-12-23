@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The claim channel (spec 6.4): one claim per line. The grammar is in CM.md. Strict on purpose: a
+// The claim channel: one claim per line. The grammar is in CM.md. Strict on purpose: a
 // line that is not exactly of this form is refused with an explanation, never repaired by a guess.
 
 import type { Anchor, CheckReason, ClaimKind, Handle, HandlePrefix } from "@keraia/schema";

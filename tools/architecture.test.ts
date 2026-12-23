@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Architecture rules of plan section 3 and spec 5.1, checked on the syntax tree of every source file.
+// Architecture rules, checked on the syntax tree of every source file.
 // Runs on Node (`bun run lint:arch`): the TypeScript API does not start under Bun.
 
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ import { type Node, SyntaxKind } from "typescript/ast";
 import { API } from "typescript/sync";
 
 const ROOT = join(import.meta.dirname, "..");
-/** Decision of the owner, docs/decisions/2026-12-23-kernel-and-audit.md. */
+/** The trusted base stays small enough to be read. */
 const KERNEL_LINE_BUDGET = 10_500;
 
 /** Which workspace packages and which npm packages each package may use. */

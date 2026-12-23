@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The thin slice of phase 0, over a real Unix socket: health, capabilities, one command that writes an event, and the
+// A thin slice through all layers, over a real Unix socket: health, capabilities, one command that writes an event, and the
 // stream that delivers it.
 
 import assert from "node:assert/strict";

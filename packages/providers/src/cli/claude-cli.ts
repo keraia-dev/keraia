@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The installed Claude Code, for people with a subscription (spec 7.6). A request with tools goes to it as an agent, in
+// The installed Claude Code, for people with a subscription. A request with tools goes to it as an agent, in
 // step with our loop (claude-agent.ts). One without tools is a question: `claude -p`, which answers once and ends.
 
 import type Anthropic from "@anthropic-ai/sdk";

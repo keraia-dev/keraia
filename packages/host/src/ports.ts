@@ -330,7 +330,7 @@ export interface CheckerPort {
   score(items: readonly { id: string; claim: string; document: string }[], deadlineMs: number): Promise<{ ok: true; scores: string[] } | { ok: false; reason: ExtractionFailure; detail: string }>;
 }
 
-// ---- between the modules of this package. Used from phase 3 on, and open to change until it begins.
+// ---- between the modules of this package
 
 export interface ModelCall {
   role: Role;

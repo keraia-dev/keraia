@@ -40,7 +40,7 @@ describe("BibTeX", () => {
     assert.match(tex, /volume = \{1\\_2\},\n {2}number = \{15\\_suppl\},\n {2}pages = \{10\{\\textasciicircum\{\}\}3--10\{\\textasciicircum\{\}\}4\}/);
   });
 
-  test("types follow the table of the spec", () => {
+  test("CSL types become BibTeX types", () => {
     const type = (csl: string, id = "doi:10.1000/x") => /^@(\w+)/.exec(bibEntry(id as "doi:10.1000/x", "k", { type: csl, title: "T" }).tex)![1];
     assert.deepEqual(["article-journal", "journal-article", "paper-conference", "book", "chapter", "thesis", "report", "webpage", "dataset"].map((csl) => type(csl)), ["article", "article", "inproceedings", "book", "incollection", "phdthesis", "techreport", "misc", "misc"]);
     assert.equal(type("article-journal", "arxiv:2509.04664"), "misc");

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Who took part in a document, and what follows from that and what does not (docs/agents/design.md, sections 5 and 8).
+// Who took part in a document, and what follows from that and what does not.
 
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";

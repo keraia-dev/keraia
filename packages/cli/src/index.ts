@@ -1,4 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Placeholder: this package is implemented in a later wave of the plan.
+// Placeholder: the commands of this package are not implemented yet.
 export {};

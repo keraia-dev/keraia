@@ -5,7 +5,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { ModelRequest } from "@keraia/providers";
-import { casesIn, coverage, readCatalogue } from "../../scripts/case-coverage.ts";
 import { OPERATIONS } from "../../src/contract/index.ts";
 import { checkAnswer } from "../support/check.ts";
 import { scriptedModels } from "../support/models.ts";
@@ -140,26 +139,4 @@ test("a step that cannot be held says so", () => {
   const steps = new StepControl();
   steps.hold("sync.before").reached.catch(() => {});
   assert.throws(() => steps.pass("sync.before"), /cannot be held/);
-});
-
-describe("the list of cases", () => {
-  test("has every case of the catalogue once", () => {
-    const { cases } = coverage();
-    assert.equal(cases.length, 302);
-    assert.equal(new Set(cases.map(({ id }) => id)).size, cases.length);
-    assert.deepEqual([...new Set(cases.map(({ severity }) => severity))].sort(), ["critical", "major", "minor"]);
-  });
-
-  test("knows every ID that a test names, and counts none of the skeleton", () => {
-    const { cases, unknown } = coverage();
-    assert.deepEqual(unknown, []);
-    assert.deepEqual(cases.filter(({ tests }) => tests.some((path) => path.startsWith("packages/server/test/skeleton/"))), []);
-  });
-
-  test("counts tests that run, by the beginning of their title", () => {
-    // In capitals, or this file would itself count as a test of these cases.
-    const source = 'TEST("CMD-01 answer lost", f); DESCRIBE(\n  "CMD-02 (a) reuse", f); test.skip("CMD-03 x", f); test.todo("CMD-04"); test("not CMD-05", f); // see CMD-06'.replace("TEST", "test").replace("DESCRIBE", "describe");
-    assert.deepEqual(casesIn(source), ["CMD-01", "CMD-02"]);
-    assert.deepEqual(readCatalogue("#### CMD-01 The title\n**Severity:** critical · x\n"), [{ id: "CMD-01", module: "CMD", title: "The title", severity: "critical" }]);
-  });
 });

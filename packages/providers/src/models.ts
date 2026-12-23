@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What is known about models by name: capabilities (spec 7.6) and families (spec 9.3).
+// What is known about models by name: capabilities and families.
 // Checked against the vendors' documentation on 2026-12-23. The configuration can override
 // capabilities and add models; it can name a family only where this table knows none.
 

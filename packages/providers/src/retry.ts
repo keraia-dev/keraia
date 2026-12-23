@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Attempts and retries (spec 7.4). The SDKs' own retries are off: every attempt must reach the ledger.
+// Attempts and retries. The SDKs' own retries are off: every attempt must reach the ledger.
 
 import type { Usage } from "@keraia/schema";
 import { NO_USAGE, addUsage } from "./stream.ts";

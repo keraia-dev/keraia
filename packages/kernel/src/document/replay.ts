@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What `verify` runs over a ledger without a network (spec 11.3, step 6): every result about a claim, every table of
+// What `verify` runs over a ledger without a network: every result about a claim, every table of
 // fragments and every build is computed again from what stood before it, and compared with what was recorded.
 
 import type { CheckCode, ClaimRef, LedgerEvent, Sha256, TextStructure } from "@keraia/schema";

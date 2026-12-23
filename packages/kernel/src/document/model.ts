@@ -159,7 +159,7 @@ const listOf = (items: readonly string[]): string => (items.length < 2 ? items.j
 const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
 
 /**
- * What searches did and did not find, in words that are true whatever the registries hold (spec 6.7): who answered, when,
+ * What searches did and did not find, in words that are true whatever the registries hold: who answered, when,
  * what was asked, how many records came back, and that it was the agent who judged them.
  */
 function absence(searches: readonly Search[], topic: string): Run[] {
@@ -200,7 +200,7 @@ export interface SearchAccount {
   uncited: { source: SourceId; opposes?: true }[];
 }
 
-/** The numbers of a PRISMA flow, from the ledger alone (spec 8.2). A colleague that was asked has searched and read for this document, too. */
+/** The numbers of a PRISMA flow, from the ledger alone. A colleague that was asked has searched and read for this document, too. */
 export function searchAccount({ view, sources }: Pick<DocumentModel, "view" | "sources">): SearchAccount {
   const traces = [...view.state.traces.values()].filter((event) => view.covers(event));
   const registries = [...new Set(traces.flatMap(({ data }) => data.results.map(({ registry }) => registry)))].sort();

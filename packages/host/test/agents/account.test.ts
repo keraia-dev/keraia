@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What an exchange leaves in the account of a document: families, labels, searches, usage, exports (docs/agents/design.md,
-// cases 44, 45, 53, 56 and 57).
+// What an exchange leaves in the account of a document: families, labels, searches, usage, exports.
 
 import assert from "node:assert/strict";
 import { readdirSync, rmSync } from "node:fs";

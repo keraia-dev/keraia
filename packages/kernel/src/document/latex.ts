@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Unicode to LaTeX, table `unicode-latex@1` (spec 6.7). The output is ASCII and uses only commands that mean the same
+// Unicode to LaTeX, table `unicode-latex@1`. The output is ASCII and uses only commands that mean the same
 // in pdfLaTeX, XeLaTeX and LuaLaTeX with amsmath and amssymb. Text can never become a command: every special
 // character is replaced on its own, and there is no way around the table.
 

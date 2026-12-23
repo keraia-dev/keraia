@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The seams of catalogue section 5 on the one command there is: each named step can be held, failed or made the last
+// The seams (`test/support/steps.ts`) on the one command there is: each named step can be held, failed or made the last
 // thing the process does.
 
 import assert from "node:assert/strict";

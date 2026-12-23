@@ -2,7 +2,7 @@
 
 // The installed Codex as a server on this machine: `codex app-server`, the documented way for other programs. One process
 // for each sign-in does everything: a conversation in step with our loop is a thread with our tools, a question is a thread
-// without any (docs/agents/design.md, 1 to 3). Two processes with one sign-in could renew it at the same time, and sign the
+// without any. Two processes with one sign-in could renew it at the same time, and sign the
 // person out.
 //
 // It talks JSON over its standard input and output. What it sends to the vendor stands in its trace, and only the trace

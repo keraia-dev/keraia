@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // What the models can do through the protocols in this directory. Checked against the documentation of the vendors on
-// 2026-12-23 (docs/research/2026-12-23-api-protocols.md); no live request has confirmed it.
+// 2026-12-23; no live request has confirmed it.
 
 import type { Capabilities } from "@keraia/schema";
 

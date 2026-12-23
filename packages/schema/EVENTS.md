@@ -1,6 +1,6 @@
 # Ledger events
 
-The types in `src/events.ts` are the contract. This file says what the types cannot: when an event is written, how events refer to each other, and which choices were made where the design spec left a payload open. `test/samples.ts` has a valid payload for every type.
+The types in `src/events.ts` are the contract. This file says what the types cannot: when an event is written, how events refer to each other, and which choices were made where a payload could have been another. `test/samples.ts` has a valid payload for every type.
 
 ## Envelope
 
@@ -264,7 +264,7 @@ Flags of D-ID on a pass say what is not quite as registered: `title_variant`, `t
 
 `statement` is what the person has in front of them before signing. It names every decision that changed a label of this document or removed an obligation of this release, also those of weeks ago. It follows from the events before `release.signed`, so `verify` computes it again and compares. The order within a list says nothing, and an empty list says "none".
 
-Spec 9.5 has `authorial`, `acceptedUnverified`, `overrides`, `rejected` and `webSources`. The other fields were added, because the person would otherwise sign without seeing what they let pass earlier.
+The list is long, because the person would otherwise sign without seeing what they let pass earlier.
 
 "In force" is the last `human.decided` on a claim version, `override` aside.
 
@@ -284,7 +284,7 @@ Spec 9.5 has `authorial`, `acceptedUnverified`, `overrides`, `rejected` and `web
 
 Three kinds of decisions are in no list. `request_revision` takes back an earlier decision and approves nothing; `consent_online` and `choose_models` change no label and no obligation. Which models worked is in the sessions and in every check. The policy is covered by `build`. A new value of `decision` needs a place here, or a reason to have none.
 
-**When a term exempted a number.** The glossary lifts a failure of D-NUM and the flag of D-NUM-AUTHORIAL, and promise 2 of the spec names it as the exception. The glossary in force at the signature counts, whether a term comes from the policy or from `glossary.updated`. A term is listed with a claim if it covers, in the typed text of the claim, a number that the check of that claim would not have accepted with an empty glossary:
+**When a term exempted a number.** The glossary lifts a failure of D-NUM and the flag of D-NUM-AUTHORIAL, and promise 2 of a bundle (`src/guarantees.ts`) names it as the exception. The glossary in force at the signature counts, whether a term comes from the policy or from `glossary.updated`. A term is listed with a claim if it covers, in the typed text of the claim, a number that the check of that claim would not have accepted with an empty glossary:
 
 - For D-NUM that is a number which the evidence lacks or has only with other units; for D-NUM-AUTHORIAL it is every number. "GPT-4" in a claim whose fragment has a 4 of its own exempted nothing.
 - If several terms cover the same number, all of them are listed. Do not compare the results with and without one term: with "GPT-4" and "GPT-4 Turbo" in the glossary, each could go without a change, and neither would be shown.
@@ -292,7 +292,7 @@ Three kinds of decisions are in no list. `request_revision` takes back an earlie
 
 ## People
 
-`human.decided` is a union by `decision`. The first six values are the decisions about claims of spec 6.8. `sign_plan`, `acknowledge` (an obligation of the release gate, such as a weak auditor) and `consent_online` (sending identifiers from the library to registries) were added because the spec asks for these records and names no event for them.
+`human.decided` is a union by `decision`. The first six values are the decisions about claims. `sign_plan`, `acknowledge` (an obligation of the release gate, such as a weak auditor) and `consent_online` (sending identifiers from the library to registries) are recorded here as well, because each is an act of a person.
 
 `acknowledge.obligation` is the obligation exactly as `release.gated` listed it. **It holds only while the gate finds an equal one**: a catch rate of 7 out of 10 that was accepted does not cover 4 out of 10, and a flag on one claim does not cover another flag or claim. `override` works the same way with `observed`.
 
@@ -316,7 +316,7 @@ No address and no name of a key variable is recorded, and no hash of either: `se
 **Signing against the auditor.** A `sign` that contradicts the auditor names the verdict in `against`, the `check` of its `check.recorded`, and says why in `reason`. A schema sees one event and can only tie the two fields to each other. The rest is a rule for the command that records the decision, and `verify` checks it:
 
 - `against` is there exactly if, at this point of the ledger, the M-SUPPORT-AUDIT result that counts for this claim version is a `fail`, and it names that result. A contradiction without a reason breaks the rule, and so does a reason where nothing was contradicted.
-- **Decision, overrides spec 6.8 and 9.5: a signature lifts only the `fail` it names**, as an `override` lifts only what it `observed`. If another `fail` counts later, from a new auditor or after a technical failure, the claim is `rejected[M]` until the person signs again, now with `against` and `replaces`. The same holds for a signature given before there was any verdict. Otherwise it would outrank a verdict that nobody has read. In the label function of spec 6.8 any `sign` on the version comes before the verdict of the auditor, and spec 9.5 lets a person bring back a rejected paraphrase without naming the verdict or a reason. Both are replaced by the rule here: for the label, `decision(version) == sign` holds only if the counting verdict is no `fail` or is the one in `against`.
+- **A signature lifts only the `fail` it names**, as an `override` lifts only what it `observed`. If another `fail` counts later, from a new auditor or after a technical failure, the claim is `rejected[M]` until the person signs again, now with `against` and `replaces`. The same holds for a signature given before there was any verdict. Otherwise it would outrank a verdict that nobody has read. For the label, `decision(version) == sign` holds only if the counting verdict is no `fail` or is the one in `against`.
 
 Every `fail` of the auditor that counts against a claim in a signed document is therefore in `statement.signedAgainstAuditor`.
 
@@ -331,7 +331,7 @@ Every `fail` of the auditor that counts against a claim in a signed document is 
 
 ## Added type: `bibliography.recorded`
 
-The table of spec 6.5 has no event for `check-bib`, but its bundle must contain the parsed entries, and `verify` compares every derived file with the ledger. So the check records them: the hash of the file, the parser version, a public blob with a JCS array of `{key, csl}` in file order (`BibliographyEntry`), and in `problems` the places that the parser could not read. Checks refer to an entry as `{bibliography, entry}`, by position, since keys may repeat.
+The bundle of `check-bib` must contain the parsed entries, and `verify` compares every derived file with the ledger. So the check records them: the hash of the file, the parser version, a public blob with a JCS array of `{key, csl}` in file order (`BibliographyEntry`), and in `problems` the places that the parser could not read. Checks refer to an entry as `{bibliography, entry}`, by position, since keys may repeat.
 
 ## Added type: `release.started`
 

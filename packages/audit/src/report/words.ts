@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What the report says in words of its own (docs/voice.md). Codes stay next to the words, because the ledger has them.
+// What the report says in words of its own. Codes stay next to the words, because the ledger has them.
 
 import type { Actor, CheckCode, ClaimKind, Flag, LabelledClaim, ObservedResult, SourceCheckCode, Verdict } from "@keraia/schema";
 import type { Labelled } from "@keraia/kernel/document";

@@ -15,7 +15,7 @@ test("the prompt has a version, and a change of a word is a new one", () => {
 });
 
 test("the prompt and the tools of the loop leave room for those of the others", () => {
-  // The spec allows 2,800 tokens for the prompt with eight tools. Three of them, search, read and find, are not here.
+  // The prompt with eight tools may have 2,800 tokens. Three of them, search, read and find, are not here.
   const size = tokens(systemPrompt(generatorPrompt(own), "", undefined)) + tokens(JSON.stringify(own));
   assert.ok(size < 2_300, `${size} tokens`);
 });

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""A local checker: how likely is it that the document supports the claim (spec 9.2).
+"""A local checker: how likely is it that the document supports the claim.
 
 It returns a probability, never a verdict: the thresholds are policy and differ between models.
 Every pair is scored alone, without padding, so a score depends on the pair and the weights and not

@@ -1,6 +1,6 @@
 # Laws of the server
 
-What the skeleton guarantees and every module may rely on. Each law names the test that proves it. A test in `tools/architecture.test.ts` checks that every test named here exists. The cases of `docs/server/edge-cases.md` are not listed here: `bun run cases` says which of them have a test. The author of a module adds the laws of that module when its cases are green.
+What the skeleton guarantees and every module may rely on. Each law names the test that proves it. A test in `tools/architecture.test.ts` checks that every test named here exists. Tests whose titles begin with an ID, such as START-19, prove single cases and are not all listed here.
 
 ## Contract
 

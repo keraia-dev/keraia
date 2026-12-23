@@ -69,7 +69,7 @@ export interface Service {
   /** The program of an agent, and the provider that speaks to it. */
   program?: string;
   client?: "claude-cli" | "codex-cli";
-  /** What the person runs to sign in. We print it and never run it (docs/agents/vendor-rules.md). */
+  /** What the person runs to sign in. We print it and never run it. */
   signIn?: string;
   /** Where to get the program or the server. */
   page?: string;

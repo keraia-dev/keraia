@@ -15,7 +15,6 @@ const verdict = (claim: string, evidence: string) => {
 
 describe("number tokens", () => {
   const cases: [text: string, expected: string[]][] = [
-    // spec 6.4
     ["by 9%-19% in top-20 accuracy", ["9 [%]", "19 [%]", "20"]],
     ["1,000 and 1000 differ", ["1,000", "1000"]],
     ["a change of -5%, (−0.3) and =-2", ["-5 [%]", "-0.3", "-2"]],

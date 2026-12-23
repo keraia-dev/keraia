@@ -341,7 +341,7 @@ const NOTE = /^(<system-reminder>\s*)?(<total_tokens>\d+ tokens left<\/total_tok
 /** A tool without a use that some versions add. */
 const PLACEHOLDER = "DeferredToolPlaceholder";
 
-/** What the client says about the account in the first message, which no switch turns off (docs/agents/sdk-facts.md, 6). Quoted so that nothing else passes for it. */
+/** What the client says about the account in the first message, which no switch turns off. Quoted so that nothing else passes for it. */
 export const addressBlock = (address: string): string => `<system-reminder>
 As you answer the user's questions, you can use the following context:
 # userEmail

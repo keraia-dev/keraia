@@ -25,7 +25,7 @@ export function way(id: string, run: () => void | Promise<void>): void {
       if (error instanceof Gained) return;
       throw error;
     }
-    assert.fail(`Nothing was gained, so ${id} is not open any more. Change its state in ways.ts, or LANDED if a rule of plan 5.1 is there now.`);
+    assert.fail(`Nothing was gained, so ${id} is not open any more. Change its state in ways.ts, or LANDED if one of its rules is there now.`);
   });
 }
 

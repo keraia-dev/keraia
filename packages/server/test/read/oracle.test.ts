@@ -108,14 +108,14 @@ describe("what the documents leave open", () => {
     return { desk, handle, both };
   };
 
-  test("the checker alone neither verifies a paraphrase nor keeps it pending (spec 6.8, against AUDIT-10)", () => {
+  test("the checker alone neither verifies a paraphrase nor keeps it pending (against AUDIT-10)", () => {
     const { desk, handle, both } = paraphrase({ auditor: false });
     assert.match(both(), /^unverified/);
     desk.verdict(handle, "M-SUPPORT-CHECK", "pass");
     assert.match(both(), /^unverified/);
   });
 
-  test("a verdict of the auditor against a claim whose source check is open does not show in the label (spec 6.8, against EVENTS.md on `signedAgainstAuditor`)", () => {
+  test("a verdict of the auditor against a claim whose source check is open does not show in the label (against EVENTS.md on `signedAgainstAuditor`)", () => {
     const { desk, handle, both } = paraphrase({ auditor: true }, { checks: { "D-RETRACT": "registries_disagree" } });
     desk.verdict(handle, "M-SUPPORT-AUDIT", "fail");
     assert.match(both(), /^unverified/);

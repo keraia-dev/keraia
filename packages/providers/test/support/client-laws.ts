@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The laws of the clients (docs/agents/design.md, section 8; LAWS.md), asked of every client in the same words: of a stand-in
+// The laws of the clients (LAWS.md), asked of every client in the same words: of a stand-in
 // and of the installed one, always with an invented login and against a vendor on this machine. A client is described by
 // what the tests need to know of it (`ClientUnderTest`): how to say an answer in the protocol of its vendor, and how to read
 // what the vendor was asked.

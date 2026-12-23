@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What a bundle promises and what it does not (spec section 1), as data. The list and its hash are in `head.json` of
+// What a bundle promises and what it does not, as data. The list and its hash are in `head.json` of
 // every bundle, `report.html` prints it, and `verify` says for every promise how far it could be checked. A changed
 // word is a new version of the list: whoever kept a bundle must find in it what was promised then.
 

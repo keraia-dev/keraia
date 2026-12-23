@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Claude as an agent: the installed Claude Code, started by the official Claude Agent SDK, in step with our own loop
-// (docs/agents/design.md, 2). The client has our tools and no other. A call of the model arrives here and waits: its result
+// Claude as an agent: the installed Claude Code, started by the official Claude Agent SDK, in step with our own loop.
+// The client has our tools and no other. A call of the model arrives here and waits: its result
 // comes from our loop, and only that lets the client send its next request. It sends nothing else, or it is ended.
 //
 // The SDK reserves all rights, so nothing of it is copied here. It is loaded when an agent is used for the first time.

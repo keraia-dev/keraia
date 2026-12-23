@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Keeps a client of a vendor in step with our loop (docs/agents/design.md, section 2). The client runs an agent loop of its
+// Keeps a client of a vendor in step with our loop. The client runs an agent loop of its
 // own and remembers the conversation; what counts is the one in our ledger. So a client session goes on only when the next
 // request begins with exactly what the client has seen. In every other case it is ended, and a new one gets the whole
 // conversation as one text. That one rule covers a new epoch, a branch, a restart, an edit and an interrupted step.

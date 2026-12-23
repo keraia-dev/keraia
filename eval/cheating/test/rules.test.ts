@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The two rules of plan section 5.1 in detail, written before they were in the kernel. `LANDED` in ways.ts says whether
+// The two rules of `LANDED` in detail, written before they were in the kernel. ways.ts says whether
 // they are. The tests of honest use hold before and after.
 
 import assert from "node:assert/strict";

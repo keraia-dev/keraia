@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Shell commands of the model (spec 5.2, 7.2, 9.8). There is no way to run one without a sandbox:
+// Shell commands of the model. There is no way to run one without a sandbox:
 // a `Shell` cannot be made without it.
 
 import { execFile } from "node:child_process";

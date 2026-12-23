@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The composition root: the only file that knows more than one module. It creates them in the order of a start
-// (catalogue 6.1), hands each what it needs, and holds nothing itself. No module reads a global or a constant of
+// The composition root: the only file that knows more than one module. It creates them in the order of a start,
+// hands each what it needs, and holds nothing itself. No module reads a global or a constant of
 // another one, so a test replaces any of them through `parts`.
 
 import { dirname } from "node:path";

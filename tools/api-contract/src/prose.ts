@@ -15,7 +15,6 @@ const ELSEWHERE = new Set(`
   openapi.yaml events.md server.json keraia.toml policy.toml bun:ffi
   Enter Esc Space Tab Host Origin Allow Deprecation Sunset EventSource fsyncSync idleTimeout maxRequestBodySize fetch
   atMs bodyBase64 mock.ts launcher.jsonl
-  ledger_incomplete ahead_of_ledger different_history shutting_down commit_unknown
 `.split(/\s+/).filter(Boolean));
 
 const known = new Set<string>();
@@ -39,8 +38,8 @@ function names(report: Report, file: string, text: string): void {
   for (const [, span] of prose.matchAll(/`([^`\n]+)`/g)) {
     const at = `${file}: \`${span}\``;
     const request = span!.match(/^(GET|POST|PATCH|PUT|DELETE) (\/v1\S*)$/);
-    // `…` and a slug stand for a parameter. The specification had a route that this contract does without.
-    if (request) report.test(at, span !== "POST /v1/sources/{id}/confirm" && !route(request[1]!, request[2]!) && "no such route");
+    // `…` and a slug stand for a parameter.
+    if (request) report.test(at, !route(request[1]!, request[2]!) && "no such route");
     else if (/^[a-z]+\.[a-z_]+$/.test(span!)) {
       const event = (EVENT_TYPES as string[]).includes(span!);
       report.test(at, !event && !ELSEWHERE.has(span!) && !span!.split(".").every((part) => known.has(part)) && "neither an event type nor a field");
@@ -56,7 +55,7 @@ export function checkProse(report: Report): void {
     names(report, file, text);
     for (const [, section] of text.matchAll(/README (\d+(?:\.\d+)*)/g)) report.test(`${file}: README ${section}`, !sections["README.md"]!.has(section!) && "no such section");
     // "`server.md`, section 3": a section of that file. "sections 6.3 and 6.7" alone: of this one.
-    for (const [, named, linked, list] of text.matchAll(/(?<!specification[, (]+|its )(?:`([\w./-]+\.md)`,? |\]\((\w[\w-]*\.md)\), )?[sS]ections? (\d+(?:\.\d+)*(?:(?:, | and )\d+(?:\.\d+)*)*)/g))
+    for (const [, named, linked, list] of text.matchAll(/(?:`([\w./-]+\.md)`,? |\]\((\w[\w-]*\.md)\), )?[sS]ections? (\d+(?:\.\d+)*(?:(?:, | and )\d+(?:\.\d+)*)*)/g))
       for (const section of list!.split(/, | and /)) {
         const target = named ?? linked ?? file;
         report.test(`${file}: ${target}, section ${section}`, !sections[target]?.has(section) && "no such section");

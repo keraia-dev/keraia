@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The release criterion of spec 12.1: what a confined process must not reach. Every forbidden action
+// What a confined process must not reach. Every forbidden action
 // runs outside the sandbox first and has to succeed there; a list that fails anyway proves nothing.
 
 import assert from "node:assert/strict";

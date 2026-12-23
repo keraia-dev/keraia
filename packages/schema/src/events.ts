@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Payloads of every ledger event (spec 6.5). EVENTS.md explains what the types cannot say.
+// Payloads of every ledger event. EVENTS.md explains what the types cannot say.
 // A payload never repeats the envelope: who acted is `actor`, when is `ts`, where is `session`.
 
 import { type Static, type TSchema, Type } from "@sinclair/typebox";
@@ -15,7 +15,7 @@ import {
 } from "./primitives.ts";
 import { CheckCode, CheckReason, Flag, ObligationCode, OwnNumbers, Profile, SourceCheckCode, SupportIssue } from "./vocabulary.ts";
 
-/** How a role is filled in a session. `none` leaves every paraphrase unverified (spec 9.3). */
+/** How a role is filled in a session. `none` leaves every paraphrase unverified. */
 export const RoleBinding = Type.Union([
   Strict({ method: Type.Literal("llm"), provider: Text, model: Text, family: Text, endpoint: OneOf("local", "remote") }),
   Strict({ method: Type.Literal("minicheck"), model: Text, revision: Text, weights: Sha256 }),
@@ -76,7 +76,7 @@ export type Obligation = Static<typeof Obligation>;
 const settled = { ...ClaimRef.properties, decision: Sha256 };
 
 /**
- * Everything the signature under a release covers besides the document itself (spec 9.5, extended in EVENTS.md): what no
+ * Everything the signature under a release covers besides the document itself (EVENTS.md): what no
  * source vouches for, and every decision of a person that changed a label or removed an obligation.
  */
 export const ReleaseStatement = Strict({
@@ -382,7 +382,7 @@ export const EVENTS = {
   "queue.item_created": Strict({
     item: Ulid,
     document: Slug,
-    /** 1 is the most urgent; the order of spec 9.5. */
+    /** 1 is the most urgent. */
     priority: Type.Integer({ minimum: 1, maximum: 8 }),
     kind: OneOf("inference", "authorial_digits", "authorial", "absence", "auditor_rejected", "inconclusive", "verifier_disagreement", "parked", "retried", "post_audit_revision", "flag", "source_check", "sample"),
     claim: Type.Optional(ClaimRef),

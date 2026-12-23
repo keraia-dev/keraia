@@ -159,7 +159,7 @@ Keraia can work through the client of a vendor that is installed on your compute
 
 **When the plan is used up,** the work stops and says until when. If you have switched on paid credits with the vendor, the client may go on with them. Keraia sees that only from an answer. It uses that answer, sends nothing more, and waits until you have checked the client again and seen what it costs. Another model takes over only if you give the work to it.
 
-**The rules of the vendors**, in our words, read on 2026-12-23. OpenAI lets local and open-source programs work through the Codex app-server. Anthropic wants to approve programs, also those built on its Agent SDK, that offer sign-in with a Claude account or the limits of a subscription. Whether that covers a local program that starts your own signed-in client is not settled, and we have no approval. In the worst case Anthropic can close your account. An API key raises no such question. The sources are in [vendor-rules.md](agents/vendor-rules.md).
+**The rules of the vendors**, in our words, read on 2026-12-23. OpenAI lets local and open-source programs work through the Codex app-server. Anthropic wants to approve programs, also those built on its Agent SDK, that offer sign-in with a Claude account or the limits of a subscription. Whether that covers a local program that starts your own signed-in client is not settled, and we have no approval. In the worst case Anthropic can close your account. An API key raises no such question. Sources: [OpenAI](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server), [Anthropic](https://code.claude.com/docs/en/legal-and-compliance).
 
 ### Two agents together
 

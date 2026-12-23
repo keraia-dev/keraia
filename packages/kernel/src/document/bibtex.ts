@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// BibTeX from CSL-JSON and from nothing else (spec 6.7). The records come from registries, so they are data to be
+// BibTeX from CSL-JSON and from nothing else. The records come from registries, so they are data to be
 // escaped like any other text: no field can end early, open a command or start another entry.
 
 import type { SourceId } from "@keraia/schema";

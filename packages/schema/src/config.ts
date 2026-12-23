@@ -15,7 +15,7 @@ const Name = "^[A-Za-z0-9_-]+$";
  */
 const Private = <T extends object>(schema: T): T => ({ ...schema, "x-keraia-private": true });
 
-/** Model capabilities are data about a model, not about a provider (spec 7.6). */
+/** Model capabilities are data about a model, not about a provider. */
 export const Capabilities = Strict({
   tools: Type.Optional(Type.Boolean()),
   strict_tools: Type.Optional(Type.Boolean()),

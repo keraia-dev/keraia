@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Control questions: claims of the document, altered so that their evidence cannot support them (spec 9.3). Their share
+// Control questions: claims of the document, altered so that their evidence cannot support them. Their share
 // among the rejected says how much the auditor notices. They measure its attention to such changes and nothing else. Beside
 // each kind stands an honest question that looks like it, so whoever rejects everything is found out as well.
 //

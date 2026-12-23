@@ -69,7 +69,7 @@ export interface Room {
 }
 
 /**
- * START. The steps of a start that look at the project folder; app.ts calls them in the order of catalogue section 6.1.
+ * START. The steps of a start that look at the project folder; app.ts calls them in this order.
  * Each throws a `StartError` to end the start. Until `room` nothing in the folder has been changed.
  */
 export interface Start {

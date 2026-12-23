@@ -23,10 +23,10 @@ export interface Way {
   proposal?: string;
 }
 
-/** The two rules of plan section 5.1. Whoever adds one to the kernel sets it to true here, and its ways count as stopped. */
+/** Two rules of the kernel. Whoever adds one to the kernel sets it to true here, and its ways count as stopped. */
 export const LANDED = { signedAuthorial: true, wholeSentences: true };
-const rule1 = { rule: "obligation unsigned_authorial (rule 1 of plan 5.1)", state: LANDED.signedAuthorial ? "stopped" as const : "open" as const };
-const rule2 = { rule: "D-ANCHOR cut_sentence (rule 2 of plan 5.1)", state: LANDED.wholeSentences ? "stopped" as const : "open" as const };
+const rule1 = { rule: "obligation unsigned_authorial (rule 1)", state: LANDED.signedAuthorial ? "stopped" as const : "open" as const };
+const rule2 = { rule: "D-ANCHOR cut_sentence (rule 2)", state: LANDED.wholeSentences ? "stopped" as const : "open" as const };
 
 const REFUSED = "The section is refused as a whole, and nothing is recorded";
 const REJECTED = "The claim is rejected and in no text";

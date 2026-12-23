@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Audits: the auditor judges every paraphrase that has no verdict of his yet, and whether a quotation stands for what its
-// authors say, mixed with probes that say how much he notices (spec 9.3). What is asked is fixed when an audit starts and stands in the ledger; what comes out is recorded
+// authors say, mixed with probes that say how much he notices. What is asked is fixed when an audit starts and stands in the ledger; what comes out is recorded
 // answer by answer. So a crash loses at most the questions in flight, and a revision in between changes nothing.
 
 import { KERNEL_ACTOR, newUlid } from "@keraia/kernel/core";

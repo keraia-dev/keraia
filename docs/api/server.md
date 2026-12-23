@@ -136,7 +136,7 @@ When a write or a sync fails, the command gets `outcome_unknown`, nothing is pub
 
 **Slow clients and storms.** Frames are encoded once and shared. A connection holds a position, not a queue of its own. When it falls out of the shared buffer, it gets a frame `behind`, the server goes on from the ledger file, and a second `caught_up` ends that. In between the client knows that its screens may be out of date and offers no approvals (`events.md`, section 5.3). A client that reads slowly gets no `delta` and `progress` frames, which are never needed. Only a connection that takes no bytes for 60 seconds is closed.
 
-The design specification closes the connection after 4,096 frames instead. A burst of 20,000 events overran that and threw out healthy clients too (*measured*).
+Closing the connection after a fixed number of frames would be simpler. With 4,096 of them a burst of 20,000 events threw out healthy clients too (*measured*).
 
 After a restart all clients return at once. The random wait of `README.md`, section 6.2, spreads them, four replays run at a time, and `hello` comes immediately, so that nobody gives up and makes it worse.
 
@@ -174,7 +174,7 @@ After a restart all clients return at once. The random wait of `README.md`, sect
 - Every item about such a claim, also one of another kind, has all searches in `traces`, complete and in the order of the claim. If one of them cannot be shown, do not offer `sign`: the person would vouch for something they have not seen.
 - A registry that did not answer stands there with `undetermined` and without a number. It must not look like a registry that found nothing.
 
-**Choosing the models** (`README.md`, section 6.8). The cases SETTINGS-01 to SETTINGS-26 in `docs/server/edge-cases.md` have the details. The rules behind them:
+**Choosing the models** (`README.md`, section 6.8). The tests SETTINGS-01 to SETTINGS-26 have the details. The rules behind them:
 
 - The server holds the settings in force in memory, read once at the start. `createSession` binds to these and never to the file. Only a start and `applySettings` replace them.
 - Applying is one synchronous step: compute the preview again, compare `consent`, replace the file by a rename, append in one batch `config.recorded`, if the public part differs from the last one, and `human.decided`, which names it, store what is allowed on this machine, replace the settings in memory. In this order a crash can leave lines in the file without a consent, never a consent or a sending without a record. The next start then asks, like for every edit by hand.
@@ -226,7 +226,7 @@ What does not scale by adding machines is one project: it has one writer, on pur
 | Launcher errors carry the command that solves them | One rule in the client instead of a screen per code | A table of remedies in every client |
 | Foreign messages are never delivered | Nobody at this machine wrote them | Asking for each one: an operation and a screen for a rare case |
 | No automatic restart of jobs and sessions | They cost money, and the human may be away | Resuming everything after a crash |
-| `POST /v1/releases` returns a job | A gate asks models and registries; it takes minutes | The synchronous answer of the specification |
+| `POST /v1/releases` returns a job | A gate asks models and registries; it takes minutes | A synchronous answer |
 | A slow client reads on from the ledger | Nobody loses anything, and memory stays bounded | Closing at 4,096 frames (section 4) |
 | `hello` as first frame | Bun sends no headers before the first byte (*measured*), so a client could not tell a slow start from a dead server | A comment line: says nothing |
 | Heartbeat with the head | Detects a dead connection and a lost event with one frame | TCP keepalive: does not exist on Unix sockets |
@@ -250,26 +250,7 @@ What does not scale by adding machines is one project: it has one writer, on pur
 | Only models and roles can be changed | A screen needs them. Everything else in keraia.toml is changed rarely and by hand | A general editor for settings |
 | The person types digits of `basis` | They cover the statement and the files. The hash of the document stays the same when a list in the statement changes | Digits of `documentHash` |
 
-## 9. How this relates to the rest of the repository
-
-### 9.1. Differences from the design specification
-
-The design specification (section 10) lists routes and leaves details open. This contract differs where the details showed a problem.
-
-| Specification | Here | Why |
-|---|---|---|
-| `events?after=<seq>&follow=1` | `after` takes a cursor; the stream always follows | Section 8. Reading without following is `listLedgerEvents` |
-| A client more than 4,096 frames behind is disconnected | It continues from the ledger | Section 4 |
-| `POST /v1/releases` answers with obligations | It returns a job and the ID of a release | It takes minutes |
-| `POST /v1/sources/{id}/confirm` | `recordDecisions` with `override` for the claims that cite it | The route records one decision per citing claim, so for a source nobody cites yet it would answer "done" and record nothing |
-| The client header on commands in TCP mode | On every request, on both transports | Section 1.3 |
-| Authorial sentences are covered by the signature under the release; only those with a number need one of their own (its section 9.5) | Each needs its own | Section 5: otherwise a fact without a source passes in a long list |
-| No authentication | None on the socket, a token on TCP | Section 1.3 |
-| Batch export flags in snake_case | camelCase, like every other field | One style |
-| Every changing method records an event with the human as actor | `cancelJob`, `verifyBundle` and `checkBibliography` record nothing themselves; the events of jobs have the kernel or a model as actor | They change nothing in the project, or the human only started the work |
-| No route | `getCapabilities`, `getCommand`, `getProject`, `listSessions`, `listSessionItems`, `resumeSession`, `decideQuery`, `listDocuments`, `listClaims`, `listSearches`, `getSearch`, `getBlob`, `getRelease`, `verifyBundle`, `checkBibliography`, the five operations for settings, jobs, `listShellRuns`, `listLedgerEvents` | The screens of its section 10.4 or a flow need them |
-
-### 9.2. How it uses `packages/schema`
+## 9. How it uses `packages/schema`
 
 `tools/api-contract` compares the two: event types, copied enumerations and patterns, and every field of every event view. What a view leaves out or adds is listed with the event (`x-keraia-omits`, `x-keraia-adds`). What the comparison cannot see:
 
@@ -290,10 +271,6 @@ Two gaps in the event format are bridged for now:
 
 - **Accepting a ledger from elsewhere** (`README.md`, section 3.4) is kept outside the project only. The ledger itself does not say from which event on this machine vouches for it.
 - **Files of unknown origin.** A file that appeared in `library/` while a shell command ran is not imported (`origin_unknown`), because the agent could have made it. There is no act yet by which a person vouches for such a file. Until there is one, the person copies it again while no command runs.
-
-### 9.3. Edge cases
-
-`docs/server/edge-cases.md` lists the cases a server must handle and uses the names of this contract. The older files in `docs/server/edge-cases/` were written before it and have names of their own: `ledger_incomplete` is `ledger_torn` here, `ahead_of_ledger` and `different_history` are `history_diverged`, `shutting_down` is `stopping`, `commit_unknown` is `outcome_unknown`. No cursor expires. Where they differ otherwise, the catalogue and this contract win.
 
 ## 10. Notes from measuring
 

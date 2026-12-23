@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What the queue asks a person for, and when (spec 9.5; plan, rule 1). The cases have single items; here is the order.
+// What the queue asks a person for, and when. The cases have single items; here is the order.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

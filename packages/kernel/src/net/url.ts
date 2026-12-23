@@ -10,7 +10,7 @@ export interface UrlRules {
   trustedOrigin: string | undefined;
 }
 
-/** Names of shadow libraries, matched as whole labels because their top-level domains change all the time (spec 8.4). */
+/** Names of shadow libraries, matched as whole labels because their top-level domains change all the time. */
 const SHADOW_LIBRARIES = new Set(["sci-hub", "scihub", "libgen", "library-genesis", "librarygenesis", "annas-archive", "z-lib", "z-library", "zlibrary", "singlelogin", "b-ok", "booksc", "bookfi"]);
 
 export const isTrusted = (url: URL, rules: UrlRules): boolean => rules.trustedOrigin !== undefined && url.origin === rules.trustedOrigin;

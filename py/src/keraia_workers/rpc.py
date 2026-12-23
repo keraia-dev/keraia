@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""JSON-RPC 2.0 over stdio: one message per line, LF only, UTF-8, integers only (spec 9.6)."""
+"""JSON-RPC 2.0 over stdio: one message per line, LF only, UTF-8, integers only."""
 
 import json
 import os

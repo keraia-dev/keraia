@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The laws of RUN in docs/server/edge-cases.md 6.9, read from a ledger without the code that they are about. Law 5 is
+// The laws of RUN, read from a ledger without the code that they are about. Law 5 is
 // about verdicts and has its tests in AUDIT.
 
 import assert from "node:assert/strict";

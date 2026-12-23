@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// WRITER. Phase 1. The only folder that opens a ledger or a blob store.
+// WRITER. The only folder that opens a ledger or a blob store.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";

@@ -52,7 +52,7 @@ export function sameFamily(a: ModelConfig, b: ModelConfig): boolean | undefined 
 }
 
 /**
- * The owner's decision of that day. How well it finds mistakes has not been measured yet. The only place with this name.
+ * Chosen on that day. How well it finds mistakes has not been measured yet. The only place with this name.
  * Through Google's own protocol, because only there a request can forbid Google to store it.
  */
 export const DEFAULT_AUDITOR = { service: "google", provider: "gemini", model: "gemini-helium", decided: "2026-12-23" } as const;

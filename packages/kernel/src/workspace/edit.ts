@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Exact replacements in a text (spec 7.2). Nothing is normalised, trimmed or guessed: scientific notation would not
+// Exact replacements in a text. Nothing is normalised, trimmed or guessed: scientific notation would not
 // survive it. The one allowance is that a line end in `old` also matches CR LF in the file.
 
 export interface TextEdit { old: string; new: string }

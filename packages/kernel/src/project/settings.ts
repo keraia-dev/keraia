@@ -107,7 +107,7 @@ export interface ReleaseRules {
   readonly forbidSameFamilyAuditor: boolean;
 }
 
-/** What a release requires: the floor built into the kernel, raised where the policy asks for more (spec 6.8). */
+/** What a release requires: the floor built into the kernel, raised where the policy asks for more. */
 export function releaseRules(policy: Policy): ReleaseRules {
   return Object.freeze({
     signRelease: true,

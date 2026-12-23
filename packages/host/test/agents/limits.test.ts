@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// How much crosses, what a question needs, and a conversation that has no room left (docs/agents/design.md, section 5).
+// How much crosses, what a question needs, and a conversation that has no room left.
 
 import assert from "node:assert/strict";
 import type { Tool } from "@keraia/host";

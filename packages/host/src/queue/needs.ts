@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What a person has to look at, and how urgent it is (spec 9.5; plan, rule 1). Everything follows from the claim as it is
+// What a person has to look at, and how urgent it is. Everything follows from the claim as it is
 // now, so a reason that has gone gives no item, and one that comes back gives one again.
 
 import { type ClaimStatus, type ClaimVersion, type DocumentView, attemptsOn, isOwnStatement, isSigned, requiredSourceChecks } from "@keraia/kernel/document";

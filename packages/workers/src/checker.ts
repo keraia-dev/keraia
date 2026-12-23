@@ -22,7 +22,7 @@ export function supportConfinement(project: string, python: Python, model: strin
 }
 
 /**
- * A support checker that runs on this machine (spec 9.2). `model` is a name from
+ * A support checker that runs on this machine. `model` is a name from
  * `keraia_workers.models`, where every file is pinned; the worker verifies them before it loads one.
  * It gives a probability and no verdict: thresholds are policy, and differ between models.
  */

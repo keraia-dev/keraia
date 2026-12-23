@@ -265,7 +265,7 @@ These checks read recorded responses and nothing else. The code that asks a regi
 
 ## Conversations with colleagues
 
-The writer can ask another model (docs/agents/design.md, section 5). Its conversation is a session of its own beside the document: a history that asked for it covers it, and does not contain it.
+The writer can ask another model. Its conversation is a session of its own beside the document: a history that asked for it covers it, and does not contain it.
 
 | Law | Test |
 |---|---|

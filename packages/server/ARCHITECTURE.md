@@ -1,32 +1,32 @@
 # Server architecture
 
-For the authors of the modules. What has to happen is in `docs/server/edge-cases.md`, what clients see in `docs/api`, and what the contract asks of the server alone in `docs/api/server.md`. This file says where things are and how to add yours. `src/ports/` has the exact interfaces; their comments are part of the contract between modules.
+For the authors of the modules. What clients see is in `docs/api`, and what the contract asks of the server alone in `docs/api/server.md`. This file says where things are and how to add yours. `src/ports/` has the exact interfaces; their comments are part of the contract between modules.
 
 ## Map
 
-| Folder | Module | Phase | Also owns |
-|---|---|---|---|
-| `src/ports`, `contract`, `app.ts`, `main.ts`, `owners.ts`, `codes.ts`, `limits.ts`, `text.ts`, `fault.ts`, `seams.ts`, `outside/index.ts`, `test/support`, `scripts` | SKELETON | 0 | `packages/host/src/{ports,refusal,index}.ts`, the rules in `tools/architecture.test.ts` |
-| `src/start` | START | 1 | `packages/cli/src/serve`, `packages/kernel/src/core/lock.ts` |
-| `src/life`, `src/run.ts` | LIFE | 1 | |
-| `src/writer` | WRITER | 1 | `ledger.ts`, `ledger-file.ts`, `blobs.ts` and `chain.ts` of `packages/kernel/src/core` |
-| `src/commands` | CMD | 1 | the operation `getCommand` |
-| `src/http` | HTTP | 1 | the operation `getBlob`, in `raw.ts` |
-| `src/read` | READ | 2 | |
-| `src/stream` | STREAM | 2 | |
-| `src/client` | CLIENT | 2 | |
-| `src/sessions` | RUN | 3 | `packages/host/src/loop` |
-| | MODEL | 3 | `packages/host/src/calls`, `models` in `src/outside` |
-| | agents that ask each other, `docs/agents/design.md` | 3 | `packages/host/src/agents`: the tool `ask_colleague`, the prompt of a colleague, what crosses from one model to the other |
-| `src/workspace` | WORK | 3 | `packages/host/src/tools/work`, `shell` in `src/outside` |
-| `src/sources` | SRC | 3 | `packages/host/src/tools/sources`, `net` and `extractor` in `src/outside` |
-| `src/review` | REVIEW | 4 | `packages/host/src/queue` |
-| `src/audit` | AUDIT | 4 | `packages/host/src/verify`, `checker` in `src/outside` |
-| `src/jobs` | JOB | 4 | |
-| `src/build` | BUILD | 4 | |
-| `src/release` | RELEASE | 4 | `packages/host/src/release` |
-| `src/bundle` | BUNDLE | 4 | `packages/audit/src/bundle` |
-| `src/settings` | SETTINGS | 4 | `packages/providers/src/cli/status.ts`, `outside/models.ts` for `admit` |
+| Folder | Module | Also owns |
+|---|---|---|
+| `src/ports`, `contract`, `app.ts`, `main.ts`, `owners.ts`, `codes.ts`, `limits.ts`, `text.ts`, `fault.ts`, `seams.ts`, `outside/index.ts`, `test/support`, `scripts` | SKELETON | `packages/host/src/{ports,refusal,index}.ts`, the rules in `tools/architecture.test.ts` |
+| `src/start` | START | `packages/cli/src/serve`, `packages/kernel/src/core/lock.ts` |
+| `src/life`, `src/run.ts` | LIFE | |
+| `src/writer` | WRITER | `ledger.ts`, `ledger-file.ts`, `blobs.ts` and `chain.ts` of `packages/kernel/src/core` |
+| `src/commands` | CMD | the operation `getCommand` |
+| `src/http` | HTTP | the operation `getBlob`, in `raw.ts` |
+| `src/read` | READ | |
+| `src/stream` | STREAM | |
+| `src/client` | CLIENT | |
+| `src/sessions` | RUN | `packages/host/src/loop` |
+| | MODEL | `packages/host/src/calls`, `models` in `src/outside` |
+| | agents that ask each other | `packages/host/src/agents`: the tool `ask_colleague`, the prompt of a colleague, what crosses from one model to the other |
+| `src/workspace` | WORK | `packages/host/src/tools/work`, `shell` in `src/outside` |
+| `src/sources` | SRC | `packages/host/src/tools/sources`, `net` and `extractor` in `src/outside` |
+| `src/review` | REVIEW | `packages/host/src/queue` |
+| `src/audit` | AUDIT | `packages/host/src/verify`, `checker` in `src/outside` |
+| `src/jobs` | JOB | |
+| `src/build` | BUILD | |
+| `src/release` | RELEASE | `packages/host/src/release` |
+| `src/bundle` | BUNDLE | `packages/audit/src/bundle` |
+| `src/settings` | SETTINGS | `packages/providers/src/cli/status.ts`, `outside/models.ts` for `admit` |
 
 A folder holds the simplest implementation that keeps its port, or an `index.ts` that contributes nothing. Replace the inside as you like. app.ts already calls the `create…` function of every folder, so nobody but SKELETON edits it.
 
@@ -60,7 +60,7 @@ The writer calls the `onDurable` listeners after the sync and before the answer.
 
 ## Start and stop
 
-app.ts runs the steps of catalogue 6.1; `start.*` steps mark them. `acquire` only takes the lock. `Held.load` checks the ledger afterwards in slices of a few milliseconds, while the socket already answers `getHealth`. A module that has to close something after a crash returns a `Recovery`. A module that has something to end registers `life.onLeaving(stage, …)`. Stages end one after the other: jobs, sessions, processes, commands, streams, listener, writer. In `read_only` only the first three run. After its hook a module begins nothing new.
+app.ts runs the steps of a start in order; `start.*` steps mark them. `acquire` only takes the lock. `Held.load` checks the ledger afterwards in slices of a few milliseconds, while the socket already answers `getHealth`. A module that has to close something after a crash returns a `Recovery`. A module that has something to end registers `life.onLeaving(stage, …)`. Stages end one after the other: jobs, sessions, processes, commands, streams, listener, writer. In `read_only` only the first three run. After its hook a module begins nothing new.
 
 `life.onWatch(look)` calls a module every few seconds, for what others can change behind our back: the folder, the socket, free space. Under load ask `life.yields("live" | "jobs" | "requests")`; whatever is not on that list never gives way. Work longer than some milliseconds awaits `clock.turn()` between its slices.
 
@@ -100,7 +100,7 @@ The compiler knows the parameters, the body and the answer of each operation. HT
 
 ## Testing a case
 
-One file per case or group, in `test/<module>/`. The title begins with the ID; that is how `bun run cases` finds it. Tests of `packages/host` and `packages/cli` count as well. `test.skip` and `test.todo` do not.
+One file per case or group, in `test/<module>/`. The title begins with the ID of the case.
 
 ```ts
 test("CMD-03 a repeated key waits for the first request", async () => {
@@ -128,12 +128,3 @@ test("CMD-03 a repeated key waits for the first request", async () => {
 Steps of a command: `command.validated`, `blob.written`, `commit.enter`, `append.before`, `append.partial`, `sync.before`, `sync.after`, `publish.before`, `publish.after`, `respond.before`. Of a start: `start.harden`, `.inspect`, `.lock`, `.room`, `.load`, `.recover`, `.ready`, `load.slice` after each slice of the check, and `recovery.<name>`. Of a lock: `lock.judged_stale`, `lock.claimed`, `lock.acquired`; these cannot be held. Of a stop: `stop.<stage>`. Of a job: `job.started`, after it has got its slot and before its first step. Add your own with `steps.reach("what.when")`, or `steps.pass` in code that must not wait; only the first kind can be held.
 
 A module brings its larger tools itself: FakeDisk and crash states (WRITER), generated ledgers and hostile projects (START), the oracle for labels (READ), the fold of a stream (STREAM), the mock server (CLIENT), the corpus of raw requests and a real browser (HTTP).
-
-## Build order
-
-| Phase | Modules | Done when |
-|---|---|---|
-| 1 | START, LIFE, WRITER, CMD, HTTP | `bun run cases START LIFE WRITER CMD HTTP --require critical` passes |
-| 2 | READ, STREAM, CLIENT | the terminal client follows a scripted ledger |
-| 3 | MODEL, WORK, SRC, RUN | a faux run reaches `submit` and survives a kill at every append |
-| 4 | REVIEW, AUDIT, JOB, BUILD, RELEASE, BUNDLE | a faux run reaches a signed bundle that both verifiers accept |

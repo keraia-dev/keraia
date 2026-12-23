@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Extracted text to fragments (spec 8.6), algorithm `segment@1`.
+// Extracted text to fragments, algorithm `segment@1`.
 
 import type { AccessLevel, BlobRef, FragmentRecord, NewEvent, SectionKind, Sha256, TextQuoteSelector, TextStructure } from "@keraia/schema";
 import { type BlobStore, KERNEL_ACTOR, type Runtime, newUlid, sha256, systemRuntime } from "../core/index.ts";

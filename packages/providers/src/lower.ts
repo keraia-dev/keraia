@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Turns a request into one the model supports natively, and its answer back (spec 7.6). Structured
+// Turns a request into one the model supports natively, and its answer back. Structured
 // output: the model's own mode, else one forced tool, else JSON in the text. Tools: the model's own,
 // else calls written into a structured answer (envelope.ts). An adapter never has to know.
 

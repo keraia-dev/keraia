@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The only way a claim enters the ledger (spec 6.4, 9.1, 9.4). A command is checked completely and then recorded in
+// The only way a claim enters the ledger. A command is checked completely and then recorded in
 // one append, or it is refused and leaves no trace: a section is never half written.
 
 import type { Actor, ClaimRef, EventData, Handle, NewEvent, Slug, Ulid } from "@keraia/schema";
@@ -201,7 +201,7 @@ export function retractClaim(kernel: Kernel, input: RetractClaim): { claim: Clai
 }
 
 /**
- * Hands a claim to a person after its line of versions has used up its attempts (spec 9.4).
+ * Hands a claim to a person after its line of versions has used up its attempts.
  * Only the count in the ledger decides, so neither the model nor the host can park a claim to get rid of it.
  */
 export function parkClaim(kernel: Kernel, input: Omit<RetractClaim, "actor">): ClaimRef {

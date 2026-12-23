@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// How the agent hears that a person wants another version (spec 9.4, RUN-25): one message for all claims of a request,
+// How the agent hears that a person wants another version (RUN-25): one message for all claims of a request,
 // with their handles and nothing else. A comment could carry what the auditor said, so none is in it. Without a live
 // session there is no message: the decisions stand, and the next session of the document begins with a list of them.
 

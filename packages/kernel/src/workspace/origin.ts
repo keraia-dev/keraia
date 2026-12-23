@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// D-ORIGIN: what the agent has made never becomes a source (spec 5.5). A file is refused if its content was in `work/`
+// D-ORIGIN: what the agent has made never becomes a source. A file is refused if its content was in `work/`
 // at any time after the agent could write there. One that no list has seen may have been moved out of `work/` while a
 // command ran, so the time of its last change counts as well: `ctime`, which nobody can set back. Such a file is not
 // refused for good; a copy made while no command runs has a time that says something.

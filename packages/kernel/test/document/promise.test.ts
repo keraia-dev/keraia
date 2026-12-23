@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Section 1 of the spec, tested from outside. Histories of a hostile author are built, and a reader that shares no code
+// The promises of a bundle, tested from outside. Histories of a hostile author are built, and a reader that shares no code
 // with the checks compares the built files with the stored texts. Of the kernel it knows only the table of characters,
 // to read them back, and which evidence a claim names.
 
@@ -148,7 +148,7 @@ function brokenPromises(desk: Desk, out: string, edit = (tex: string) => tex): {
   return { problems, read };
 }
 
-describe("the promises of the spec, read from the built files", () => {
+describe("the promises, read from the built files", () => {
   test("whatever a hostile author writes, the files hold no foreign citation, quotation, number or command", { timeout: 120_000 }, () => {
     const total: Record<string, number> = {};
     forAll(12, (random) => {

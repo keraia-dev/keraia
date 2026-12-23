@@ -8,7 +8,7 @@ import { Random, forAll } from "../support/random.ts";
 import { handleEvent } from "../support/events.ts";
 
 describe("ulid", () => {
-  test("encodes time and randomness as the specification does", () => {
+  test("encodes time and randomness as the ULID specification does", () => {
     const zero = () => new Uint8Array(10);
     const ones = () => new Uint8Array(10).fill(255);
     assert.equal(newUlid({ now: () => 0, random: zero }), "00000000000000000000000000");

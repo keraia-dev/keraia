@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// FOLD (catalogue, section 5): a client that applies `affected` to what it has read knows the same labels as somebody
+// FOLD: a client that applies `affected` to what it has read knows the same labels as somebody
 // who reads now. The document is a real one of the kernel; the present labels are computed anew after every step, once
 // by the kernel and once by the oracle of the read side, which knows the kernel only from its documents.
 
