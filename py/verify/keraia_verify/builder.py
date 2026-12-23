@@ -292,9 +292,12 @@ class Build:
 
     # ---- the manuscript (C.7)
 
-    def manuscript(self, section: dict) -> str:
-        refs = [[section["heading"]]] if "heading" in section else []
-        blocks = ["".join(self._block(self._version(ref)) for ref in part) for part in refs + [paragraph["claims"] for paragraph in section["paragraphs"]]]
+    def manuscript(self, number: int, section: dict) -> str:
+        """Without a heading of its own the text would stand under the title of another section."""
+        blocks = ["".join(self._block(self._version(ref)) for ref in paragraph["claims"]) for paragraph in section["paragraphs"]]
+        if "heading" in section:
+            heading = self._version(section["heading"])
+            blocks.insert(0, self._block(heading) + ("" if self.label(heading).label in _CLEAN else f"\\section{{Section {number}}}\n"))
         body = "\n".join(blocks)
         needs = "% Needs \\usepackage{keraia-unicode} in the preamble.\n" if "\\keraiaU{" in body else ""
         return f"% Section {section['slug']}, written by Keraia (builder@1). Edits here are not checked.\n{needs}{body}"
@@ -402,8 +405,8 @@ class Build:
             make("review.tex", lambda: self.review(False))
         if "clean" in targets:
             make("refs.bib", lambda: self.bibliography(self.named))
-            for section in self.ir["sections"]:
-                make(f"sections/{section['slug']}.tex", lambda section=section: self.manuscript(section))
+            for number, section in enumerate(self.ir["sections"], 1):
+                make(f"sections/{section['slug']}.tex", lambda number=number, section=section: self.manuscript(number, section))
         return found
 
     # ---- the build report (C.9)
@@ -511,7 +514,7 @@ def has_title(history: History, plan: dict) -> bool:
 
 def unread_plan(history: History) -> str | None:
     """The plan of the document, if no person has read its title (8.3)."""
-    plans = {event["data"]["plan"]: event["data"] for event in history.of("plan.recorded") if event["data"]["document"] == history.document}
+    plans = {event["data"]["plan"]: event["data"] for event in history.anywhere("plan.recorded") if event["data"]["document"] == history.document}
     read = [event["data"]["plan"] for event in history.of("plan.confirmed") if event["actor"]["kind"] == "human"]
     read += [event["data"]["plan"] for event in history.of("human.decided") if event["actor"]["kind"] == "human" and event["data"]["decision"] == "sign_plan"]
     if any(has_title(history, plans[name]) for name in read if name in plans):

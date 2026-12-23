@@ -20,6 +20,8 @@ describe("CLIENT-08", () => {
       const seen = follow(server.root, { random: () => random });
       const { client, clock } = seen;
       const at: number[] = [];
+      /** The clock goes with the turns of this process, so a busy machine makes no wait longer. */
+      const until = async (attempts: number) => { while (at.length < attempts) { await sleep(1); clock.advance(25); } };
       let isWhole = false;
       server.onStream = (stream) => {
         at.push(clock.monotonic());
@@ -28,17 +30,17 @@ describe("CLIENT-08", () => {
         if (isWhole) server.caughtUp(stream);
         stream.end();
       };
-      await seen.until("nine attempts", () => at.length === 9, 20);
+      await until(9);
       isWhole = true;
       const { length } = at;
-      await seen.until("another beginning", () => at.length === length + 3, 20);
+      await until(length + 3);
       const waits = at.slice(1).map((time, index) => time - at[index]!);
       const expected = [250, 500, 1_000, 2_000, 4_000, 5_000, 5_000, 5_000, 5_000, 250, 250].map((ms) => ms * random);
       for (const [index, wait] of waits.entries()) {
         // The clock goes in steps, and a little of it while the connection is made.
         if (index === length - 1) continue;
         const wanted = expected[index]!;
-        assert.ok(wait >= wanted && wait < wanted + 700, `wait ${index} with ${random}: ${wait}, not ${wanted}`);
+        assert.ok(wait >= wanted && wait < wanted + 600, `wait ${index} with ${random}: ${wait}, not ${wanted}`);
       }
       client.close();
     }

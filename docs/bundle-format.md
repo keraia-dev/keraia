@@ -225,7 +225,10 @@ For the profile `check-bib` all. For the others:
 4. `document.created` and `document.branch_selected` of this document.
 5. `config.recorded` and `policy.recorded` that a full event names.
 6. **Everything that is known about the sources of the document**, whoever caused it. A source belongs to the document if a full event names it, or if it is an alias or a merge of such a source. For these sources: `source.registered`, `source.merged`, `snapshot.stored`, `snapshot.extracted`, `fragments.segmented`, `bibkey.assigned`, and `check.recorded` about the source, its snapshots or the file.
-7. Everything a full event refers to (6.2), until nothing is added.
+7. Everything a full event refers to (6.2).
+8. **What the numbers of a full audit are counted from** (8.1): the `M-SUPPORT-AUDIT` results between `audit.started` and `audit.completed` about its claims, and the `M-SUPPORT-CHECK` results about the same versions in the history of the session of such a result. *Why:* the audit has no session, but its results have one, and a branch may have left it while the audit ran. For a branch that does not have them in its history they decide nothing (A.9).
+
+Rules 5 to 8 are applied until nothing is added.
 
 All others are stubs. The glossary belongs to the project and decides checks of every document, so its terms are always disclosed. An exporter must refuse if an event of rule 6 would become a stub. *Why:* a retraction that another document found first would otherwise vanish, and no verifier could notice, because a stub does not say which source it is about.
 

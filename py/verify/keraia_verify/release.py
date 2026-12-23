@@ -234,7 +234,7 @@ def _plans_signed(history: History) -> list:
 
 def _title_signed(history: History) -> dict | None:
     """The first signature under a plan with the title of the document, if no person has confirmed such a plan."""
-    titled = {event["data"]["plan"] for event in history.of("plan.recorded") if has_title(history, event["data"])}
+    titled = {event["data"]["plan"] for event in history.anywhere("plan.recorded") if has_title(history, event["data"])}
     if any(event["data"]["plan"] in titled for event in history.of("plan.confirmed") if event["actor"]["kind"] == "human"):
         return None
     return next((event for event in _plans_signed(history) if event["data"]["plan"] in titled), None)

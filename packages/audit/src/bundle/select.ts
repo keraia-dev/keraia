@@ -5,7 +5,8 @@
 // verifier could notice, because a stub does not say what it is about (BUNDLE-04).
 
 import type { DocumentId, LedgerEvent } from "@keraia/schema";
-import type { DocumentView } from "@keraia/kernel/document";
+import { jcs } from "@keraia/kernel/core";
+import { DocumentView } from "@keraia/kernel/document";
 import { BundleError } from "./error.ts";
 import { type Thing, definitionsOf, isShared, keyOf, referencesOf, subjectsOf, textsIn } from "./refs.ts";
 
@@ -19,7 +20,12 @@ export function visibleEvents(events: readonly LedgerEvent[], doc: DocumentId, h
   const definers = new Map<string, LedgerEvent[]>();
   /** Shared facts by the sources and snapshots they are about. */
   const facts = new Map<string, LedgerEvent[]>();
+  /** Verdicts of auditors by the version of the claim, and where each audit ends. */
+  const verdicts = new Map<string, LedgerEvent<"check.recorded">[]>();
+  const ends = new Map<string, number>();
   for (const event of events) {
+    if (event.type === "check.recorded" && event.data.code === "M-SUPPORT-AUDIT") listed(verdicts, jcs(event.data.target), event);
+    if (event.type === "audit.completed") ends.set(event.data.audit, event.seq);
     for (const thing of definitionsOf(event)) listed(definers, keyOf(thing), event);
     if (isShared(event)) for (const subject of subjectsOf(event)) listed(facts, subject, event);
   }
@@ -29,6 +35,14 @@ export function visibleEvents(events: readonly LedgerEvent[], doc: DocumentId, h
     const before = (definers.get(keyOf(thing)) ?? []).filter((event) => event.seq < seq);
     return before.findLast((event) => visible.has(event.seq)) ?? before.at(-1);
   };
+
+  /**
+   * What the numbers of an audit are counted from (8.1): its verdicts, and what the support check had said before. The
+   * session that they stand in may have been left while the audit ran.
+   */
+  const countedIn = ({ seq, data }: LedgerEvent<"audit.started">): LedgerEvent[] =>
+    data.claims.flatMap((claim) => (verdicts.get(jcs(claim)) ?? []).filter((verdict) => verdict.seq > seq && verdict.seq < (ends.get(data.audit) ?? Infinity)).flatMap((verdict) =>
+      [verdict, ...(verdict.session === undefined ? [] : new DocumentView(history.state, verdict.session, () => undefined).checksOf(claim, "M-SUPPORT-CHECK"))]));
 
   const isHidden = (event: LedgerEvent): boolean => {
     const claims = referencesOf(event).filter(({ kind }) => kind === "claim" || kind === "revision");
@@ -46,6 +60,7 @@ export function visibleEvents(events: readonly LedgerEvent[], doc: DocumentId, h
 
   const known = new Set<string>();
   for (const event of open) {
+    if (event.type === "audit.started") countedIn(event).forEach(show);
     for (const thing of referencesOf(event)) { const definer = definerOf(thing, event.seq); if (definer) show(definer); }
     for (const text of textsIn(event.data)) {
       if (known.has(text)) continue;

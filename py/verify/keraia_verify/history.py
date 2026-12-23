@@ -167,7 +167,8 @@ class History:
 
     @cached_property
     def _created(self) -> dict | None:
-        return next((event["data"] for event in reversed(self.of("document.created")) if event["data"]["document"] == self.document), None)
+        """A document is created once, so a branch from before that has its title and language, too."""
+        return next((event["data"] for event in reversed(self.anywhere("document.created")) if event["data"]["document"] == self.document), None)
 
     @property
     def created_with(self) -> str | None:
@@ -220,7 +221,7 @@ class History:
 
     @cached_property
     def plan(self) -> dict | None:
-        plans = {event["data"]["plan"]: event["data"] for event in self.of("plan.recorded") if event["data"]["document"] == self.document}
+        plans = {event["data"]["plan"]: event["data"] for event in self.anywhere("plan.recorded") if event["data"]["document"] == self.document}
         for event in reversed(self.of("plan.confirmed")):
             kind = event["actor"]["kind"]
             if (kind == "human" or (kind == "kernel" and event["data"]["auto"])) and event["data"]["plan"] in plans:
@@ -307,7 +308,7 @@ class History:
 
     @cached_property
     def searches(self) -> dict:
-        return {event["data"]["trace"]: event for event in reversed(self.of("search.performed"))}
+        return {event["data"]["trace"]: event for event in reversed(self.anywhere("search.performed"))}
 
     # ---- claims
 
@@ -353,23 +354,21 @@ class History:
         return claims, sources
 
     def results(self, key: tuple) -> list:
-        """All results about one version of a claim."""
-        return self._checks[0].get(key, [])
+        """The results about one version of a claim, without those that count as missing."""
+        return [event for event in self._checks[0].get(key, ()) if self._stands(event)]
+
+    def _stands(self, event: dict) -> bool:
+        """Whether a result of class D is one of the kernel, under the glossary and the policy of now."""
+        code, numbers = event["data"]["code"], ("D-NUM", "D-NUM-AUTHORIAL", "D-NUM-RUN")
+        if not code.startswith("D-"):
+            return True
+        if event["actor"]["kind"] != "kernel" or (code in numbers and self.glossary_changes and event["seq"] < self.glossary_changes[-1]["seq"]):
+            return False
+        return code not in (*numbers, "D-QUOTE-LEN", "D-ACCESS") or self.policy_of(event["session"]) == (self.start and self.start["data"]["policy"])
 
     def computed(self, key: tuple) -> dict:
-        """The result of class D that counts for each code. Outdated ones are missing."""
-        found = {}
-        changed = self.glossary_changes[-1]["seq"] if self.glossary_changes else -1
-        for event in self.results(key):
-            code = event["data"]["code"]
-            if event["actor"]["kind"] != "kernel" or not code.startswith("D-"):
-                continue
-            found[code] = event
-        numbers = ("D-NUM", "D-NUM-AUTHORIAL", "D-NUM-RUN")
-        policy = self.start and self.start["data"]["policy"]
-        return {code: event for code, event in found.items()
-                if not (code in numbers and event["seq"] < changed)
-                and not (code in (*numbers, "D-QUOTE-LEN", "D-ACCESS") and self.policy_of(event["session"]) != policy)}
+        """The result of class D that counts for each code."""
+        return {event["data"]["code"]: event for event in self.results(key) if event["data"]["code"].startswith("D-")}
 
     def recorded_about(self, source: str, code: str) -> list:
         """All results of a check of the kernel about a source."""

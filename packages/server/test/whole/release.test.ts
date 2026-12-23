@@ -6,14 +6,15 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { hashJson } from "@keraia/kernel/core";
+import type { FauxTurn } from "@keraia/providers";
 import { FakeRegistries, type FakeWork } from "../../../kernel/test/support/registry.ts";
 import type { Job, Ok, Release } from "../../src/contract/index.ts";
 import { answerTo } from "../review/support.ts";
 import { accepted, pathOf } from "../bundle/support.ts";
-import { type Request, calls, said, test, text } from "../sessions/support.ts";
+import { PLAN, type Request, STATEMENT, calls, said, test, text } from "../sessions/support.ts";
 import { type Site, json, openCopies, pdf, registries } from "../sources/support.ts";
 import { newProject } from "../support/project.ts";
-import { COPY, DOI, TEXT, type World, world, writer } from "./world.ts";
+import { COPY, DOI, TEXT, type World, extracts, judges, world, writer } from "./world.ts";
 
 async function ended(run: World, { job }: { job: Job }): Promise<Job> {
   for (;;) {
@@ -63,6 +64,68 @@ async function handedOver(run: World): Promise<void> {
 test("BUNDLE-02 a document that was written, checked and signed here ends as a bundle that both verifiers accept", async () => {
   const run = await world();
   await run.finish();
+  await handedOver(run);
+});
+
+test("BUNDLE-02 so does one after a person has changed the glossary, which makes the kernel count the numbers anew", async () => {
+  const run = await world();
+  await run.finish();
+  const counted = () => run.of("check.recorded").filter(({ data }) => data.code === "D-NUM").length;
+  const before = counted();
+  (await run.client.call("changeGlossary", { body: { add: ["GPT-4"] } })).ok();
+  await run.quiet();
+  assert.ok(counted() > before, "nothing was counted anew, so this test would prove nothing");
+  await handedOver(run);
+});
+
+test("BUNDLE-02 so does a second version that a person has had written from the plan on, before which there was no document", async () => {
+  const run = await world();
+  await run.finish();
+  const { session, seq } = run.of("session.paused").find(({ data }) => data.reason === "plan_confirmation")!;
+  const branch = (await run.client.call("branchSession", { params: { session: session! }, body: { from: seq } })).ok().session.session;
+  (await run.client.call("selectBranch", { params: { document: "review" }, body: { branch, expected: session! } })).ok();
+  (await run.client.call("sendInput", { params: { session: branch }, body: { text: "Write it anew.", mode: "queue" } })).ok();
+  await run.rests(branch, "paused", "plan_confirmation");
+  (await run.client.call("confirmPlan", { params: { plan: run.of("plan.recorded").at(-1)!.data.plan }, body: {} })).ok();
+  await run.finish();
+  await run.quiet();
+  assert.deepEqual([run.of("document.created").length, run.of("document.submitted").at(-1)!.session], [1, branch]);
+  await handedOver(run);
+});
+
+/** The auditor and the reader of papers are one model here, and only the auditor is asked a question. */
+const reads = (request: Request): FauxTurn => { try { return judges(request); } catch { return extracts(request); } };
+test("BUNDLE-02 so does a branch from the last words of the agent, which come while the auditor is still at work", async () => {
+  const run = await world({ extracting: reads, settings: (config) => ({ ...config, roles: { ...config.roles, auditor: "second" } }) });
+  const auditor = run.models.hold("second");
+  await run.finish();
+  auditor.release();
+  await run.quiet();
+  const { session, seq } = run.of("assistant.visible").at(-1)!;
+  const verdicts = run.of("check.recorded").filter(({ data }) => data.code === "M-SUPPORT-AUDIT");
+  assert.ok(run.of("audit.started")[0]!.seq < seq && verdicts.some((verdict) => verdict.seq > seq), "the audit was not running, so this test would prove nothing");
+  const branch = (await run.client.call("branchSession", { params: { session: session! }, body: { from: seq } })).ok().session.session;
+  (await run.client.call("selectBranch", { params: { document: "review" }, body: { branch, expected: session! } })).ok();
+  await run.quiet();
+  const { claim } = verdicts[0]!.data.target as { claim: string };
+  assert.notEqual((await run.client.call("getClaim", { params: { claim } })).ok().label, "verified", "a verdict that the branch does not have counts for it");
+  await handedOver(run);
+});
+
+/** Plans and writes a second section, too. */
+function twice(request: Request): FauxTurn {
+  if (request.toolChoice !== "none" && request.system.includes("No plan is confirmed yet")) return calls(["propose_plan", { ...PLAN, outline: [...PLAN.outline, { section: "limits", title: "Limits" }] }]);
+  const all = said(request).join("\n");
+  const isLeft = all.includes("Section results is recorded") && !all.includes("Section limits is recorded");
+  return isLeft && request.toolChoice !== "none" ? calls(["write_section", { section: "limits", title: "Limits", body: STATEMENT }]) : writer(request);
+}
+test("BUNDLE-02 so does one whose second heading a person has rejected, and its text gets a number for a title", async () => {
+  const run = await world({ script: twice });
+  await run.finish();
+  const heading = run.of("claim.asserted").find(({ data }) => data.section === "limits" && data.slot === "heading")!.data.claim;
+  const view = (await run.client.call("getClaim", { params: { claim: heading } })).ok();
+  (await run.client.call("recordDecisions", { body: { decisions: [answerTo(view, "reject")] } })).ok();
+  await run.quiet();
   await handedOver(run);
 });
 
