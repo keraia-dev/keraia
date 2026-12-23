@@ -1,0 +1,16 @@
+{
+  "name": "keraia-api-contract",
+  "description": "Checks docs/api and regenerates its examples. Not part of any package.",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "check": "bun check.ts",
+    "examples": "bun examples.ts"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.98.0",
+    "ajv": "8.20.0",
+    "yaml": "2.9.1"
+  }
+}

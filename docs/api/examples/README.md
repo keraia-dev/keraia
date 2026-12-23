@@ -2,23 +2,28 @@
 
 **Synthetic.** Nothing here was recorded from a real server, model, registry or paper. A script simulated one session: works, authors, passages, model names, hashes and times are invented. The DOIs use the prefix `10.5555`, which is reserved for examples and resolves to nothing. Do not quote any sentence from these files as a finding.
 
-What is real is the form. Every ledger event was built as a complete event and accepted by `packages/schema`, and the hash chain was read without complaint by the kernel. Every body and every frame is valid against [openapi.yaml](../openapi.yaml), with undocumented fields treated as errors.
+What is real is the form. Every ledger event was written by the ledger of the kernel, which checks each one against `packages/schema` and chains the hashes. Every body and every frame is valid against [openapi.yaml](../openapi.yaml), with undocumented fields treated as errors.
 
+It is simpler than a real session in two ways. A real claim has about a dozen rule checks, here it has a few. And a raw ledger line of a command has a field `command`, which the lines here leave out.
+
+<!-- generated: fixture files -->
 | File | One line is | Lines |
 |---|---|---|
-| `session.http.jsonl` | One request with its response, in order | 31 |
-| `session.sse.jsonl` | One frame of the event stream | 229 |
-| `more.http.jsonl` | One request with its response, for operations and errors the session does not touch | 45 |
-| `events.sse.jsonl` | One `ledger` frame for each of the 55 event types | 55 |
+| `session.http.jsonl` | One request with its response, in order | 32 |
+| `session.sse.jsonl` | One frame of the event stream | 243 |
+| `more.http.jsonl` | One request with its response, for operations and errors the session does not touch | 46 |
+| `events.sse.jsonl` | One `ledger` frame for each event type | 56 |
+<!-- end of generated -->
 
 ## The story
 
-A person asks how retrieval affects unsupported statements. The agent proposes a plan; the person narrows the years and confirms. The agent searches (one of two registries does not answer), reads two works, and writes a section of five claims. While it reads the second work, the stream breaks, and the client resumes.
+A person asks how retrieval affects unsupported statements. The agent proposes a plan; the person narrows the years and confirms. The agent searches (one of two registries does not answer), reads two works, and writes a section of five claims. While it reads the second work, the stream breaks, and the client resumes. While the agent writes, this second connection falls behind for a moment (`behind`, then another `caught_up`).
 
-The auditor rejects one paraphrase, and the inference built on it falls with it. The person sends the paraphrase back, the agent corrects it, and a second audit accepts it. Meanwhile the person tries to sign the inference with what was on the screen before that audit: a conflict, nothing recorded. After another look they sign.
+The auditor rejects one paraphrase, and the inference built on it falls with it. The person sends the paraphrase back. The agent corrects it and writes the inference anew, and a second audit accepts the paraphrase. Meanwhile the person tries to sign the new inference with what was on the screen before that audit: a conflict, nothing recorded. After another look they sign.
 
 The release gate finds two unreviewed claims in its random sample. The person reviews them, the gate passes, the person signs, and the bundle is written.
 
+<!-- generated: story of the session -->
 | n | Request | Answer |
 |---|---|---|
 | 1 | `GET /v1/health` | 200 |
@@ -45,13 +50,15 @@ The release gate finds two unreviewed claims in its random sample. The person re
 | 22 | `POST /v1/human/decisions` | 200 |
 | 23 | `POST /v1/releases` | 202 |
 | 24 | `GET /v1/releases/…` | 200 |
-| 25 | `POST /v1/human/decisions` | 200 |
+| 25 | `GET /v1/queue` | 200 |
 | 26 | `POST /v1/human/decisions` | 200 |
-| 27 | `POST /v1/releases` | 202 |
-| 28 | `GET /v1/releases/…` | 200 |
-| 29 | `POST /v1/releases/…/sign` | 200 |
-| 30 | `GET /v1/jobs/…` | 200 |
-| 31 | `GET /v1/documents/retrieval-grounding` | 200 |
+| 27 | `POST /v1/human/decisions` | 200 |
+| 28 | `POST /v1/releases` | 202 |
+| 29 | `GET /v1/releases/…` | 200 |
+| 30 | `POST /v1/releases/…/sign` | 200 |
+| 31 | `GET /v1/jobs/…` | 200 |
+| 32 | `GET /v1/documents/retrieval-grounding` | 200 |
+<!-- end of generated -->
 
 ## Format
 
@@ -88,6 +95,6 @@ Listen on a Unix socket. Keep two things: which exchanges were served, and `posi
 4. **Not found in the session.** Look in `more.http.jsonl` by method and path. An example there with an error status is served only if you ask your mock for it, for example with an environment variable.
 5. **Otherwise** `404 not_found`.
 
-The mock answers what was recorded, whatever the client sent. Print a warning when a body differs from the recorded one: it shows where your client does something else than the story.
+The mock answers what was recorded, whatever the client sent. Print a warning when a body differs from the recorded one, or when `X-Keraia-Seen` is missing: it shows where your client does something else than the story.
 
-The first two answers of the session are a server that is still starting. To test the offline behaviour, stop the mock and start it again with the same state. To test gap detection, leave out one `ledger` frame.
+The first two answers of the session are a server that is still starting. To test the offline behaviour, stop the mock and start it again with the same state. To test gap detection, leave out one `ledger` frame. `tools/api-contract/src/replay.ts` in the repository of Keraia is such a mock, with a small client that plays the person.
