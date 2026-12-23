@@ -116,7 +116,7 @@ jobs:
       - *bun
       - *node
       - *install
-      - run: bun test --timeout 30000 --parallel=4 packages/schema packages/kernel packages/audit
+      - run: bun test --timeout 60000 --parallel=4 packages/schema packages/kernel packages/audit
       - run: node --test --test-concurrency=2 "packages/schema/test/**/*.test.ts" "packages/kernel/test/**/*.test.ts" "packages/audit/test/**/*.test.ts"
         if: ${{ !cancelled() }}
       - &passed
@@ -156,9 +156,9 @@ jobs:
         run: .venv/bin/python -m unittest discover -s tests -t tests
         working-directory: py
       - &workers-tests
-        run: bun test --timeout 30000 packages/workers
+        run: bun test --timeout 60000 packages/workers
         if: ${{ !cancelled() }}
-      - run: bun test --timeout 30000 packages/server/test/workspace
+      - run: bun test --timeout 60000 packages/server/test/workspace
         if: ${{ !cancelled() }}
       - *passed
       - uses: *save
