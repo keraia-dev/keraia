@@ -5,5 +5,9 @@
   "type": "module",
   "license": "AGPL-3.0-only",
   "exports": { ".": "./src/index.ts" },
-  "dependencies": { "@keraia/schema": "workspace:*" }
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0",
+    "@keraia/schema": "workspace:*",
+    "openai": "7.80.0"
+  }
 }
