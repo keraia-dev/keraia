@@ -21,11 +21,12 @@ const LAYERS: Record<string, { internal: string[]; external: string[] }> = {
   sources: { internal: ["kernel", "workers", "schema"], external: [] },
   providers: { internal: ["schema"], external: ["@anthropic-ai/sdk", "openai"] },
   host: { internal: ["kernel", "sources", "providers", "schema"], external: [] },
+  tui: { internal: [], external: ["ink", "react", "string-width"] },
   cli: { internal: ["schema", "kernel", "workers", "sources", "providers", "host"], external: [] },
 };
 
 const mayUseNetwork = (path: string) => path.startsWith("packages/kernel/src/net/") || path.startsWith("packages/providers/src/");
-const mayStartProcesses = (path: string) => path.startsWith("packages/workers/src/") || /^packages\/providers\/src\/.*cli/.test(path);
+const mayStartProcesses = (path: string) => path === "packages/tui/src/launcher.ts" || path.startsWith("packages/workers/src/") || /^packages\/providers\/src\/.*cli/.test(path);
 /** The trusted base and its schemas run on plain Node as well. */
 const isPortable = (path: string) => /^packages\/(kernel|schema)\//.test(path);
 
@@ -59,10 +60,10 @@ export function violations(path: string, text: string): string[] {
       const target = specifier.split("/")[1]!;
       if (!layer.internal.includes(target)) found.push(`${packageName} must not import ${specifier}`);
     } else if (specifier.startsWith("bun:")) {
-      if (isPortable(path) || packageName === "providers") found.push(`${specifier} is not available here`);
+      if (isPortable(path) || packageName === "providers" || packageName === "tui") found.push(`${specifier} is not available here`);
     } else if (FORBIDDEN_MODULES.test(specifier)) found.push(`forbidden module ${specifier}`);
     else if (NETWORK_MODULES.test(specifier)) {
-      if (!mayUseNetwork(path)) found.push(`network module ${specifier}`);
+      if (!mayUseNetwork(path) && !(path === "packages/tui/src/socket.ts" && specifier === "node:http")) found.push(`network module ${specifier}`);
     } else if (PROCESS_MODULES.test(specifier)) {
       if (!mayStartProcesses(path)) found.push(`process module ${specifier}`);
     } else if (!specifier.startsWith("node:") && !layer.external.some((name) => specifier === name || specifier.startsWith(`${name}/`))) found.push(`dependency ${specifier} is not allowed in ${packageName}`);
@@ -160,6 +161,15 @@ describe("the rules catch what they are for", () => {
     ["packages/sources/src/x.ts", "const { spawn } = Bun;", true],
     ["packages/sources/src/x.ts", 'Bun["spawn"](["ls"]);', true],
     ["packages/sources/src/x.ts", 'import { spawn } from "bun";', true],
+    ["packages/tui/src/socket.ts", 'import { request } from "node:http";', false],
+    ["packages/tui/src/socket.ts", 'fetch("https://example.org");', true],
+    ["packages/tui/src/socket.ts", 'import { spawn } from "node:child_process";', true],
+    ["packages/tui/src/launcher.ts", 'import { spawn } from "node:child_process";', false],
+    ["packages/tui/src/launcher.ts", 'import { request } from "node:http";', true],
+    ["packages/tui/src/index.ts", 'import { spawn } from "node:child_process";', true],
+    ["packages/tui/src/index.ts", 'import { request } from "node:http";', true],
+    ["packages/tui/src/index.ts", 'import "@keraia/kernel";', true],
+    ["packages/tui/src/index.ts", 'import "ink";', false],
     ["packages/cli/src/x.ts", "Bun.TOML.parse(text);", false],
     ["packages/cli/src/x.ts", "Bun.connect(options);", true],
     ["packages/workers/src/x.ts", 'import { spawn } from "node:child_process";', false],
