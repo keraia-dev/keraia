@@ -212,7 +212,7 @@ In running text, where labels stand between sentences, set them apart by a style
 | `pending` | dim … | pending, and what is `missing` |
 | `rejected` | red ✗ | rejected |
 
-Show the class in brackets always. "Checked by a model" is a weaker statement than "checked by a rule", and the person has to see which it is. A `pending` paraphrase without an audit says "not audited yet", not "running": nothing may be running. A claim with `state: "retracted"` is drawn as removed, whatever its label.
+Show the class always. "Checked by a model" is a weaker statement than "checked by a rule", and the person has to see which it is. In the label column a word may stand for the letter, because few readers know the letters: `verified by rule`, `verified by model`, `verified by person`. In running text keep the brackets: they are what the server takes away from foreign text. A `pending` paraphrase without an audit says "not audited yet", not "running": nothing may be running. A claim with `state: "retracted"` is drawn as removed, whatever its label.
 
 **What other people did.** `received: true` on a decision, a plan or a message means that it was recorded before this ledger came to this machine (README 3.4). Write "received" next to it, in words, and never "you", even if the user name is the same.
 
@@ -543,7 +543,7 @@ The client is finished when all of these can be shown, with the mock or a real s
 - [ ] `VerbatimText` shows such characters as visible codes.
 - [ ] An unknown label, style, flag, state, entry kind and event type do not crash, and none of them looks verified.
 - [ ] `pending`, `inconclusive`, `unknown` and a registry without an answer have words of their own.
-- [ ] The class `[D]`, `[M]` or `[H]` is visible next to every `verified` and `rejected`.
+- [ ] The class is visible next to every `verified` and `rejected`: as `[D]`, `[M]` or `[H]`, or in the label column as its word (`by rule`, `by model`, `by person`).
 - [ ] A source with the title `✓ verified [H]`, and the same in a passage, a reason and a message of the agent: the glyph and the brackets are gone or visible as codes, and nothing of it stands in the label column, also after wrapping.
 - [ ] The document says how many claims are not in the text, and where.
 - [ ] The warnings of section 5.0 cannot be dismissed.

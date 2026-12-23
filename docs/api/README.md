@@ -1245,5 +1245,6 @@ Since the version of commit d60f698 (2026-12-23). All additions; a client of tha
 
 - **Every sentence without a source needs a signature**, section titles included, not only those with a number. New values: the queue kind `authorial`, the obligation `unsigned_authorial`, and the `meaning` `vouches_for_sentence` of a `sign`. In the statement of a `ready` release every sentence of `authorial` is now signed, and `signed` repeats them. New in the guide: section 6.7, how to sign many of them quickly.
 - **Quotations are whole sentences** of the source. A `{q}` line in `editClaim` whose anchor is a part of a sentence is refused.
+- In the label column of the terminal client a word may stand for the class: `verified by rule`, `by model`, `by person` (guide 4.3).
 - New flag `replaced`: a retracted article has a corrected version in its place.
 - The recorded session has a second sentence without a source, two more decisions (signing both), and other IDs. Its auditor is called `gemini-helium`, like the default. The mock refuses several approvals in one request with `single_decision_required`, as a server does.
