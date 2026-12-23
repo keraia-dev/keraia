@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { appendFileSync, fsyncSync, readFileSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { appendFileSync, readFileSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import type { LedgerEvent, NewEvent } from "@keraia/schema";
-import { GENESIS, Ledger, LedgerError, type LedgerErrorCode, type LedgerIo, type Projection, hashJson, jcs, readChain, sha256 } from "../../src/core/index.ts";
+import { GENESIS, Ledger, LedgerError, type LedgerErrorCode, type LedgerIo, type Projection, jcs, readChain, sha256 } from "../../src/core/index.ts";
 import { fakeRuntime, tempDir } from "../support/env.ts";
-import { KERNEL, glossary, handleData } from "../support/events.ts";
+import { KERNEL, glossary, handleData, hashOf } from "../support/events.ts";
+import { initProject, openProject } from "../../src/project/index.ts";
 import { Random, forAll } from "../support/random.ts";
 
 const init: NewEvent = { type: "project.initialized", actor: KERNEL, data: { kind: "project", name: "test", format: "keraia/ledger@1" } };
@@ -32,12 +33,13 @@ describe("the chain", () => {
     let prev: string = sha256("keraia:ledger:v1");
     assert.equal(prev, GENESIS);
     for (const [seq, line] of lines.entries()) {
-      const { hash, ...body } = JSON.parse(line) as LedgerEvent;
-      assert.equal(jcs({ ...body, hash }), line);
-      assert.equal(hash, hashJson(body));
-      assert.equal(body.prev, prev);
-      assert.equal(body.seq, seq);
-      prev = hash;
+      const event = JSON.parse(line) as LedgerEvent;
+      assert.equal(jcs(event), line);
+      assert.equal(event.hash, hashOf(event));
+      assert.equal(event.prev, prev);
+      assert.equal(event.seq, seq);
+      assert.ok(!("body" in event), "readers derive the body hash; a stored copy could be trusted by mistake");
+      prev = event.hash;
     }
     assert.equal(lines.length, 6);
   });
@@ -131,12 +133,22 @@ describe("tampering: load refuses", () => {
     });
   });
 
+  test("bytes that are not UTF-8, even where a lenient decoder would read the recorded text", () => {
+    const dir = tempDir();
+    Ledger.create(dir, [glossary("a \ufffd b")], { runtime: fakeRuntime() }).close();
+    const bytes = readFileSync(join(dir, EVENTS));
+    const at = bytes.indexOf("\ufffd");
+    assert.ok(at > 0);
+    writeFileSync(join(dir, EVENTS), Buffer.concat([bytes.subarray(0, at), Buffer.from([0xff]), bytes.subarray(at + 3)]));
+    refuses("corrupt", () => Ledger.read(dir));
+  });
+
   test("a rewritten line even when its own hash is recomputed", () => {
     const dir = sample(3);
     const lines = linesOf(dir);
-    const { hash: _, ...body } = JSON.parse(lines[2]!) as LedgerEvent<"glossary.updated">;
-    body.data.added = ["forged"];
-    store(dir, lines.with(2, jcs({ ...body, hash: hashJson(body) })));
+    const event = JSON.parse(lines[2]!) as LedgerEvent<"glossary.updated">;
+    event.data.added = ["forged"];
+    store(dir, lines.with(2, jcs({ ...event, hash: hashOf(event) })));
     refuses("corrupt", () => Ledger.read(dir));
   });
 
@@ -145,10 +157,10 @@ describe("tampering: load refuses", () => {
     /** Recomputes `prev` and `hash` of every event, as a forger would. */
     const rechain = (items: LedgerEvent[]) => {
       let prev = GENESIS;
-      return new TextEncoder().encode(items.map(({ hash: _, ...item }) => {
-        const body = { ...item, prev };
-        prev = hashJson(body);
-        return `${jcs({ ...body, hash: prev })}\n`;
+      return new TextEncoder().encode(items.map((item) => {
+        const linked = { ...item, prev };
+        prev = hashOf(linked);
+        return `${jcs({ ...linked, hash: prev })}\n`;
       }).join(""));
     };
     assert.equal(readChain(rechain(events)).length, 4);
@@ -224,14 +236,15 @@ describe("recovery", () => {
     }
   });
 
-  test("a crash in the middle of recovery leaves a file that can be recovered again", () => {
+  test("a crash in the middle of recovery leaves the ledger as it was", () => {
     const dir = sample(1);
     appendFileSync(join(dir, EVENTS), Buffer.alloc(5000));
-    const io: LedgerIo = { write: (fd, bytes, position) => { writeSync(fd, bytes, 0, bytes.length, position); }, sync: () => { throw new Error("power loss"); }, truncate: () => { throw new Error("power loss"); } };
-    assert.throws(() => Ledger.recover(dir, { runtime: fakeRuntime(5), io }), /power loss/);
-    refuses("torn", () => Ledger.read(dir));
+    const before = readFileSync(join(dir, EVENTS));
+    const runtime = { ...fakeRuntime(5), sync: () => { throw new Error("power loss"); } };
+    assert.throws(() => Ledger.recover(dir, { runtime }), /power loss/);
+    assert.deepEqual(readFileSync(join(dir, EVENTS)), before);
     const ledger = Ledger.recover(dir, { runtime: fakeRuntime(6) });
-    assert.deepEqual(ledger.events.slice(2).map((event) => event.type), ["ledger.recovered", "ledger.recovered"]);
+    assert.equal((ledger.events.at(-1) as LedgerEvent<"ledger.recovered">).data.removedBytes, 5000);
     ledger.close();
   });
 
@@ -248,19 +261,102 @@ describe("recovery", () => {
   });
 });
 
+describe("a ledger that lost acknowledged events", () => {
+  const person = { kind: "human", username: "reviewer" } as const;
+
+  /** Cuts `count` complete events off the end, as a drive does that lost its cache, and returns the head they had. */
+  function lose(dir: string, count: number, tail = ""): LedgerEvent {
+    const lines = linesOf(dir);
+    store(dir, lines.slice(0, lines.length - count));
+    appendFileSync(join(dir, EVENTS), tail);
+    return JSON.parse(lines.at(-1)!) as LedgerEvent;
+  }
+
+  test("is refused by open, by read and by an ordinary recovery, and stays as it is", () => {
+    for (const tail of ["", "torn"]) {
+      const dir = sample(4);
+      lose(dir, 2, tail);
+      const before = readFileSync(join(dir, EVENTS));
+      refuses(tail ? "torn" : "truncated", () => Ledger.open(dir));
+      refuses(tail ? "torn" : "truncated", () => Ledger.read(dir));
+      refuses("truncated", () => Ledger.recover(dir));
+      refuses("truncated", () => Ledger.recover(dir, { runtime: fakeRuntime(5) }));
+      assert.deepEqual(readFileSync(join(dir, EVENTS)), before);
+    }
+  });
+
+  test("is accepted when a person says so, and shows the lost range, the old head and the person", () => {
+    for (const tail of ["", "torn"]) {
+      const dir = sample(4);
+      const old = lose(dir, 2, tail);
+      const ledger = Ledger.recover(dir, { runtime: fakeRuntime(5), acceptLostEventsBy: person });
+      const record = ledger.events.at(-1) as LedgerEvent<"ledger.recovered">;
+      assert.equal(record.seq, 3, "the first lost position is where the record stands");
+      assert.deepEqual(record.actor, person);
+      assert.deepEqual(record.data, { removedBytes: tail.length, removedSha256: sha256(tail), lost: { from: 3, head: { seq: 4, hash: old.hash } } });
+      ledger.append([glossary("life goes on")]);
+      ledger.close();
+      assert.equal(Ledger.read(dir).length, 5);
+      Ledger.open(dir).close();
+    }
+  });
+
+  test("the permission changes nothing where nothing was lost", () => {
+    const healthy = sample(2);
+    refuses("nothing_to_recover", () => Ledger.recover(healthy, { acceptLostEventsBy: person }));
+    const torn = sample(2);
+    appendFileSync(join(torn, EVENTS), "torn");
+    const ledger = Ledger.recover(torn, { acceptLostEventsBy: person });
+    const record = ledger.events.at(-1) as LedgerEvent<"ledger.recovered">;
+    assert.equal(record.actor.kind, "kernel");
+    assert.ok(!("lost" in record.data));
+    ledger.close();
+  });
+
+  test("the permission covers a missing end and no other damage", () => {
+    const options = { acceptLostEventsBy: person };
+    const dir = sample(4);
+    const lines = linesOf(dir);
+    store(dir, lines.slice(0, 3).with(1, lines[1]!.replace('"seq":1', '"seq":7')));
+    refuses("corrupt", () => Ledger.recover(dir, options));
+    store(dir, []);
+    refuses("corrupt", () => Ledger.recover(dir, options), "without event 0 there is no project");
+    store(dir, lines.slice(0, 3));
+    writeFileSync(join(dir, HEAD), "garbage");
+    refuses("head_mismatch", () => Ledger.recover(dir, options), "without the old head the loss could not be recorded");
+    const other = sample(4);
+    writeFileSync(join(other, HEAD), JSON.stringify({ seq: 2, hash: GENESIS }));
+    refuses("head_mismatch", () => Ledger.recover(other, options), "a different history is not a shorter one");
+  });
+
+  test("a crash before the head is updated leads to another refusal, not to a silent acceptance", () => {
+    const dir = sample(4);
+    const oldHead = readFileSync(join(dir, HEAD));
+    lose(dir, 3);
+    Ledger.recover(dir, { runtime: fakeRuntime(5), acceptLostEventsBy: person }).close();
+    writeFileSync(join(dir, HEAD), oldHead);
+    refuses("truncated", () => Ledger.open(dir));
+    const ledger = Ledger.recover(dir, { runtime: fakeRuntime(6), acceptLostEventsBy: person });
+    const records = ledger.events.slice(2) as LedgerEvent<"ledger.recovered">[];
+    assert.deepEqual(records.map((record) => record.data.lost?.from), [2, 3]);
+    assert.equal(records[0]!.data.lost?.head.hash, records[1]!.data.lost?.head.hash);
+    ledger.close();
+    Ledger.open(dir).close();
+  });
+});
+
 describe("durability", () => {
-  test("nothing is visible before fsync returns", () => {
+  test("nothing is visible before the sync returns, also when a ledger is opened again", () => {
     const dir = sample(0);
     const log: string[] = [];
-    let ledger: Ledger;
-    const io: LedgerIo = {
-      write: (fd, bytes, position) => { log.push(`write with ${ledger.events.length} visible`); writeSync(fd, bytes, 0, bytes.length, position); },
-      sync: (fd) => { log.push(`sync with ${ledger.events.length} visible`); fsyncSync(fd); },
-      truncate: () => assert.fail("append never truncates"),
-    };
-    ledger = Ledger.open(dir, { runtime: fakeRuntime(), io });
+    let ledger: Ledger | undefined;
+    const visible = () => ledger?.events.length ?? 0;
+    const io: LedgerIo = { write: (fd, bytes, position) => { log.push(`write with ${visible()} visible`); writeSync(fd, bytes, 0, bytes.length, position); } };
+    const runtime = { ...fakeRuntime(), sync: () => { log.push(`sync with ${visible()} visible`); } };
+    // What a killed process wrote may still be only in the page cache.
+    ledger = Ledger.open(dir, { runtime, io });
     ledger.append([glossary("a"), glossary("b")]);
-    assert.deepEqual(log, ["write with 1 visible", "sync with 1 visible"]);
+    assert.deepEqual(log, ["sync with 0 visible", "write with 1 visible", "sync with 1 visible"]);
     assert.equal(ledger.events.length, 3);
     ledger.close();
   });
@@ -268,20 +364,39 @@ describe("durability", () => {
   test("after a failed write or fsync the ledger accepts nothing more", () => {
     for (const failing of ["write", "sync"] as const) {
       const dir = sample(0);
-      let armed = true;
-      const guard = () => { if (armed) throw new Error("ENOSPC"); };
-      const io: LedgerIo = {
-        write: (fd, bytes, position) => { writeSync(fd, bytes, 0, failing === "write" ? 20 : bytes.length, position); if (failing === "write") guard(); },
-        sync: (fd) => { if (failing === "sync") guard(); fsyncSync(fd); },
-        truncate: () => assert.fail(),
-      };
-      const ledger = Ledger.open(dir, { runtime: fakeRuntime(), io });
+      let armed = false;
+      const guard = (call: string) => { if (armed && call === failing) throw new Error("ENOSPC"); };
+      const io: LedgerIo = { write: (fd, bytes, position) => { writeSync(fd, bytes, 0, failing === "write" ? 20 : bytes.length, position); guard("write"); } };
+      const ledger = Ledger.open(dir, { runtime: { ...fakeRuntime(), sync: () => guard("sync") }, io });
+      armed = true;
       refuses("write_failed", () => ledger.append([glossary("a")]));
       assert.equal(ledger.events.length, 1, "the event was not durable, so nobody may see it");
       armed = false;
       refuses("write_failed", () => ledger.append([glossary("b")]));
       ledger.close();
     }
+  });
+
+  test("a ledger that cannot be synced is not opened, and its lock is given back", () => {
+    const dir = sample(1);
+    assert.throws(() => Ledger.open(dir, { runtime: { ...fakeRuntime(), sync: () => { throw new Error("EIO"); } } }), /EIO/);
+    Ledger.open(dir).close();
+  });
+
+  test("everything the kernel makes durable goes through the sync function of the caller", () => {
+    let synced = 0;
+    const runtime = { ...fakeRuntime(), sync: () => { synced++; } };
+    const during = (action: () => unknown) => { synced = 0; action(); return synced; };
+    const root = tempDir();
+    assert.ok(during(() => initProject(root, { name: "test", runtime })) > 0);
+    const project = openProject(root, { config: { project: { name: "test" } }, policy: { schema: "keraia/policy@1" }, runtime });
+    assert.equal(during(() => project.ledger.append([glossary("a")])), 1, "one sync per append");
+    // The file, then its name in the directory; the directory itself is new.
+    assert.ok(during(() => project.blobs.put("text", { class: "public" })) >= 2);
+    assert.equal(during(() => project.blobs.put("text", { class: "public" })), 1, "a writer may have died before it synced the name");
+    project.close();
+    appendFileSync(join(root, ".keraia/ledger", EVENTS), "torn");
+    assert.ok(during(() => Ledger.recover(join(root, ".keraia/ledger"), { runtime }).close()) >= 2);
   });
 
   test("a write by somebody else is noticed before the next append", () => {
@@ -327,24 +442,5 @@ describe("projections", () => {
     broken = false;
     assert.deepEqual(ledger.project(flaky), ["a", "b"]);
     ledger.close();
-  });
-});
-
-describe("chains with redacted events (bundles)", () => {
-  const chain = () => linesOf(sample(4)).map((line) => JSON.parse(line) as LedgerEvent);
-  const encode = (items: unknown[]) => new TextEncoder().encode(items.map((item) => `${jcs(item)}\n`).join(""));
-  const redact = ({ seq, prev, hash }: LedgerEvent) => ({ seq, prev, hash, redacted: true });
-
-  test("hold through the stubs, but only where stubs are allowed", () => {
-    const events = chain();
-    const bytes = encode(events.map((event, i) => (i === 1 || i === 2 ? redact(event) : event)));
-    assert.equal(readChain(bytes, { allowRedacted: true }).length, 5);
-    refuses("corrupt", () => readChain(bytes));
-  });
-
-  test("break when a stub is altered or an event next to it changes", () => {
-    const events = chain();
-    refuses("corrupt", () => readChain(encode([events[0], { ...redact(events[1]!), hash: GENESIS }, events[2], events[3], events[4]]), { allowRedacted: true }));
-    refuses("corrupt", () => readChain(encode([events[0], redact(events[1]!), events[3], events[4]]), { allowRedacted: true }));
   });
 });

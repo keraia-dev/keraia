@@ -989,6 +989,30 @@
               {
                 "const": "post_audit_revision",
                 "type": "string"
+              },
+              {
+                "const": "title_variant",
+                "type": "string"
+              },
+              {
+                "const": "title_missing",
+                "type": "string"
+              },
+              {
+                "const": "year_differs",
+                "type": "string"
+              },
+              {
+                "const": "authors_incomplete",
+                "type": "string"
+              },
+              {
+                "const": "author_names_differ",
+                "type": "string"
+              },
+              {
+                "const": "venue_differs",
+                "type": "string"
               }
             ]
           }
@@ -2087,6 +2111,30 @@
               {
                 "const": "post_audit_revision",
                 "type": "string"
+              },
+              {
+                "const": "title_variant",
+                "type": "string"
+              },
+              {
+                "const": "title_missing",
+                "type": "string"
+              },
+              {
+                "const": "year_differs",
+                "type": "string"
+              },
+              {
+                "const": "authors_incomplete",
+                "type": "string"
+              },
+              {
+                "const": "author_names_differ",
+                "type": "string"
+              },
+              {
+                "const": "venue_differs",
+                "type": "string"
               }
             ]
           }
@@ -2279,6 +2327,10 @@
               "type": "string"
             },
             {
+              "const": "anchor_splits_word",
+              "type": "string"
+            },
+            {
               "const": "number_missing",
               "type": "string"
             },
@@ -2296,6 +2348,18 @@
             },
             {
               "const": "number_not_in_run",
+              "type": "string"
+            },
+            {
+              "const": "not_a_number",
+              "type": "string"
+            },
+            {
+              "const": "incomplete_number",
+              "type": "string"
+            },
+            {
+              "const": "joined_number",
               "type": "string"
             },
             {
@@ -2320,6 +2384,18 @@
             },
             {
               "const": "control_character",
+              "type": "string"
+            },
+            {
+              "const": "unsupported_character",
+              "type": "string"
+            },
+            {
+              "const": "mixed_scripts",
+              "type": "string"
+            },
+            {
+              "const": "unbalanced_bracket",
               "type": "string"
             },
             {
@@ -2364,6 +2440,10 @@
             },
             {
               "const": "attempts_exhausted",
+              "type": "string"
+            },
+            {
+              "const": "premise_revised",
               "type": "string"
             },
             {
@@ -2428,6 +2508,22 @@
             },
             {
               "const": "agent_file",
+              "type": "string"
+            },
+            {
+              "const": "identifier_not_found",
+              "type": "string"
+            },
+            {
+              "const": "identifier_conflict",
+              "type": "string"
+            },
+            {
+              "const": "registries_disagree",
+              "type": "string"
+            },
+            {
+              "const": "unrecognized_notice",
               "type": "string"
             },
             {

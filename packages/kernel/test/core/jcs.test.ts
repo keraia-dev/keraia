@@ -34,6 +34,10 @@ describe("jcs", () => {
     assert.throws(() => jcs({ a: { b: [0, 1.5] } }), /\/a\/b\/1/);
   });
 
+  test("an array with a named property is refused, not written without it", () => {
+    assert.throws(() => jcs(Object.assign([1, 2], { note: "lost" })), /extra properties/);
+  });
+
   test("a property JSON would not show cannot slip past the hash", () => {
     assert.throws(() => jcs({ [Symbol("hidden")]: 1 }), JcsError);
     assert.throws(() => jcs(Object.defineProperty({}, "hidden", { value: 1, enumerable: false })), JcsError);

@@ -24,6 +24,8 @@ export const Capabilities = Strict({
   sampling_params: Type.Optional(Type.Boolean()),
   logprobs: Type.Optional(Type.Boolean()),
   prompt_cache: Type.Optional(Type.Boolean()),
+  /** The model takes `thinking: adaptive` (Anthropic). */
+  adaptive_thinking: Type.Optional(Type.Boolean()),
   context_window: Type.Optional(Positive),
   max_output: Type.Optional(Positive),
 });

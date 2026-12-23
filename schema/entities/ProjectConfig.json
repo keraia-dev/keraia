@@ -114,6 +114,9 @@
                 "prompt_cache": {
                   "type": "boolean"
                 },
+                "adaptive_thinking": {
+                  "type": "boolean"
+                },
                 "context_window": {
                   "minimum": 1,
                   "maximum": 9007199254740991,

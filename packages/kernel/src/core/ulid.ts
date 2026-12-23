@@ -16,7 +16,7 @@ function base32(value: number, width: number): string {
 }
 
 /** 48 bits of time, 80 bits of randomness. Order within a millisecond is random: the ledger orders by `seq`. */
-export function newUlid(runtime: Runtime): Ulid {
+export function newUlid(runtime: Pick<Runtime, "now" | "random">): Ulid {
   const time = runtime.now();
   if (!Number.isInteger(time) || time < 0 || time >= 2 ** 48) throw new RangeError(`clock out of range: ${time}`);
   const random = runtime.random(10);

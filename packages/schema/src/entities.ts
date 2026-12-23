@@ -92,8 +92,16 @@ export const ExtractionResult = Strict({
   text: Type.String(),
   ...TextStructure.properties,
   extractor: Extractor,
-  /** HTML only: how much hidden text was left out, a possible sign of an injection. */
+  /** How much text was left out because a reader of the page does not see it, a possible sign of an injection. */
   hidden: Type.Optional(Strict({ elements: Count, chars: Count })),
+  /** HTML only: what the page says about itself and where it links to, as written there. */
+  page: Type.Optional(Strict({
+    title: Type.Optional(Text),
+    base: Type.Optional(Text),
+    /** `citation_doi`, `citation_arxiv_id`, `citation_title`, `dc.identifier`, `og:title`. */
+    metadata: Dict("^[a-z_.:]+$", Text),
+    links: Type.Array(Strict({ href: Type.String(), text: Type.String() })),
+  })),
 });
 export type ExtractionResult = Static<typeof ExtractionResult>;
 
@@ -138,14 +146,21 @@ export const searchFacts = {
 export const SearchTrace = Strict({ id: Ulid, handle: Handle, session: Ulid, at: Timestamp, ...searchFacts });
 export type SearchTrace = Static<typeof SearchTrace>;
 
+/** Contents of the entries blob of `bibliography.recorded`: CSL-JSON is an external standard, so its keys are open. */
+export const BibliographyEntry = Strict({ key: Type.String(), csl: Type.Object({}, { additionalProperties: true }) });
+export type BibliographyEntry = Static<typeof BibliographyEntry>;
+
 // ---- workspace ----
 
-/** Contents of a manifest blob: every regular file under `work/`, sorted by path. */
+/**
+ * Contents of a manifest blob: every regular file under `work/`, sorted by path. The only place with plain
+ * hashes of work files, and safe there because the manifest itself is a salted blob.
+ */
 export const WorkManifest = Type.Array(Strict({ path: Text, sha256: Sha256, bytes: Count }));
 export type WorkManifest = Static<typeof WorkManifest>;
 
 /** `after: null` means the file was deleted, `before: null` that it did not exist. */
-export const WorkChange = Strict({ path: Text, before: Type.Union([Sha256, Type.Null()]), after: Type.Union([BlobRef, Type.Null()]) });
+export const WorkChange = Strict({ path: Text, before: Type.Union([BlobRef, Type.Null()]), after: Type.Union([BlobRef, Type.Null()]) });
 export type WorkChange = Static<typeof WorkChange>;
 
 export const execStartFacts = {
@@ -164,19 +179,25 @@ export const execEndFacts = {
   exit: Type.Optional(Type.Integer()),
   signal: Type.Optional(Text),
   timedOut: Type.Boolean(),
+  /** Why the command was ended from outside; absent if it ended by itself. */
+  stopped: Type.Optional(OneOf("timeout", "aborted", "disk_low", "memory")),
   durationMs: Count,
   stdout: BlobRef,
   stderr: BlobRef,
   /** The process wrote more than the kernel keeps; the blobs hold what was kept. */
   truncated: Type.Boolean(),
+  /** Bytes of both streams that were not kept. */
+  dropped: Type.Optional(Count),
+  /** Processes the command had left running. They were killed before `after` was taken. */
+  leftovers: Type.Optional(Count),
 };
 export const ExecRun = Strict({ id: Ulid, session: Ulid, ...execStartFacts, ended: Type.Optional(Strict(execEndFacts)) });
 export type ExecRun = Static<typeof ExecRun>;
 
 export const WorkspaceWrite = Strict({
   path: Text,
-  before: Type.Union([Sha256, Type.Null()]),
-  /** The new content; its hash is the hash of the file after the write. */
+  before: Type.Union([BlobRef, Type.Null()]),
+  /** The new content. The blob is salted, so its hash is not the hash of the file. */
   blob: BlobRef,
   by: OneOf("ws_write", "ws_edit", "restore"),
 });
@@ -203,15 +224,22 @@ export type Plan = Static<typeof Plan>;
 export const Span = Strict({ start: Count, end: Count });
 export type Span = Static<typeof Span>;
 
+/** Words of the fragment as the author of the line wrote them. They only point; what is shown is always cut out of the text. */
+export const Anchor = Type.Union([Strict({ exact: Text }), Strict({ start: Text, end: Text })]);
+export type Anchor = Static<typeof Anchor>;
+
 export const Evidence = Strict({
   id: Ulid,
   fragment: Ulid,
-  anchor: Type.Optional(Type.Union([Strict({ exact: Text }), Strict({ start: Text, end: Text })])),
+  anchor: Type.Optional(Anchor),
+  /** For values: the longer anchor that says which occurrence of the number is meant. */
+  within: Type.Optional(Anchor),
   /** Computed by the kernel from the anchor: code point offsets inside the snapshot text. */
   span: Type.Optional(Span),
-  /** For quotes: the text the kernel cut out of the snapshot (NFC). */
+  /** For quotes and values: the characters the kernel cut out of the snapshot (NFC). */
   quote: Type.Optional(Text),
-  relation: OneOf("quotes", "supportedBy"),
+  /** `value` is a number the kernel copies from the fragment into the sentence. */
+  relation: OneOf("quotes", "supportedBy", "value"),
 });
 export type Evidence = Static<typeof Evidence>;
 
@@ -219,6 +247,7 @@ export const Inline = Type.Union([
   Strict({ t: Type.Literal("text"), s: Type.String() }),
   Strict({ t: Type.Literal("cite"), evidence: Ulid }),
   Strict({ t: Type.Literal("quote"), evidence: Ulid }),
+  Strict({ t: Type.Literal("value"), evidence: Ulid }),
   Strict({ t: Type.Literal("absence"), traces: Type.Array(Ulid, { minItems: 1 }), topic: Text }),
 ]);
 export type Inline = Static<typeof Inline>;
@@ -310,7 +339,8 @@ export type ObservedResult = Static<typeof ObservedResult>;
 
 export const LabelledClaim = Strict({
   ...ClaimRef.properties,
-  label: Label,
+  /** `pending` is not a label but the lack of one: a required check has no result. No release contains it. */
+  label: Type.Union([Label, Type.Literal("pending")]),
   /** The class of evidence behind `verified` and `rejected`: `verified[D]`, `rejected[H]`, … */
   by: Type.Optional(OneOf("D", "M", "H")),
   reason: Type.Optional(CheckReason),

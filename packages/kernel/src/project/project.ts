@@ -45,13 +45,14 @@ export function initProject(root: string, options: { name: string; runtime?: Run
   // The name goes into a TOML string, so characters that need escaping are not allowed.
   if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,79}$/u.test(options.name)) throw new ProjectError("invalid_name", "a project name has 1 to 80 letters, digits, spaces, dots, dashes or underscores");
   const paths = projectPaths(root);
+  const runtime = options.runtime ?? systemRuntime;
   if (existsSync(join(paths.ledger, "events.jsonl"))) throw new ProjectError("exists", `${paths.root} already contains a project`);
-  for (const dir of [paths.library, paths.out, paths.work, paths.bundles, paths.internal, paths.ledger, paths.blobs, paths.index, paths.jobs]) ensureDirectory(dir);
+  for (const dir of [paths.library, paths.out, paths.work, paths.bundles, paths.internal, paths.ledger, paths.blobs, paths.index, paths.jobs]) ensureDirectory(dir, runtime.sync);
   writeIfAbsent(paths.config, configTemplate(options.name));
   writeIfAbsent(paths.policy, POLICY_TEMPLATE);
   writeIfAbsent(join(paths.root, ".gitignore"), GITIGNORE_TEMPLATE);
   // The ledger comes last: until it exists there is no project, and an interrupted init can be repeated.
-  Ledger.create(paths.ledger, [{ type: "project.initialized", actor: KERNEL_ACTOR, data: { kind: "project", name: options.name, format: "keraia/ledger@1" } }], options.runtime ? { runtime: options.runtime } : {}).close();
+  Ledger.create(paths.ledger, [{ type: "project.initialized", actor: KERNEL_ACTOR, data: { kind: "project", name: options.name, format: "keraia/ledger@1" } }], { runtime }).close();
   return paths;
 }
 
@@ -92,7 +93,7 @@ export function openProject(root: string, options: { config: unknown; policy: un
     ledger.append(changes);
     return {
       paths, config, policy, configHash, policyHash, ledger,
-      blobs: new BlobStore(paths.blobs),
+      blobs: new BlobStore(paths.blobs, runtime),
       handles: new HandleIssuer(ledger.project(handleIndex), runtime.random),
       close: () => ledger.close(),
     };

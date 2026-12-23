@@ -2,31 +2,375 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "keraia/entity/RedactedEvent@1",
   "$comment": "SPDX-License-Identifier: CC-BY-4.0. Generated from packages/schema; do not edit.",
-  "additionalProperties": false,
-  "type": "object",
-  "required": [
-    "seq",
-    "prev",
-    "hash",
-    "redacted"
-  ],
-  "properties": {
-    "seq": {
-      "minimum": 0,
-      "maximum": 9007199254740991,
-      "type": "integer"
+  "anyOf": [
+    {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "v",
+        "seq",
+        "prev",
+        "type",
+        "doc",
+        "body",
+        "hash",
+        "redacted"
+      ],
+      "properties": {
+        "v": {
+          "const": 1,
+          "type": "number"
+        },
+        "seq": {
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "prev": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "const": "project.initialized",
+              "type": "string"
+            },
+            {
+              "const": "config.recorded",
+              "type": "string"
+            },
+            {
+              "const": "policy.recorded",
+              "type": "string"
+            },
+            {
+              "const": "glossary.updated",
+              "type": "string"
+            },
+            {
+              "const": "bibliography.recorded",
+              "type": "string"
+            }
+          ]
+        },
+        "doc": {
+          "type": "null"
+        },
+        "body": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "redacted": {
+          "const": true,
+          "type": "boolean"
+        }
+      }
     },
-    "prev": {
-      "pattern": "^sha256:[0-9a-f]{64}$",
-      "type": "string"
+    {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "v",
+        "seq",
+        "prev",
+        "type",
+        "doc",
+        "body",
+        "hash",
+        "redacted"
+      ],
+      "properties": {
+        "v": {
+          "const": 1,
+          "type": "number"
+        },
+        "seq": {
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "prev": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "const": "document.created",
+              "type": "string"
+            },
+            {
+              "const": "document.branch_selected",
+              "type": "string"
+            },
+            {
+              "const": "plan.recorded",
+              "type": "string"
+            },
+            {
+              "const": "plan.confirmed",
+              "type": "string"
+            },
+            {
+              "const": "session.started",
+              "type": "string"
+            },
+            {
+              "const": "session.branched",
+              "type": "string"
+            },
+            {
+              "const": "session.paused",
+              "type": "string"
+            },
+            {
+              "const": "session.resumed",
+              "type": "string"
+            },
+            {
+              "const": "context.epoch_started",
+              "type": "string"
+            },
+            {
+              "const": "input.received",
+              "type": "string"
+            },
+            {
+              "const": "assistant.visible",
+              "type": "string"
+            },
+            {
+              "const": "claim.asserted",
+              "type": "string"
+            },
+            {
+              "const": "claim.revised",
+              "type": "string"
+            },
+            {
+              "const": "claim.retracted",
+              "type": "string"
+            },
+            {
+              "const": "claim.parked",
+              "type": "string"
+            },
+            {
+              "const": "claim.escalated",
+              "type": "string"
+            },
+            {
+              "const": "probe.recorded",
+              "type": "string"
+            },
+            {
+              "const": "audit.started",
+              "type": "string"
+            },
+            {
+              "const": "audit.completed",
+              "type": "string"
+            },
+            {
+              "const": "document.submitted",
+              "type": "string"
+            },
+            {
+              "const": "document.built",
+              "type": "string"
+            },
+            {
+              "const": "release.gated",
+              "type": "string"
+            },
+            {
+              "const": "release.sampled",
+              "type": "string"
+            },
+            {
+              "const": "release.signed",
+              "type": "string"
+            },
+            {
+              "const": "queue.item_created",
+              "type": "string"
+            },
+            {
+              "const": "escalation.raised",
+              "type": "string"
+            },
+            {
+              "const": "escalation.answered",
+              "type": "string"
+            }
+          ]
+        },
+        "doc": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "body": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "redacted": {
+          "const": true,
+          "type": "boolean"
+        }
+      }
     },
-    "hash": {
-      "pattern": "^sha256:[0-9a-f]{64}$",
-      "type": "string"
-    },
-    "redacted": {
-      "const": true,
-      "type": "boolean"
+    {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "v",
+        "seq",
+        "prev",
+        "type",
+        "doc",
+        "body",
+        "hash",
+        "redacted"
+      ],
+      "properties": {
+        "v": {
+          "const": 1,
+          "type": "number"
+        },
+        "seq": {
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "prev": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "const": "session.ended",
+              "type": "string"
+            },
+            {
+              "const": "model.requested",
+              "type": "string"
+            },
+            {
+              "const": "model.responded",
+              "type": "string"
+            },
+            {
+              "const": "tool.called",
+              "type": "string"
+            },
+            {
+              "const": "tool.completed",
+              "type": "string"
+            },
+            {
+              "const": "tool.failed",
+              "type": "string"
+            },
+            {
+              "const": "tool.denied",
+              "type": "string"
+            },
+            {
+              "const": "exec.started",
+              "type": "string"
+            },
+            {
+              "const": "exec.completed",
+              "type": "string"
+            },
+            {
+              "const": "workspace.written",
+              "type": "string"
+            },
+            {
+              "const": "workspace.observed",
+              "type": "string"
+            },
+            {
+              "const": "search.performed",
+              "type": "string"
+            },
+            {
+              "const": "source.registered",
+              "type": "string"
+            },
+            {
+              "const": "source.merged",
+              "type": "string"
+            },
+            {
+              "const": "snapshot.stored",
+              "type": "string"
+            },
+            {
+              "const": "snapshot.extracted",
+              "type": "string"
+            },
+            {
+              "const": "fragments.segmented",
+              "type": "string"
+            },
+            {
+              "const": "handle.issued",
+              "type": "string"
+            },
+            {
+              "const": "bibkey.assigned",
+              "type": "string"
+            },
+            {
+              "const": "check.recorded",
+              "type": "string"
+            },
+            {
+              "const": "bundle.exported",
+              "type": "string"
+            },
+            {
+              "const": "human.decided",
+              "type": "string"
+            }
+          ]
+        },
+        "doc": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "body": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "redacted": {
+          "const": true,
+          "type": "boolean"
+        }
+      }
     }
-  }
+  ]
 }

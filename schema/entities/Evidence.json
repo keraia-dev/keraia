@@ -53,6 +53,41 @@
         }
       ]
     },
+    "within": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "exact"
+          ],
+          "properties": {
+            "exact": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "start",
+            "end"
+          ],
+          "properties": {
+            "start": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "end": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
     "span": {
       "additionalProperties": false,
       "type": "object",
@@ -85,6 +120,10 @@
         },
         {
           "const": "supportedBy",
+          "type": "string"
+        },
+        {
+          "const": "value",
           "type": "string"
         }
       ]

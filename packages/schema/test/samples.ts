@@ -74,9 +74,9 @@ export const SAMPLES: { [K in EventType]: EventData<K>[] } = {
     algorithms: { "D-NUM": "D-NUM@1", label: "label@1" }, sandbox: { active: true, kind: "sandbox-exec", version: "27.0" },
   }],
   "session.branched": [{ document: "related-work", parent: ulid(3), from: 12 }],
-  "session.paused": [{ reason: "escalation", escalation: ulid(4) }],
+  "session.paused": [{ reason: "escalation", escalation: ulid(4) }, { reason: "restart" }],
   "session.resumed": [{ cause: "escalation_answered" }],
-  "session.ended": [{ reason: "completed" }],
+  "session.ended": [{ reason: "completed", counts: { events: 120, claims: 9, checks: { pass: 30, fail: 2, inconclusive: 4 } } }],
   "context.epoch_started": [{ epoch: 1, reason: "size", digest: traffic }],
   "input.received": [{ text: chat, mode: "queue", origin: "user" }],
   "model.requested": [{ call: ulid(5), attempt: 1, role: "generator", provider: "anthropic", model: "model-x", family: "anthropic/claude", params: traffic, epoch: 0 }],
@@ -90,9 +90,9 @@ export const SAMPLES: { [K in EventType]: EventData<K>[] } = {
   "tool.failed": [{ invocation: ulid(6), reason: "interrupted" }],
   "tool.denied": [{ invocation: ulid(6), reason: "unknown_handle", content: traffic }],
   "exec.started": [{ run: ulid(7), invocation: ulid(6), command: work, dir: ".", sandbox: { kind: "bwrap", version: "0.11.0", profile: hash("3") }, env: hash("4"), before: work, timeoutMs: 120000, memoryLimited: true }],
-  "exec.completed": [{ run: ulid(7), after: work, changed: [{ path: "notes.md", before: null, after: work }, { path: "old.md", before: hash("5"), after: null }], exit: 0, timedOut: false, durationMs: 90, stdout: work, stderr: work, truncated: false }],
+  "exec.completed": [{ run: ulid(7), after: work, changed: [{ path: "notes.md", before: null, after: work }, { path: "old.md", before: work, after: null }], exit: 0, timedOut: false, durationMs: 90, stdout: work, stderr: work, truncated: false }],
   "workspace.written": [{ path: "notes.md", before: null, blob: work, by: "ws_write" }],
-  "workspace.observed": [{ manifest: work, changes: [{ path: "notes.md", before: hash("5"), after: work }], at: "before_exec" }],
+  "workspace.observed": [{ manifest: work, changes: [{ path: "notes.md", before: work, after: work }], at: "before_exec" }],
   "search.performed": [{ trace: ulid(20), query: "dense passage retrieval", registries: ["openalex", "crossref"], filters: { year_from: "2019" }, results: [{ registry: "openalex", count: 214, ids: [WORK] }], responses: [answered, silent] }],
   "source.registered": [{ source: WORK, aliases: ["arxiv:2004.04906"], csl: pub, cslOrigin: "doi-negotiation", versions: { published: WORK, preprints: ["arxiv:2004.04906"] }, via: "registry", responses: [answered] }],
   "source.merged": [{ from: "arxiv:2004.04906", into: WORK, reason: "published_version", responses: [answered] }],
@@ -148,6 +148,7 @@ export const SAMPLES: { [K in EventType]: EventData<K>[] } = {
   "queue.item_created": [{ item: ulid(75), document: "related-work", priority: 3, kind: "inconclusive", claim: ref, check: ulid(50) }],
   "human.decided": [
     { decision: "sign", ...ref, on: hash("a"), item: ulid(75), comment: chat },
+    { decision: "reject", ...ref, on: hash("a"), replaces: hash("b") },
     { decision: "override", ...ref, on: hash("a"), check: "D-RETRACT", source: WORK, observed: { verdict: "fail", reason: "retracted" }, reason: "The retraction is the subject of the sentence." },
     { decision: "sign_plan", plan: ulid(1) },
     { decision: "acknowledge", release: ulid(73), obligation: "weak_auditor", reason: "Reviewed every paraphrase by hand." },
@@ -156,10 +157,13 @@ export const SAMPLES: { [K in EventType]: EventData<K>[] } = {
   "escalation.raised": [{ escalation: ulid(4), kind: "decision", message: chat, options: [chat], claim: ref }],
   "escalation.answered": [{ escalation: ulid(4), answer: chat, option: 0 }],
   "ledger.lock_recovered": [{ pid: 4242, startedAt: AT }],
-  "ledger.recovered": [{ removedBytes: 17, removedSha256: hash("a") }],
+  "ledger.recovered": [{ removedBytes: 17, removedSha256: hash("a") }, { removedBytes: 0, removedSha256: hash("b"), lost: { from: 40, head: { seq: 57, hash: hash("c") } } }],
   "bibliography.recorded": [{ bibliography: ulid(60), file: hash("a"), format: "bib", parser: "bibtex@1", entries: pub, count: 4 }],
 };
 
+/** Written out here, not taken from the schema: which events belong to no document is part of the contract. */
+const OF_PROJECT = ["project.initialized", "config.recorded", "policy.recorded", "glossary.updated", "bibliography.recorded", "ledger.lock_recovered", "ledger.recovered"];
+
 export const envelope = (type: EventType, data: unknown): LedgerEvent => ({
-  v: 1, seq: 42, id: ulid(100), ts: AT, type, session: ulid(3), actor: { kind: "kernel", version: "0.1.0" }, data, prev: hash("0"), hash: hash("1"),
+  v: 1, seq: 42, id: ulid(100), ts: AT, type, doc: OF_PROJECT.includes(type) ? null : "0".repeat(32), session: ulid(3), actor: { kind: "kernel", version: "0.1.0" }, data, prev: hash("0"), hash: hash("1"),
 }) as LedgerEvent;

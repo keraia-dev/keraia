@@ -23,6 +23,13 @@ export type Ulid = Static<typeof Ulid>;
 export const Sha256 = Type.Unsafe<`sha256:${string}`>(Type.String({ pattern: "^sha256:[0-9a-f]{64}$" }));
 export type Sha256 = Static<typeof Sha256>;
 
+/**
+ * Random, and assigned by the kernel. It is public even where the document is confidential,
+ * so it is neither the slug nor a ULID, which would tell when the work began.
+ */
+export const DocumentId = Type.String({ pattern: "^[0-9a-f]{32}$" });
+export type DocumentId = Static<typeof DocumentId>;
+
 /** `s:` source or candidate, `e:` fragment, `q:` search trace, `c:` claim. */
 export const HandlePrefix = OneOf("s", "e", "q", "c");
 export type HandlePrefix = Static<typeof HandlePrefix>;
@@ -79,6 +86,13 @@ export const Actor = Type.Union([
   Strict({ kind: Type.Literal("tool"), name: Text, version: Text }),
 ]);
 export type Actor = Static<typeof Actor>;
+
+/**
+ * Classes whose content can be short and secret. Whoever has only the hash of "yes, delete it" finds the
+ * text by trying, so these blobs begin with a random salt that is part of the hash (EVENTS.md, "Blobs").
+ */
+export const SALTED_CLASSES = ["chat", "work", "model_traffic"] as const;
+export type SaltedClass = (typeof SALTED_CLASSES)[number];
 
 /**
  * Export decides what enters a bundle by the class of a blob, so every reference carries one.

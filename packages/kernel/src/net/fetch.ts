@@ -2,10 +2,10 @@
 
 import { setTimeout as delay } from "node:timers/promises";
 import { brotliDecompressSync, gunzipSync, inflateSync } from "node:zlib";
-import type { BlobLabel, FetchReason, FetchRecord } from "@keraia/schema";
+import type { FetchReason, FetchRecord } from "@keraia/schema";
 import { type BlobStore, KERNEL_VERSION, sha256, timestamp } from "../core/index.ts";
 import { classifyAddress } from "./address.ts";
-import { type AnsweredRecord, HttpCache } from "./cache.ts";
+import { type AnsweredRecord, HttpCache, type OpenLabel } from "./cache.ts";
 import { HostLimiter } from "./limiter.ts";
 import { type Transport, type TransportResponse, createHttpTransport, resolveHost } from "./transport.ts";
 import { type UrlRules, hostOf, isTrusted, refuseUrl, scrubUrl } from "./url.ts";
@@ -24,7 +24,7 @@ export interface NetOptions {
 
 export interface FetchRequest {
   /** How to keep the body: a label for the blob store, or only its hash where the terms of a service forbid copies. */
-  store: BlobLabel | "hash-only";
+  store: OpenLabel | "hash-only";
   accept?: string;
   /** Query parameters that are sent but never recorded: contact address, API keys. */
   privateParams?: Readonly<Record<string, string>>;

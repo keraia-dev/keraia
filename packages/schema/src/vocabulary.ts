@@ -35,15 +35,16 @@ export const CheckReason = OneOf(
   // handles and order
   "unknown_handle", "wrong_handle_kind", "not_read_before",
   // anchors and quotes
-  "anchor_not_found", "anchor_ambiguous", "anchor_too_short", "quote_mismatch", "quote_too_long", "source_quota_exceeded", "reference_list",
+  "anchor_not_found", "anchor_ambiguous", "anchor_too_short", "quote_mismatch", "quote_too_long", "source_quota_exceeded", "reference_list", "anchor_splits_word",
   // numbers
-  "number_missing", "unit_conflict", "digits_present", "number_in_run", "number_not_in_run",
+  "number_missing", "unit_conflict", "digits_present", "number_in_run", "number_not_in_run", "not_a_number", "incomplete_number", "joined_number",
   // linters
-  "citation_like", "foreign_author", "quotation_mark", "stray_apostrophe", "status_glyph", "control_character",
+  "citation_like", "foreign_author", "quotation_mark", "stray_apostrophe", "status_glyph", "control_character", "unsupported_character", "mixed_scripts", "unbalanced_bracket",
   // form of a claim and allowed moves
-  "malformed_line", "wrong_markers", "missing_anchor", "missing_trace", "web_trace", "missing_premise", "inactive_premise", "premise_rejected", "premise_unverified", "move_not_allowed", "attempts_exhausted",
+  "malformed_line", "wrong_markers", "missing_anchor", "missing_trace", "web_trace", "missing_premise", "inactive_premise", "premise_rejected", "premise_unverified", "move_not_allowed", "attempts_exhausted", "premise_revised",
   // identity and status of a source
   "not_found", "title_mismatch", "year_mismatch", "author_mismatch", "ambiguous_match", "no_independent_record", "no_identifier", "other_work", "title_not_in_text", "retracted", "withdrawn", "newer_version", "published_version", "no_tls", "redirects_missing", "agent_file",
+  "identifier_not_found", "identifier_conflict", "registries_disagree", "unrecognized_notice",
   // access and place of the evidence
   "metadata_only", "abstract_only", "secondary_citation", "intro_or_related",
   // document
@@ -61,6 +62,7 @@ export type SupportIssue = Static<typeof SupportIssue>;
 export const Flag = OneOf(
   "digits", "secondary_citation", "intro_or_related", "abstract_only", "metadata_only", "web_source", "hidden_text", "glyph_fallback",
   "numerals_unchecked", "concern", "correction", "newer_version", "published_version", "post_audit_revision",
+  "title_variant", "title_missing", "year_differs", "authors_incomplete", "author_names_differ", "venue_differs",
 );
 export type Flag = Static<typeof Flag>;
 

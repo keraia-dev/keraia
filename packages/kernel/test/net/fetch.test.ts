@@ -28,7 +28,7 @@ describe("outcomes", () => {
       outcome: "ok", status: 200, contentType: "application/json", sha256: sha256('{"a":1}'), bytes: 7, body: { sha256: sha256('{"a":1}'), class: "public" },
     });
     assert.ok(check(FetchRecord, outcome.record).ok);
-    assert.deepEqual(web.blobs.get(sha256('{"a":1}')), outcome.bytes);
+    assert.deepEqual(web.blobs.get({ sha256: sha256('{"a":1}'), class: "public" }), outcome.bytes);
     assert.equal(web.requests[0]!.headers["user-agent"], "keraia/0.1.0");
     assert.deepEqual(Object.keys(web.requests[0]!.headers).sort(), ["accept", "accept-encoding", "user-agent"]);
   });

@@ -2,9 +2,14 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type BlobLabel, FetchRecord, type Sha256, check } from "@keraia/schema";
+import { type BlobLabel, FetchRecord, type SaltedClass, type Sha256, check } from "@keraia/schema";
 import { BlobError, type BlobStore, ensureDirectory, hashJson, jcs, writeFileDurably } from "../core/index.ts";
 
+/**
+ * A fetched body is stored without a salt: its record names the plain hash anyway, so that a third party can
+ * compare it. That rules out the private classes; anything private must not be fetched into them.
+ */
+export type OpenLabel = Exclude<BlobLabel, { class: SaltedClass }>;
 export type AnsweredRecord = Exclude<FetchRecord, { outcome: "undetermined" }>;
 
 /**
@@ -21,14 +26,14 @@ export class HttpCache {
     this.#blobs = blobs;
   }
 
-  get(url: string, accept: string | undefined, notBefore: number, label: BlobLabel): { record: AnsweredRecord; bytes: Uint8Array } | undefined {
+  get(url: string, accept: string | undefined, notBefore: number, label: OpenLabel): { record: AnsweredRecord; bytes: Uint8Array } | undefined {
     try {
       const { record } = JSON.parse(readFileSync(this.#path(url, accept), "utf8")) as { record: unknown };
       const checked = check(FetchRecord, record);
       if (!checked.ok || checked.value.outcome === "undetermined") return undefined;
       const found = checked.value;
       if (found.url !== url || found.accept !== accept || Date.parse(found.at) < notBefore) return undefined;
-      const bytes = this.#blobs.get(found.sha256);
+      const bytes = this.#blobs.get({ sha256: found.sha256, class: label.class });
       return { record: { ...found, cached: true, body: { sha256: found.sha256, ...label } }, bytes };
     } catch (error) {
       const code = (error as { code?: unknown }).code;

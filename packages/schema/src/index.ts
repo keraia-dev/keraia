@@ -5,7 +5,7 @@ export * from "./vocabulary.ts";
 export * from "./fetch.ts";
 export * from "./config.ts";
 export {
-  Check, CheckMethod, CheckRecord, CheckTarget, Claim, ClaimRef, DocumentIR, Evidence, ExecRun, ExtractionFailure, ExtractionResult, Extractor, Fragment, FragmentRecord,
+  Anchor, BibliographyEntry, Check, CheckMethod, CheckRecord, CheckTarget, Claim, ClaimRef, DocumentIR, Evidence, ExecRun, ExtractionFailure, ExtractionResult, Extractor, Fragment, FragmentRecord,
   HumanDecision, Inline, LabelledClaim, ObservedResult, Plan, SearchTrace, SectionIR, SectionKind, Snapshot, SnapshotOrigin, Source, Span,
   TextQuoteSelector, TextStructure, Version, WorkChange, WorkManifest, WorkspaceWrite,
 } from "./entities.ts";

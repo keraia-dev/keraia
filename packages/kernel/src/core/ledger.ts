@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { closeSync, existsSync, fstatSync, fsyncSync, ftruncateSync, openSync, readFileSync, writeSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
-import { type LedgerEvent, LedgerPosition, type NewEvent, type Sha256, assertEvent, check } from "@keraia/schema";
+import { type Actor, type Command, type LedgerEvent, LedgerPosition, type NewEvent, assertEvent, check } from "@keraia/schema";
 import { KERNEL_ACTOR } from "../version.ts";
-import { GENESIS, deepFreeze, readChain } from "./chain.ts";
+import { GENESIS, deepFreeze, readChain, scanChain, sealEvent } from "./chain.ts";
 import { ensureDirectory, writeFileDurably } from "./files.ts";
-import { hashJson, sha256 } from "./hash.ts";
+import { sha256 } from "./hash.ts";
 import { jcs } from "./jcs.ts";
 import { LedgerError } from "./ledger-error.ts";
+import { LedgerIndex } from "./ledger-index.ts";
 import { type AcquiredLock, FileLock } from "./lock.ts";
 import { type Projection, foldEvents } from "./projection.ts";
 import { type Runtime, systemRuntime, timestamp } from "./runtime.ts";
@@ -20,24 +21,31 @@ const LOCK_FILE = "ledger.lock";
 const HEAD_FILE = "head";
 const HEAD_SIZE = 128;
 
-/** The system calls whose order and failure decide durability; replaced only by tests. */
+/** Replaced only by tests, to interrupt a write. Syncing is part of `Runtime`. */
 export interface LedgerIo {
   write(fd: number, bytes: Uint8Array, position: number): void;
-  sync(fd: number): void;
-  truncate(fd: number, length: number): void;
 }
 
 const systemIo: LedgerIo = {
   write(fd, bytes, position) {
     for (let done = 0; done < bytes.length;) done += writeSync(fd, bytes, done, bytes.length - done, position + done);
   },
-  sync: fsyncSync,
-  truncate: ftruncateSync,
 };
+
+/** What the caller says about the command behind a batch; the ledger adds `index` and `count`. */
+export type CommandId = Pick<Command, "key" | "fingerprint">;
 
 export interface LedgerOptions {
   runtime?: Runtime;
   io?: LedgerIo;
+}
+
+export interface RecoverOptions extends LedgerOptions {
+  /**
+   * The person who accepts that acknowledged events are gone: the ledger is shorter than its recorded
+   * head. Never fill this in without asking; the ledger will show the name, the lost range and the old head.
+   */
+  acceptLostEventsBy?: Extract<Actor, { kind: "human" }>;
 }
 
 /**
@@ -53,14 +61,16 @@ export class Ledger {
   readonly #runtime: Runtime;
   readonly #io: LedgerIo;
   readonly #events: LedgerEvent[];
+  #index: LedgerIndex;
   /** Keyed by the projection object itself; `state` is the `S` of that projection. */
   readonly #views = new Map<object, { state: object; next: number }>();
   #size: number;
   #state: "open" | "closed" | "failed" = "open";
 
-  private constructor(dir: string, lock: FileLock, events: LedgerEvent[], options: LedgerOptions) {
+  private constructor(dir: string, lock: FileLock, { events, index }: Loaded, options: LedgerOptions) {
     this.#lock = lock;
     this.#events = events;
+    this.#index = index;
     this.#runtime = options.runtime ?? systemRuntime;
     this.#io = options.io ?? systemIo;
     this.#fd = openSync(join(dir, EVENTS_FILE), "r+");
@@ -70,23 +80,28 @@ export class Ledger {
 
   /** Creates a ledger with its first events. The file appears complete or not at all. */
   static create(dir: string, first: readonly [NewEvent, ...NewEvent[]], options: LedgerOptions = {}): Ledger {
-    ensureDirectory(dir);
+    const runtime = options.runtime ?? systemRuntime;
+    ensureDirectory(dir, runtime.sync);
     return withLock(dir, ({ lock }) => {
       if (existsSync(join(dir, EVENTS_FILE))) throw new LedgerError("exists", `there is already a ledger in ${dir}`);
-      const { events, bytes } = encode(first, GENESIS, 0, options.runtime ?? systemRuntime);
-      writeFileDurably(join(dir, HEAD_FILE), encodeHead(positionOf(events[0]!)));
-      writeFileDurably(join(dir, EVENTS_FILE), bytes);
-      return new Ledger(dir, lock, events, options);
+      const index = new LedgerIndex();
+      const { events, bytes } = encode(first, { events: [], index }, runtime);
+      writeFileDurably(join(dir, HEAD_FILE), encodeHead(positionOf(events[0]!)), runtime.sync);
+      writeFileDurably(join(dir, EVENTS_FILE), bytes, runtime.sync);
+      return new Ledger(dir, lock, { events, index }, options);
     });
   }
 
   /** Takes the lock and loads the ledger, or refuses: a damaged ledger is never opened in part. */
   static open(dir: string, options: LedgerOptions = {}): Ledger {
     return withLock(dir, ({ lock, recovered }) => {
-      const ledger = new Ledger(dir, lock, Ledger.read(dir), options);
-      if (recovered === undefined) return ledger;
+      const ledger = new Ledger(dir, lock, load(dir), options);
       try {
-        ledger.append([{ type: "ledger.lock_recovered", actor: KERNEL_ACTOR, data: recovered ? { pid: recovered.pid, startedAt: recovered.startedAt } : { pid: 0 } }]);
+        // A writer that was killed may have left events that only the page cache holds; nobody may see them before the disk has them.
+        ledger.#runtime.sync(ledger.#fd);
+        if (recovered !== undefined) {
+          ledger.append([{ type: "ledger.lock_recovered", actor: KERNEL_ACTOR, data: recovered ? { pid: recovered.pid, startedAt: recovered.startedAt } : { pid: 0 } }]);
+        }
         return ledger;
       } catch (error) {
         ledger.close();
@@ -95,60 +110,72 @@ export class Ledger {
     });
   }
 
-  /** Loads and checks without a lock. While a writer is active the last line may be incomplete (`torn`). */
+  /** Loads and checks without a lock. While a writer is active the last line or command may be incomplete (`torn`). */
   static read(dir: string): LedgerEvent[] {
-    const events = readChain(readFile(dir, EVENTS_FILE));
-    checkHead(dir, events);
-    return events;
+    return load(dir).events;
   }
 
   /**
-   * Replaces an incomplete last line by a `ledger.recovered` event with its hash and length.
-   * The record is written over the tail before the rest is cut, so a crash in between leaves
-   * another incomplete last line and never an unrecorded cut.
+   * Replaces an interrupted write by a `ledger.recovered` event with its hash and length: an incomplete last
+   * line, and all events of a command that is not complete. Nobody was told that they had been recorded.
+   * The file is replaced as a whole, so a crash leaves either the old state or the new one.
+   *
+   * If acknowledged events are missing too, this refuses as `truncated` unless a person accepts the loss.
    */
-  static recover(dir: string, options: LedgerOptions = {}): Ledger {
+  static recover(dir: string, options: RecoverOptions = {}): Ledger {
+    const runtime = options.runtime ?? systemRuntime;
     return withLock(dir, ({ lock }) => {
       const bytes = readFile(dir, EVENTS_FILE);
-      const end = bytes.lastIndexOf(0x0a) + 1;
-      const events = readChain(bytes.subarray(0, end));
-      checkHead(dir, events);
-      const tail = bytes.subarray(end);
-      if (tail.length === 0) throw new LedgerError("nothing_to_recover", "the ledger is complete");
-      const record: NewEvent = { type: "ledger.recovered", actor: KERNEL_ACTOR, data: { removedBytes: tail.length, removedSha256: sha256(tail) } };
-      const { events: added, bytes: line } = encode([record], events.at(-1)!.hash, events.length, options.runtime ?? systemRuntime);
-      const io = options.io ?? systemIo;
-      const fd = openSync(join(dir, EVENTS_FILE), "r+");
-      try {
-        io.write(fd, line, end);
-        io.truncate(fd, end + line.length);
-        io.sync(fd);
-      } finally {
-        closeSync(fd);
-      }
-      return new Ledger(dir, lock, [...events, ...added], options);
+      const { items, whole } = scanChain(bytes, false);
+      if (whole.count === 0) throw new LedgerError("corrupt", "the ledger is empty");
+      const events = items.slice(0, whole.count) as LedgerEvent[];
+      const index = LedgerIndex.of(events);
+      const tail = bytes.subarray(whole.end);
+      const head = readHead(dir);
+      const person = head.seq >= events.length ? options.acceptLostEventsBy : undefined;
+      const lost = person && { from: events.length, head };
+      if (!lost) checkHead(head, events);
+      if (tail.length === 0 && !lost) throw new LedgerError("nothing_to_recover", "the ledger is complete");
+      const record: NewEvent = {
+        type: "ledger.recovered",
+        actor: person ?? KERNEL_ACTOR,
+        data: { removedBytes: tail.length, removedSha256: sha256(tail), ...(lost && { lost }) },
+      };
+      const added = encode([record], { events, index }, runtime);
+      writeFileDurably(join(dir, EVENTS_FILE), Buffer.concat([bytes.subarray(0, whole.end), added.bytes]), runtime.sync);
+      // Only now: a crash before this line leaves the old head, and the loss has to be accepted once more.
+      writeFileDurably(join(dir, HEAD_FILE), encodeHead(positionOf(added.events[0]!)), runtime.sync);
+      return new Ledger(dir, lock, { events: [...events, ...added.events], index }, options);
     });
   }
 
   get events(): readonly LedgerEvent[] { return this.#events; }
   get head(): LedgerPosition { return positionOf(this.#events.at(-1)!); }
 
+  /** The events a command wrote, for a caller that asks again because it did not get the answer. */
+  eventsOf(key: string): readonly LedgerEvent[] | undefined {
+    const first = this.#index.commandAt(key);
+    return first === undefined ? undefined : this.#events.slice(first, first + this.#events[first]!.command!.count);
+  }
+
   /**
    * Records a batch. When this returns, the events are on disk; until then nobody sees them.
    *
-   * A batch is one write, not a transaction: a power loss may keep only its first events.
-   * Readers must therefore treat a missing follow-up (a check, a completion) as still open.
+   * With `command` the batch is all or nothing: if a power loss keeps only a part, the ledger does not load
+   * before `recover` has removed that part. Without it the first events may be all that is left, so only a
+   * batch whose every beginning is harmless may do without. A command can be recorded once; an empty batch
+   * records nothing, not even the command.
    */
-  append(batch: readonly NewEvent[]): readonly LedgerEvent[] {
+  append(batch: readonly NewEvent[], command?: CommandId): readonly LedgerEvent[] {
     if (this.#state === "closed") throw new LedgerError("closed", "the ledger is closed");
     if (this.#state === "failed") throw new LedgerError("write_failed", "an earlier write failed; reopen the ledger");
-    const { events, bytes } = encode(batch, this.head.hash, this.#events.length, this.#runtime);
-    if (events.length === 0) return events;
+    if (batch.length === 0) return [];
     this.#lock.assertHeld();
     if (fstatSync(this.#fd).size !== this.#size) throw new LedgerError("foreign_write", "the ledger file was changed by somebody else");
+    const { events, bytes } = this.#encode(batch, command);
     try {
       this.#io.write(this.#fd, bytes, this.#size);
-      this.#io.sync(this.#fd);
+      this.#runtime.sync(this.#fd);
       // Not synced: a head that lags behind after a crash is legal, one that runs ahead is not possible.
       systemIo.write(this.#headFd, encodeHead(positionOf(events.at(-1)!)), 0);
     } catch (cause) {
@@ -159,6 +186,16 @@ export class Ledger {
     this.#size += bytes.length;
     this.#events.push(...events);
     return events;
+  }
+
+  #encode(batch: readonly NewEvent[], command: CommandId | undefined): Encoded {
+    try {
+      return encode(batch, { events: this.#events, index: this.#index }, this.#runtime, command);
+    } catch (error) {
+      // The index has learned from the events before the refused one, which now do not exist.
+      this.#index = LedgerIndex.of(this.#events);
+      throw error;
+    }
   }
 
   /** State of a projection at the current head. Folds only the events added since the last call. */
@@ -194,18 +231,40 @@ function withLock(dir: string, body: (acquired: AcquiredLock) => Ledger): Ledger
   }
 }
 
-function encode(batch: readonly NewEvent[], prev: Sha256, seq: number, runtime: Runtime): { events: LedgerEvent[]; bytes: Uint8Array } {
+interface Loaded { events: LedgerEvent[]; index: LedgerIndex }
+interface Encoded { events: LedgerEvent[]; bytes: Uint8Array }
+
+function load(dir: string): Loaded {
+  const events = readChain(readFile(dir, EVENTS_FILE));
+  const index = LedgerIndex.of(events);
+  checkHead(readHead(dir), events);
+  return { events, index };
+}
+
+/** Turns a batch into events that continue `after`. The index of `after` learns them on the way: they may refer to each other. */
+function encode(batch: readonly NewEvent[], after: Loaded, runtime: Runtime, command?: CommandId): Encoded {
+  const { index } = after;
   const ts = timestamp(runtime);
   const events: LedgerEvent[] = [];
+  let prev = after.events.at(-1)?.hash ?? GENESIS;
   let text = "";
   for (const item of batch) {
-    const body = { ...item, v: 1, seq: seq + events.length, id: newUlid(runtime), ts, prev };
-    const line = jcs({ ...body, hash: hashJson(body) });
-    // Keep what was hashed, not the caller's object, which the caller may still change.
-    const event: unknown = JSON.parse(line);
+    // Only the argument counts: a recorded event that is passed again must not bring its old command along.
+    const { command: _, ...said } = item as NewEvent & { command?: unknown };
+    const draft = {
+      ...said, v: 1, seq: after.events.length + events.length, id: newUlid(runtime), ts, prev, hash: prev,
+      doc: index.documentOf(item, () => Buffer.from(runtime.random(16)).toString("hex")),
+      ...(item.type === "session.ended" && { data: { ...item.data, counts: index.countsOf(item.session) } }),
+      ...(command && { command: { key: command.key, fingerprint: command.fingerprint, index: events.length, count: batch.length } }),
+    };
+    // Keep a copy: the caller may still change the object it passed.
+    const event: unknown = JSON.parse(jcs(draft));
     assertEvent(event);
+    const { hash, line } = sealEvent(event);
+    event.hash = hash;
+    index.add(event);
     events.push(deepFreeze(event));
-    prev = event.hash;
+    prev = hash;
     text += `${line}\n`;
   }
   return { events, bytes: new TextEncoder().encode(text) };
@@ -214,7 +273,7 @@ function encode(batch: readonly NewEvent[], prev: Sha256, seq: number, runtime: 
 /** Fixed size, so that updating it in place never leaves a mixture of lengths. */
 const encodeHead = (position: LedgerPosition): Uint8Array => new TextEncoder().encode(`${jcs(position).padEnd(HEAD_SIZE - 1)}\n`);
 
-function checkHead(dir: string, events: readonly LedgerEvent[]): void {
+function readHead(dir: string): LedgerPosition {
   let head: unknown;
   try {
     head = JSON.parse(readFileSync(join(dir, HEAD_FILE), "utf8"));
@@ -223,7 +282,10 @@ function checkHead(dir: string, events: readonly LedgerEvent[]): void {
   }
   const checked = check(LedgerPosition, head);
   if (!checked.ok) throw new LedgerError("head_mismatch", `${HEAD_FILE} is damaged: ${checked.path} ${checked.problem}`);
-  const { seq, hash } = checked.value;
+  return checked.value;
+}
+
+function checkHead({ seq, hash }: LedgerPosition, events: readonly LedgerEvent[]): void {
   if (seq >= events.length) throw new LedgerError("truncated", `the ledger ends at event ${events.length - 1}, but event ${seq} was recorded`);
   if (events[seq]!.hash !== hash) throw new LedgerError("head_mismatch", `event ${seq} is not the one ${HEAD_FILE} names`);
 }

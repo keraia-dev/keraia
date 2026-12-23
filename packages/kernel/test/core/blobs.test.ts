@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
-import { BlobRef, check } from "@keraia/schema";
+import { type BlobLabel, BlobRef, check } from "@keraia/schema";
 import { BlobError, BlobStore, sha256 } from "../../src/core/index.ts";
 import { tempDir } from "../support/env.ts";
 import { forAll } from "../support/random.ts";
@@ -18,7 +18,7 @@ describe("blob store", () => {
     assert.ok(check(BlobRef, ref).ok);
     const hex = ref.sha256.slice(7);
     assert.equal(readFileSync(join(dir, "sha256", hex.slice(0, 2), hex.slice(2)), "utf8"), "hello");
-    assert.deepEqual(store.get(ref.sha256), bytes);
+    assert.deepEqual(store.get(ref), bytes);
     assert.ok(store.has(ref.sha256));
     assert.ok(!store.has(sha256("other")));
   });
@@ -29,7 +29,7 @@ describe("blob store", () => {
     const ref = store.put("same", { class: "public" });
     const path = store.path(ref.sha256);
     const before = statSync(path).ino;
-    store.put("same", { class: "chat" });
+    store.put("same", { class: "public" });
     assert.equal(statSync(path).ino, before);
     const names = readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((name) => statSync(join(dir, name)).isFile());
     assert.equal(names.length, 1);
@@ -39,8 +39,8 @@ describe("blob store", () => {
     const store = new BlobStore(tempDir());
     const ref = store.put("original", { class: "public" });
     writeFileSync(store.path(ref.sha256), "0riginal");
-    assert.throws(() => store.get(ref.sha256), (error: unknown) => error instanceof BlobError && error.code === "corrupt");
-    assert.throws(() => store.get(sha256("never stored")), (error: unknown) => error instanceof BlobError && error.code === "missing");
+    assert.throws(() => store.get(ref), (error: unknown) => error instanceof BlobError && error.code === "corrupt");
+    assert.throws(() => store.get({ sha256: sha256("never stored"), class: "public" }), (error: unknown) => error instanceof BlobError && error.code === "missing");
   });
 
   test("storing the right bytes again heals a damaged blob", () => {
@@ -48,7 +48,7 @@ describe("blob store", () => {
     const ref = store.put("original", { class: "public" });
     writeFileSync(store.path(ref.sha256), "0riginal");
     store.put("original", { class: "public" });
-    assert.equal(new TextDecoder().decode(store.get(ref.sha256)), "original");
+    assert.equal(new TextDecoder().decode(store.get(ref)), "original");
   });
 
   test("a directory in place of a blob is not mistaken for one", () => {
@@ -56,13 +56,13 @@ describe("blob store", () => {
     const path = store.path(sha256("x"));
     mkdirSync(path, { recursive: true });
     assert.ok(!store.has(sha256("x")));
-    assert.throws(() => store.get(sha256("x")));
+    assert.throws(() => store.get({ sha256: sha256("x"), class: "public" }));
     rmSync(dirname(path), { recursive: true });
   });
 
   test("rejects anything that is not a hash, so a reference cannot name a path", () => {
     const store = new BlobStore(tempDir());
-    for (const bad of ["sha256:../../etc/passwd", "sha256:", `md5:${"0".repeat(64)}`, `sha256:${"A".repeat(64)}`]) assert.throws(() => store.get(bad as never), BlobError);
+    for (const bad of ["sha256:../../etc/passwd", "sha256:", `md5:${"0".repeat(64)}`, `sha256:${"A".repeat(64)}`]) assert.throws(() => store.get({ sha256: bad as never, class: "public" }), BlobError);
   });
 
   test("source text without a source is refused", () => {
@@ -74,16 +74,55 @@ describe("blob store", () => {
     const store = new BlobStore(tempDir());
     const ref = store.putJson({ b: 1, a: [null] }, { class: "public" });
     assert.equal(ref.sha256, sha256('{"a":[null],"b":1}'));
-    assert.deepEqual(store.getJson(ref.sha256), { a: [null], b: 1 });
+    assert.deepEqual(store.getJson(ref), { a: [null], b: 1 });
   });
 
   test("property: any bytes survive the round trip", () => {
     const store = new BlobStore(tempDir());
     forAll(25, (random) => {
       const bytes = random.bytes(random.int(0, 2000));
-      const ref = store.put(bytes, { class: "work" });
-      assert.deepEqual(store.get(ref.sha256), bytes);
-      assert.equal(ref.sha256, sha256(bytes));
+      const ref = store.put(bytes, { class: random.pick(["work", "public"] as const) });
+      assert.deepEqual(store.get(ref), bytes);
+      assert.equal(ref.sha256 === sha256(bytes), ref.class === "public");
     });
+  });
+});
+
+describe("blobs of the classes chat, work and model_traffic", () => {
+  const PRIVATE: BlobLabel[] = [{ class: "chat" }, { class: "work" }, { class: "model_traffic", sources: [] }];
+
+  test("equal messages give different hashes, and none of them is the hash of the message", () => {
+    for (const label of PRIVATE) {
+      const store = new BlobStore(tempDir());
+      const refs = Array.from({ length: 20 }, () => store.put("yes, delete it", label));
+      assert.equal(new Set(refs.map((ref) => ref.sha256)).size, 20, label.class);
+      assert.ok(refs.every((ref) => ref.sha256 !== sha256("yes, delete it")));
+      assert.ok(refs.every((ref) => store.getText(ref) === "yes, delete it"));
+      assert.deepEqual(store.getJson(store.putJson({ b: 1, a: "é" }, label)), { a: "é", b: 1 });
+    }
+  });
+
+  test("are stored as 16 random bytes and the content, hashed together", () => {
+    const store = new BlobStore(tempDir());
+    const [one, two] = [store.put("ls", { class: "work" }), store.put("ls", { class: "work" })].map((ref) => ({ ref, file: readFileSync(store.path(ref.sha256)) }));
+    for (const { ref, file } of [one!, two!]) {
+      assert.equal(ref.sha256, sha256(file), "a third party checks the file as it is");
+      assert.equal(file.length, 18);
+      assert.equal(file.subarray(16).toString(), "ls");
+    }
+    assert.notDeepEqual(one!.file.subarray(0, 16), two!.file.subarray(0, 16));
+  });
+
+  test("a changed salt or content, or a file shorter than a salt, is an error", () => {
+    const store = new BlobStore(tempDir());
+    for (const at of [0, 15, 16]) {
+      const ref = store.put("ls", { class: "work" });
+      const file = readFileSync(store.path(ref.sha256));
+      file[at]! ^= 1;
+      writeFileSync(store.path(ref.sha256), file);
+      assert.throws(() => store.get(ref), (error: unknown) => error instanceof BlobError && error.code === "corrupt");
+    }
+    const short = store.put("ls", { class: "public" });
+    assert.throws(() => store.get({ ...short, class: "chat" }), (error: unknown) => error instanceof BlobError && error.code === "corrupt");
   });
 });

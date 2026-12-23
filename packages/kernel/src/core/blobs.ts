@@ -2,10 +2,17 @@
 
 import { readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { type BlobLabel, BlobRef, type Sha256, assertValid } from "@keraia/schema";
-import { ensureDirectory, writeFileDurably } from "./files.ts";
+import { type BlobClass, type BlobLabel, BlobRef, SALTED_CLASSES, type Sha256, assertValid } from "@keraia/schema";
+import { ensureDirectory, syncDirectory, writeFileDurably } from "./files.ts";
 import { sha256 } from "./hash.ts";
 import { jcs } from "./jcs.ts";
+import { type Runtime, systemRuntime } from "./runtime.ts";
+
+const SALT_BYTES = 16;
+const isSalted = (kind: BlobClass): boolean => (SALTED_CLASSES as readonly string[]).includes(kind);
+
+/** A `BlobRef`, or its two parts that say where the bytes are and whether they begin with a salt. */
+export type BlobAddress = { readonly sha256: Sha256; readonly class: BlobClass };
 
 export class BlobError extends Error {
   readonly code: "missing" | "corrupt" | "invalid";
@@ -17,11 +24,20 @@ export class BlobError extends Error {
   }
 }
 
-/** Content-addressed store: `<dir>/sha256/<2 hex>/<62 hex>`. The hash is always computed here, never taken from a caller. */
+/**
+ * Content-addressed store: `<dir>/sha256/<2 hex>/<62 hex>`. The hash is always computed here, never taken from a caller.
+ *
+ * Private classes are stored as 16 random bytes followed by the content, and the hash covers both. The hash
+ * then says nothing about a short text, and the salt becomes known only together with the content.
+ */
 export class BlobStore {
   readonly #dir: string;
+  readonly #runtime: Pick<Runtime, "random" | "sync">;
 
-  constructor(dir: string) { this.#dir = dir; }
+  constructor(dir: string, runtime: Pick<Runtime, "random" | "sync"> = systemRuntime) {
+    this.#dir = dir;
+    this.#runtime = runtime;
+  }
 
   path(hash: Sha256): string {
     if (!/^sha256:[0-9a-f]{64}$/.test(hash)) throw new BlobError("invalid", `not a sha256 reference: ${JSON.stringify(hash)}`);
@@ -33,22 +49,42 @@ export class BlobStore {
   }
 
   put(content: string | Uint8Array, label: BlobLabel): BlobRef {
-    const ref = { sha256: sha256(content), ...label } as BlobRef;
+    const stored = isSalted(label.class) ? Buffer.concat([this.#runtime.random(SALT_BYTES), Buffer.from(content as Uint8Array)]) : content;
+    const ref = { sha256: sha256(stored), ...label } as BlobRef;
     assertValid(BlobRef, ref, "blob reference");
-    if (!this.#holds(ref.sha256)) {
-      const path = this.path(ref.sha256);
-      ensureDirectory(dirname(path));
-      writeFileDurably(path, content);
+    const path = this.path(ref.sha256);
+    if (this.#holds(ref.sha256)) {
+      // Whoever wrote it may have died before the name was synced, and the caller is about to rely on it.
+      syncDirectory(dirname(path), this.#runtime.sync);
+    } else {
+      ensureDirectory(dirname(path), this.#runtime.sync);
+      writeFileDurably(path, stored, this.#runtime.sync);
     }
     return ref;
   }
 
-  /** Stores the canonical form, so equal values share one blob. */
+  /** Stores the canonical form, so equal values share one blob, unless the class is a private one. */
   putJson(value: unknown, label: BlobLabel): BlobRef {
     return this.put(jcs(value), label);
   }
 
-  get(hash: Sha256): Uint8Array {
+  /** The content without its salt. The class is needed because the bytes do not tell whether they begin with one. */
+  get(blob: BlobAddress): Uint8Array {
+    const stored = this.#read(blob.sha256);
+    if (!isSalted(blob.class)) return stored;
+    if (stored.length < SALT_BYTES) throw new BlobError("corrupt", `blob ${blob.sha256} is shorter than the salt of its class`);
+    return stored.subarray(SALT_BYTES);
+  }
+
+  getText(blob: BlobAddress): string {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(this.get(blob));
+  }
+
+  getJson(blob: BlobAddress): unknown {
+    return JSON.parse(this.getText(blob));
+  }
+
+  #read(hash: Sha256): Uint8Array {
     let bytes: Buffer;
     try {
       bytes = readFileSync(this.path(hash));
@@ -60,18 +96,10 @@ export class BlobStore {
     return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   }
 
-  getText(hash: Sha256): string {
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(this.get(hash));
-  }
-
-  getJson(hash: Sha256): unknown {
-    return JSON.parse(this.getText(hash));
-  }
-
   /** An existing file counts only if its content is right; a damaged one gets replaced. */
   #holds(hash: Sha256): boolean {
     try {
-      this.get(hash);
+      this.#read(hash);
       return true;
     } catch (error) {
       if (error instanceof BlobError && error.code !== "invalid") return false;

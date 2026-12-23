@@ -205,6 +205,53 @@
           "type": "integer"
         }
       }
+    },
+    "page": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "metadata",
+        "links"
+      ],
+      "properties": {
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "base": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": false,
+          "type": "object",
+          "patternProperties": {
+            "^[a-z_.:]+$": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "href",
+              "text"
+            ],
+            "properties": {
+              "href": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

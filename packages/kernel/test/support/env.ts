@@ -12,9 +12,9 @@ export function tempDir(): string {
   return dir;
 }
 
-/** Time advances by one second per reading and randomness is seeded, so two runs give the same bytes. */
+/** Time advances by one second per reading and randomness is seeded, so two runs give the same bytes. Nothing is synced: no test cuts the power. */
 export function fakeRuntime(seed = 1, start = Date.UTC(2026, 11, 3, 10, 0, 0)): Runtime {
   const random = new Random(seed);
   let time = start - 1000;
-  return { now: () => (time += 1000), random: (size) => random.bytes(size) };
+  return { now: () => (time += 1000), random: (size) => random.bytes(size), sync: () => {} };
 }

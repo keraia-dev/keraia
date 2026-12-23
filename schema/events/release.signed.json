@@ -7,13 +7,14 @@
   "required": [
     "v",
     "seq",
+    "prev",
+    "type",
+    "doc",
+    "hash",
     "id",
     "ts",
-    "type",
     "actor",
-    "data",
-    "prev",
-    "hash"
+    "data"
   ],
   "properties": {
     "v": {
@@ -25,16 +26,28 @@
       "maximum": 9007199254740991,
       "type": "integer"
     },
+    "prev": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "type": {
+      "const": "release.signed",
+      "type": "string"
+    },
+    "doc": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
     "id": {
       "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
       "type": "string"
     },
     "ts": {
       "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}Z$",
-      "type": "string"
-    },
-    "type": {
-      "const": "release.signed",
       "type": "string"
     },
     "session": {
@@ -157,6 +170,36 @@
         }
       ]
     },
+    "command": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "key",
+        "fingerprint",
+        "index",
+        "count"
+      ],
+      "properties": {
+        "key": {
+          "pattern": "^[A-Za-z0-9_-]{16,128}$",
+          "type": "string"
+        },
+        "fingerprint": {
+          "pattern": "^hmac-sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "index": {
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "count": {
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        }
+      }
+    },
     "data": {
       "additionalProperties": false,
       "type": "object",
@@ -266,23 +309,31 @@
                   "label": {
                     "anyOf": [
                       {
-                        "const": "verified",
-                        "type": "string"
+                        "anyOf": [
+                          {
+                            "const": "verified",
+                            "type": "string"
+                          },
+                          {
+                            "const": "rejected",
+                            "type": "string"
+                          },
+                          {
+                            "const": "unverified",
+                            "type": "string"
+                          },
+                          {
+                            "const": "accepted_unverified",
+                            "type": "string"
+                          },
+                          {
+                            "const": "authorial",
+                            "type": "string"
+                          }
+                        ]
                       },
                       {
-                        "const": "rejected",
-                        "type": "string"
-                      },
-                      {
-                        "const": "unverified",
-                        "type": "string"
-                      },
-                      {
-                        "const": "accepted_unverified",
-                        "type": "string"
-                      },
-                      {
-                        "const": "authorial",
+                        "const": "pending",
                         "type": "string"
                       }
                     ]
@@ -378,6 +429,10 @@
                         "type": "string"
                       },
                       {
+                        "const": "anchor_splits_word",
+                        "type": "string"
+                      },
+                      {
                         "const": "number_missing",
                         "type": "string"
                       },
@@ -395,6 +450,18 @@
                       },
                       {
                         "const": "number_not_in_run",
+                        "type": "string"
+                      },
+                      {
+                        "const": "not_a_number",
+                        "type": "string"
+                      },
+                      {
+                        "const": "incomplete_number",
+                        "type": "string"
+                      },
+                      {
+                        "const": "joined_number",
                         "type": "string"
                       },
                       {
@@ -419,6 +486,18 @@
                       },
                       {
                         "const": "control_character",
+                        "type": "string"
+                      },
+                      {
+                        "const": "unsupported_character",
+                        "type": "string"
+                      },
+                      {
+                        "const": "mixed_scripts",
+                        "type": "string"
+                      },
+                      {
+                        "const": "unbalanced_bracket",
                         "type": "string"
                       },
                       {
@@ -463,6 +542,10 @@
                       },
                       {
                         "const": "attempts_exhausted",
+                        "type": "string"
+                      },
+                      {
+                        "const": "premise_revised",
                         "type": "string"
                       },
                       {
@@ -527,6 +610,22 @@
                       },
                       {
                         "const": "agent_file",
+                        "type": "string"
+                      },
+                      {
+                        "const": "identifier_not_found",
+                        "type": "string"
+                      },
+                      {
+                        "const": "identifier_conflict",
+                        "type": "string"
+                      },
+                      {
+                        "const": "registries_disagree",
+                        "type": "string"
+                      },
+                      {
+                        "const": "unrecognized_notice",
                         "type": "string"
                       },
                       {
@@ -651,6 +750,30 @@
                         {
                           "const": "post_audit_revision",
                           "type": "string"
+                        },
+                        {
+                          "const": "title_variant",
+                          "type": "string"
+                        },
+                        {
+                          "const": "title_missing",
+                          "type": "string"
+                        },
+                        {
+                          "const": "year_differs",
+                          "type": "string"
+                        },
+                        {
+                          "const": "authors_incomplete",
+                          "type": "string"
+                        },
+                        {
+                          "const": "author_names_differ",
+                          "type": "string"
+                        },
+                        {
+                          "const": "venue_differs",
+                          "type": "string"
                         }
                       ]
                     }
@@ -687,14 +810,6 @@
           }
         }
       }
-    },
-    "prev": {
-      "pattern": "^sha256:[0-9a-f]{64}$",
-      "type": "string"
-    },
-    "hash": {
-      "pattern": "^sha256:[0-9a-f]{64}$",
-      "type": "string"
     }
   }
 }

@@ -98,7 +98,7 @@ describe("project", () => {
     const runtime = { ...fakeRuntime(3), random: (size: number) => bytes.slice(0, Math.min(size, 5)).length === size ? bytes : new Uint8Array(size).map((_, i) => i) };
     const project = openProject(root, { config, policy, runtime });
     const handle = project.handles.next("s");
-    project.ledger.append([{ type: "handle.issued", actor: { kind: "kernel", version: "0.1.0" }, data: { handle, target: { kind: "work", id: "acl:P19-1001" } } }]);
+    project.ledger.append([{ type: "handle.issued", actor: { kind: "kernel", version: "0.1.0" }, doc: null, data: { handle, target: { kind: "work", id: "acl:P19-1001" } } }]);
     project.close();
     const reopened = openProject(root, { config, policy, runtime });
     assert.throws(() => reopened.handles.next("s"), /no free s: handle/);
