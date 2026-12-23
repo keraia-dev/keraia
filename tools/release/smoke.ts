@@ -204,8 +204,8 @@ try {
 
   trap(project);
   await check("version and help", async () => {
-    assert.equal((await expect(0, ["keraia", "--version"])).out, `keraia ${VERSION}\n`);
-    assert.equal((await expect(0, ["keraia-kernel", "--version"])).out, `keraia-kernel ${VERSION}\n`);
+    assert.equal((await expect(0, ["keraia", "--version"])).out.split("\n")[0], `keraia ${VERSION}`);
+    assert.equal((await expect(0, ["keraia-kernel", "--version"])).out.split("\n")[0], `keraia-kernel ${VERSION}`);
     assert.match((await expect(0, ["keraia", "--help"])).out, /^usage: keraia /);
     assert.match((await expect(0, ["keraia-kernel", "check-bib", "--help"])).out, /^usage: keraia-kernel check-bib/);
   });

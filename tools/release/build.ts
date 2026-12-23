@@ -20,6 +20,8 @@ const SHIPPED = [
   "py/pyproject.toml", "py/uv.lock", "py/.python-version", "py/src", "py/verify",
   "docs/check-bib.md", "docs/terminal-demo.md", "docs/terminal-demo.sh", "docs/api/examples",
 ];
+/** Go along as soon as the commit has them. */
+const IF_THERE = ["LICENSES", "NOTICE", "TRADEMARK.md"];
 const LEFT_OUT = ["packages/*/test/*", "packages/*/scripts/*", "packages/tui/*.md", "py/verify/tests/*", "*/LAWS.md", "*/ARCHITECTURE.md", "*/EVENTS.md"];
 /** Lie in the top folder of the archive. */
 const ADDED = ["tools/release/install.sh", "tools/release/THIRD-PARTY.txt", "tools/release/LICENSE-UNICODE.txt"];
@@ -35,6 +37,8 @@ function fail(why: string): never {
 if (git("status", "--porcelain").length > 0) fail("the checkout has changes that are in no commit, and the archive would not have them");
 const version = versionOf("cli");
 if (versionOf("server") !== version) fail("packages/server and packages/cli have different versions");
+const top = git("ls-tree", "--name-only", "HEAD").toString().split("\n");
+const shipped = [...SHIPPED, ...IF_THERE.filter((name) => top.includes(name))];
 const [commit, date] = git("show", "-s", "--format=%H %cI", "HEAD").toString().trim().split(" ") as [string, string];
 
 const name = `keraia-${version}`;
@@ -43,7 +47,7 @@ const tar = git(
   "-c", "tar.umask=0022", "-c", "core.autocrlf=false", "-c", "core.attributesFile=/dev/null",
   "archive", "--format=tar", `--prefix=${name}/`, ...ADDED.map((path) => `--add-file=${path}`),
   `--add-virtual-file=${name}/VERSION:${version}\ncommit ${commit}\ndate ${date}\n`,
-  "HEAD", "--", ...SHIPPED, ...LEFT_OUT.map((path) => `:(exclude)${path}`),
+  "HEAD", "--", ...shipped, ...LEFT_OUT.map((path) => `:(exclude)${path}`),
 );
 const archive = gzipSync(tar, { level: 9 });
 // The byte for the system that has compressed it: 255 is "unknown".

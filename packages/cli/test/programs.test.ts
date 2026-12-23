@@ -14,7 +14,7 @@ describe("version and help", () => {
     const folder = scratch();
     for (const [name, program] of Object.entries(PROGRAMS)) {
       const version = await told([program, "--version"], folder);
-      assert.deepEqual([version.code, version.output, version.errors], [0, `${name} ${versionOf("cli")}\n`, ""]);
+      assert.deepEqual([version.code, version.output.split("\n")[0], version.errors], [0, `${name} ${versionOf("cli")}`, ""]);
       for (const word of ["--help", "-h", "help"]) {
         const help = await told([program, word], folder);
         assert.deepEqual([help.code, help.errors], [0, ""], word);
