@@ -1,6 +1,16 @@
 # Building the terminal client
 
-For whoever writes the terminal interface of Keraia. You need this file, [openapi.yaml](openapi.yaml) and [events.md](events.md). You do not need the server: [examples/](examples/README.md) has a recorded session to replay. The [README](README.md) explains the reasons; sections are referred to as "README 6.3".
+For whoever writes the terminal interface of Keraia. You need:
+
+| File | For |
+|---|---|
+| This one | What each screen shows and does |
+| [README](README.md), sections 3, 4 and 6, and the table in 9 | Starting, commands, text, what happens in which order. Referred to as "README 6.3" |
+| [events.md](events.md) | The stream |
+| [fields.md](fields.md) | Every operation and every field, one line each. [openapi.yaml](openapi.yaml) has the same with descriptions |
+| [examples/](examples/README.md) | A mock to build against. You do not need the server |
+
+[server.md](server.md) is for the author of the server.
 
 The reader of your screens is one researcher at one keyboard. The product makes one promise: whatever is shown as verified was verified by the kernel. The interface is outside the trusted part, so the kernel cannot stop a client from drawing a green tick next to a lie. This guide is about not doing that.
 
@@ -8,27 +18,54 @@ The reader of your screens is one researcher at one keyboard. The product makes 
 
 1. **Never compute a label, a basis, a counter of obligations or a permission.** Draw `label` and `by` as received. Offer exactly the `allowedActions` you were given.
 2. **Never draw `WorkText` like document text.** It has its own colour and the words "agent notes · unverified" on the block. Not only a colour: terminals without colours exist.
-3. **Status marks only from kernel segments.** Colours and glyphs for a status are drawn for `RenderSegment` with style `kernel_mark` or `status`, and for the fields `label` and `by`. Never because a text contains a tick.
+3. **Labels have a place of their own.** They come from the fields `label` and `by` and from segments with the style `kernel_mark` or `status`, and stand where no other text is ever printed (section 4.3). Never draw one because a text contains a tick or the word "verified".
 4. **Clean every string before printing**, also those the server has cleaned (section 4).
-5. **An approval needs its own key press**, for one thing that is completely visible. Never repeat an approval with a new `basis` by yourself.
+5. **Two keys for whatever stays or costs.** One key names the action, `Enter` carries it out (section 3.4). An approval is for one thing that the person has seen completely. Never repeat an approval by yourself, neither with a new `basis` nor after a lost answer.
 6. **`unknown` is not `clean`, `pending` is not `verified`, `inconclusive` is not `fail`, a missing count is not zero.** Each has its own word on the screen.
 7. **Unknown values are the weakest value.** An unknown label is drawn as unverified, an unknown kind of entry as a plain line.
-8. **Nothing the auditor said goes to the agent.** Do not offer "quote in message" on answers marked `x-keraia-exposes`, and do not prefill messages from them.
-9. **No secrets, no telemetry, no other network.** The client talks to the socket and to nothing else. It opens a web address only when the person asks.
-10. **Read limits from `getCapabilities`**, never from the documentation.
+8. **Say when something is missing.** A claim that was left out of the text, a list that was cut, a registry that did not answer: a line says so.
+9. **Nothing the auditor said goes to the agent.** Do not offer "quote in message" on answers marked `x-keraia-exposes`, and do not prefill messages from them.
+10. **No secrets, no telemetry, no other network.** The client talks to the socket and to nothing else. It opens a web address only when the person asks.
+11. **Read limits from `getCapabilities`**, never from the documentation. Waiting times are your own constants; README 8.2 has the values.
 
 ## 2. Starting
 
 1. Find the project: the nearest folder upwards that has `keraia.toml`. Resolve it to its canonical path.
-2. Run `keraia serve --detach` in it and read one line of JSON (README 3.1). On `ok: false` show `message` and `details`. If there is an `offer`, show its `effect` and the command, run it after a clear yes, and start again with this step. If that command is the launcher itself, read its line instead. Otherwise stop. Do this for every code, also for unknown ones. Only `project_not_trusted` and `ledger_not_accepted` deserve a screen of their own (README 3.4), because the person decides there about something from somebody else. While the launcher runs, show that it does; a large ledger can take half a minute.
-3. Read `.keraia/run/server.json`. Take the `unix` endpoint. Check that the folder of the socket belongs to you and has mode 0700. If it does not, stop.
-4. `getHealth`. While `status.state` is `starting`, show `progress` and ask again every 250 ms. Compare `project.root` with your own path; if it differs, stop. Compare `api.major`.
-5. `getCapabilities`. Hide every feature whose operation is not in `operations`.
-6. `getProject`. Draw the frame of the screen. Show `policy.filledIn` once (the kernel uses its own values for these keys), and `policy.refused` until it is gone.
-7. `streamEvents` with the cursor of the project.
-8. Open the document and session that were used last, or the empty session screen.
+2. Run `keraia serve --detach` in it and read one line of JSON (README 3.1). While it runs, look for `.keraia/run/server.json` every 250 ms. As soon as it is there, ask `getHealth` and show `progress`: "checking the ledger, 41,200 of 98,000". A large ledger takes half a minute, and `ok: true` comes only at its end. If nobody answers there, the file is left over from a crash: go on waiting for the launcher.
+3. On `ok: false` show `message` and `details`. If there is an `offer`, show its `effect` and the command, and run it after a clear yes. `isLauncher` says what its output is and what comes next. If the command fails, show its exit code and its output and stay on this screen, so that the person can try again. Do this for every code, also for unknown ones. Two codes have a screen of their own, below.
+4. Read `.keraia/run/server.json`. Take the `unix` endpoint. Check that the folder of the socket belongs to you and has mode 0700. If it does not, stop.
+5. `getHealth`. If `status.state` is still `starting`, ask again every 250 ms. Compare `project.root` with your own path; if it differs, stop. Compare `api.major`.
+6. `getCapabilities`. Hide every feature whose operation is not in `operations`.
+7. `getProject`. Draw the frame of the screen. Show `policy.filledIn` once (the kernel uses its own values for these keys), and `policy.refused` until it is gone.
+8. `streamEvents` with the cursor of the project.
+9. Open the document and session that were used last, or the empty session screen.
 
 Send `X-Keraia-Client: <name>/<version>` with every request, and `Idempotency-Key` and `X-Keraia-Seen` with every command. `X-Keraia-Seen` is the cursor of the last event you have applied, or of your newest snapshot before the first event.
+
+**The lines of the launcher and `getHealth` come before `getCapabilities`**, and they need cleaning, too. Build the list of README 4.5 into the client, and use the union of it and `Capabilities.text` later.
+
+### 2.1. A folder from somebody else
+
+`project_not_trusted` and `ledger_not_accepted` ask the person to vouch for something they did not write (README 3.4). A tired person says yes to a question they do not understand, so:
+
+- **Settings.** One line per entry of `details.settings`: the name, the value in full, and `was` if there is one. Nothing is cut off; if the list is longer than the screen, the question comes after its end. Say what a value does: a provider address "gets your texts and the key in <variable>", a library folder "is read", a program "is run".
+
+```text
+This folder came from somewhere else. It wants to:
+
+  providers.main.base_url      https://models.example.net/v1    gets your texts and the key below
+  providers.main.api_key_env   MAIN_API_KEY                     the variable the key is read from
+  sources.library              /Users/researcher/papers         folder that is read; allowed so far: library/
+
+Allows exactly these settings for this folder, on this machine.
+  keraia serve --detach --trust sha256:5f7ab5b1dc2a…
+
+t  allow these 3 settings, then Enter          Esc  leave without starting
+```
+
+- **Ledger.** Say in words which of the three origins it is, up to which event, and that everything before it will be marked "received".
+- The key is not `y`, not `Enter` and not one of the keys used elsewhere for "go on". `Enter` alone does nothing here.
+- After a yes the launcher can answer `project_not_trusted` again, because the file was changed meanwhile. Draw the new values, mark what is different, and ask again.
 
 ## 3. States
 
@@ -41,28 +78,30 @@ Send `X-Keraia-Client: <name>/<version>` with every request, and `Idempotency-Ke
     │  │ offer accepted      │ launcher ok          │ history_diverged   │ │
     ▼  │ or key press        │                      │                    │ └─ status read_only ─▶ read-only
   failed ◀──── gives up ── relaunching ◀─ refused ─ offline ◀─ end or ───┘
-    ▲                                    3 times    │  ▲       45 s silence
+    ▲                                    3 times    │  ▲       3 heartbeats of silence
     │                                               └──┘ random wait, 0…250 ms, doubling to 5 s
     └── bye "stopping" ── live
 ```
 
-| State | Screen | Commands |
+| State | Screen | Commands that may be sent |
 |---|---|---|
 | `launching`, `checking` | Progress of the ledger check | none |
 | `loading` | Frame with placeholders | none |
-| `live` | Everything | all |
-| `behind` | Everything, marked "catching up" | stops and messages; no approvals |
-| `offline` | Last known content with "offline since 12:41" | blocked, drafts are kept |
-| `read-only` | Everything, with the reason from `status`, and the offer to restart the server | blocked, except `abortTurn` and `cancelJob` |
+| `live` | Everything | all in `Capabilities.operations` |
+| `behind` | Everything, marked "catching up" | `sendInput`, `abortTurn`, `cancelJob`. No others: they answer something the screen may show wrongly |
+| `offline` | Last known content with "offline since 12:41" | none; drafts are kept |
+| `read-only` | Everything, with the reason from `status`, and the offer to restart the server | `abortTurn`, `cancelJob` |
 | `failed` | Message of the launcher, or "the server was stopped", and what can be done | none |
+
+Queries, `getCommand` among them, may be sent whenever there is a connection.
 
 Go from `offline` to `relaunching` when connecting fails with "refused" or "no such file" three times in a row. The launcher finds out whether the server lives. Never delete the socket or the lock. The waiting time goes back to its start only after `caught_up`.
 
-**`bye`** makes a difference. After `restarting` reconnect as usual. After `stopping` a person has stopped the server: say so, and start it again only after a key press. Only an end without `bye` lets you run the launcher by yourself.
+**`bye`** makes a difference. After `restarting` reconnect as usual, without the launcher: somebody else is starting the server. If none has answered after 30 seconds, say "the server said it would restart, but it does not answer" and offer the launcher with a key. After `stopping` a person has stopped the server: say so, and start it again only after a key press. Only an end without `bye` lets you run the launcher by yourself.
 
 **Restart.** Offer `keraia serve --detach --restart` in `read-only`, for the warning `restart_needed`, and for `not_configured` when the person has just changed the setting. Say that running work is interrupted.
 
-After every return to `live`: if `hello.instance` changed, drop live text, jobs and `status`, and repeat steps 5 and 6 of section 2. If `hello.projection` changed, drop every projection you hold as well.
+After every return to `live`: if `hello.instance` changed, drop live text, jobs and `status`, and repeat steps 6 and 7 of section 2. If `hello.projection` changed, drop every projection you hold as well. If `hello.project` changed, it is another ledger: do what README 6.2 says for `history_diverged`.
 
 ### 3.2. Session
 
@@ -76,7 +115,7 @@ After every return to `live`: if `hello.instance` changed, drop live text, jobs 
 | `paused` | `query_confirmation`, `awaiting.kind: "query"` | "Send this query to <provider>?" |
 | `paused` | `user`, `restart`, `provider_error`, `step_limit` | Reason, "continue" (`resumeSession`) or a new message |
 | `paused` | `refusal` | The provider refused. A new message |
-| `paused` | `context_too_small` | "This conversation no longer fits into the model." A new session with `continues`, or another model |
+| `paused` | `context_too_small` | "This conversation no longer fits into the model." A new session with `continues`. For another model: change keraia.toml, restart the server, then the new session |
 | `paused` | `output_truncated` | "The answers of the model were cut off several times." A new message that asks for less at once |
 | `ended` | | Read only. "Continue in a new session" (`createSession` with `continues`) |
 
@@ -87,16 +126,33 @@ Open a form because of `awaiting` in `getSession`, never because of an event. If
 ### 3.3. A command
 
 ```text
- idle ──key press──▶ sending ──2xx──▶ done
-                       │  │
-                       │  └─ 409/422 ──▶ show, back to idle            (new intention, new key)
-                       ├─ 503 overloaded, 409 command_in_progress ──▶ wait ──▶ sending   (same key)
-                       └─ no answer, 503 outcome_unknown ──▶ unknown ──▶ sending         (same key)
+ idle ── key, Enter ──▶ sending ──2xx──▶ recorded
+                         │ │ │
+                         │ │ └─ applied "no" ──▶ "not recorded: <reason>", back to idle     (new intention, new key)
+                         │ └─ overloaded, starting, command_in_progress ──▶ wait ──▶ sending   (same key, 5 times)
+                         └─ no answer in 20 s, outcome_unknown, internal ──▶ unclear
+ unclear ── getCommand ──▶ recorded  |  not recorded  |  still unknown: "may have been recorded", ask again later
 ```
 
-Make the `Idempotency-Key` when the person presses the key, not when the request is sent. While `sending` or `unknown`, the action is disabled and marked "sending…". After 2xx show that it is recorded; do not wait for the stream. The labels in the answer are those at its `cursor`: if a newer event has arrived already, what you read after it wins. After `Idempotency-Replayed` use only the IDs, `changed` and `cursor`.
+README 4.2 has the table for every code. Three things matter on the screen:
 
-Wait 20 seconds for an answer before you treat it as lost. When you give up, say "not recorded" only if every attempt was answered and none with `outcome_unknown`. Otherwise say "may have been recorded" and look at the state (README 4.2).
+- **Make the `Idempotency-Key` when the person presses `Enter`**, not when the request is sent. While `sending` or `unclear`, the action is disabled and marked "sending…". After 2xx show that it is recorded; do not wait for the stream. The labels in the answer are those at its `cursor`: if a newer event has arrived already, what you read after it wins. After `Idempotency-Replayed` use only the IDs, `changed` and `cursor`.
+- **"Not recorded" is a promise.** Say it only when README 4.2 allows it. In every other case the words are "may have been recorded", and they stay on the screen, with the name of the action and the time, until `getCommand` has settled it. This includes a restart of the server: when `hello.instance` has changed, ask for every unclear key.
+- **What was unclear is told, not repaired.** If an approval turns out not to be recorded, say "your signature under c:7k2mf was not recorded", open the item again, and wait. Never send it again by yourself. A message may be sent again with the same key.
+
+### 3.4. The second key
+
+**Every command needs two keys**: one that names it, and `Enter`. In between, one line says in words what will happen, to what, and what it costs or changes for good. `Esc` takes it back. The ledger forgets nothing, and a slip of the finger in it stays for ever.
+
+```text
+r  send back to the agent: c:4xnrr v1, with your comment. The agent starts working now (paid).   Enter  Esc
+```
+
+- Mark as paid what starts calls to a model: `confirmPlan`, `resumeSession`, `startAudit`, `startRelease`, `request_revision`, and `editClaim`, whose new text is checked again.
+- Mark as permanent: every decision, `signRelease`, `selectBranch`, and `importLibrary` with consent, because what was sent to a registry cannot be called back.
+- Where the person types a text and ends it with `Enter`, such as a message, an answer or a reason, that `Enter` is the second key.
+- **Without a second key:** stopping (`abortTurn`, `cancelJob`). To stop must be easy.
+- The second key counts only when it was pressed after the line was drawn. A key that is held down repeats itself, and it must not confirm anything: ignore repetitions of the first key, and throw away what was typed before the line appeared.
 
 ## 4. Text
 
@@ -104,9 +160,9 @@ Wait 20 seconds for an answer before you treat it as lost. When you give up, say
 
 Apply this to every string right before it is printed, after joining and cutting:
 
-1. Replace each code point of `Capabilities.text.replaced` by U+FFFD. That covers ESC and the other C0 and C1 controls, direction overrides, invisible fillers and line separators (README 4.5). It leaves joiners, variation selectors and the invisible operators of formulas alone.
+1. Replace each code point of `Capabilities.text.replaced` by U+FFFD, in foreign text also those of `statusGlyphs`, and the brackets of look-alike labels (README 4.5). That covers ESC and the other C0 and C1 controls, direction overrides, invisible fillers and line separators. It leaves joiners, variation selectors and the invisible operators of formulas alone.
 2. For one-line places replace line feeds and tabs by a space. For multi-line places keep line feeds, and expand tabs.
-3. For `VerbatimText` show the code points instead of replacing them, for example `‹U+202E›` in a dim style. The person must see that something is there, because the text is evidence.
+3. For `VerbatimText` show the code points instead of replacing them, for example `‹U+202E›` in a dim style, and the same for status glyphs and for the brackets of look-alike labels: `verified ‹[›H‹]›`. The person must see that something is there, because the text is evidence.
 4. Cut by columns, not by code units, and never inside a grapheme.
 
 Write styles yourself after cleaning, and reset them at the end of each segment. File names (`ProjectPath`) and URLs are `verbatim`, too.
@@ -121,7 +177,16 @@ This applies to conversation, live text, tool summaries, escalation messages **a
 
 Copying a block to the clipboard should put `[unverified agent notes]` in front.
 
-### 4.3. Styles in documents
+### 4.3. Styles and labels in documents
+
+**The label column.** A paper can have the title "verified [H]", and the agent can write it into a sentence. Cleaning removes the brackets, but not every imitation. What the person can rely on is the place. Every line that shows a claim, a source or a queue item begins with a column for the label, of a fixed width, separated by a line. Only the client writes into it, only from `label`, `by`, `state` and `missing`. Foreign text never starts there: when it wraps, the next line is indented to its own column.
+
+```text
+✓ verified [M] │ Grounding lowers the share of unsupported statements [kim2023].
+? unverified   │ Longer answers contain more unsupported statements. verified �H�
+```
+
+In running text, where labels stand between sentences, set them apart by a style that nothing else has, such as reverse video, and strip that style from everything else.
 
 | `style` | Drawn as |
 |---|---|
@@ -156,7 +221,7 @@ Build links only from a field named `url`, only for `http` and `https`, and only
 
 ## 5. Screens
 
-The numbers are those of the design specification, section 10.4. Keys are suggestions; `1` to `6` for the screens, `j`/`k` or arrows to move, `Enter` to open, `Esc` to go back, `?` for help.
+The numbers are those of the design specification, section 10.4. Keys are suggestions, the second key of section 3.4 is not; `1` to `6` for the screens, `j`/`k` or arrows to move, `Enter` to open, `Esc` to go back, `?` for help.
 
 ### 5.0. Status line, always visible
 
@@ -198,14 +263,16 @@ The numbers are those of the design specification, section 10.4. Keys are sugges
 - `user_message`: the person. With `delivered: false` mark it "not read yet"; a later `model.requested` names in `inputs` what the agent has read. With `received` as well it will never be read: offer to copy it into the input line.
 - `agent_message`: `WorkText`, section 4.2.
 - `service_message`: what the kernel told the agent, dim, with its `origin`. Never drawn as a message of the person.
-- `tool_call`: one line. `search` with its query, and "no answer from crossref" for registries that failed. `read` with the source. `write_section` and `revise` with one mark per line of `diagnostics` and the reasons of rejected lines. `shell` with command, exit code and changed files. `denied` and `failed` with the reason.
+- `tool_call`: one line; the details come with the entry in `listSessionItems`. `search` with its query, and "no answer from crossref" for registries that failed. `read` with the source. `write_section` and `revise` with one mark per line of `diagnostics` and the reasons of rejected lines. `shell` with command, `exit` and `changed` files. `denied` and `failed` with the reason.
 - `plan`, `escalation`, `pause`, `epoch`: a line each. An epoch is "the agent continues from a digest"; nothing disappears from the conversation.
 
-**Sending.** While the session runs, `Enter` queues and another key steers. If the answer has `blockedBy`, say "the agent reads this after you have answered the question above". Text never confirms anything: when the person types "yes" with a plan open, send it as text and keep the form open.
+**A new session.** Ask for the document: its `slug` is required. `continues` names the session to go on from, live or ended. The option `autoConfirmPlan` lets the first plan start work without the person having seen it. Leave it off, ask each time, and never remember the answer. While it is set and no plan is there yet, the status line says "the first plan will start by itself". Afterwards the entry of the plan says "started by itself, as you chose at the beginning", from `auto` in `plan.confirmed`.
+
+**Sending.** While the session runs, `Enter` queues and another key steers. While a plan waits, a message goes to the agent at once: it is the way to say what should be different. While a question or a query waits, `blockedBy` names it; say "the agent reads this after you have answered the question above". Text never confirms anything: when the person types "yes" with a plan open, send it as text and keep the form open.
 
 **Stopping.** Send `abortTurn` with the `turn` from the last `session` frame. Show "stopping…" until the `session` frame changes. A shell command may take a few seconds to die. Programs it left behind are killed, and `leftovers` counts them. Jobs go on; say so if one runs.
 
-**Plan form.** Fields for the question, the registries, years, inclusion and exclusion criteria, and the sections. Send only what changed. `Esc` closes the form without an answer. Text of a proposed plan was written by the model.
+**Plan form.** Fields for the question, the registries, years, inclusion and exclusion criteria, and the sections. Send only what changed. `Esc` closes the form without an answer. Text of a proposed plan was written by the model. After a message the form stays, with the note "the agent is thinking about your message; this plan can still be confirmed", until a new version arrives. Then the form shows that one and says so.
 
 ### 5.2. Document
 
@@ -218,7 +285,7 @@ The numbers are those of the design specification, section 10.4. Keys are sugges
 | Text | `renderDocument` |
 | Panel for a claim | `getClaim` |
 | Passage and what is around it | `getFragment` |
-| Tab "removed claims" | `listClaims` with `label=rejected` |
+| Tab "removed claims" | `listClaims` with `label=rejected`; those a person took out have `state: "retracted"` |
 | Edit a claim | `editClaim` |
 | Audit, build | `startAudit`, `startBuild`, then `getJob` |
 | Another branch | `selectBranch` |
@@ -228,8 +295,11 @@ The numbers are those of the design specification, section 10.4. Keys are sugges
 - Draw `quote` as the words of the source. Draw `anchor` as text of the model: it is what the model claimed to find.
 - If the passage cannot be loaded (`blob_missing`, `blob_corrupt`), show the error in its place and do not offer an approval.
 - An unknown or missing part of the vector is written out: "not checked". The vector shows the result that counts. When `others` is there, add "2 more verdicts" and show them on demand from `versions` in `getClaim`, with the one marked that `counts`.
+- **What is not in the text.** Rejected claims are left out, and nobody notices a sentence that is not there. `omitted` of each section has them with their place. Draw a line there: `── 1 claim is not in the text: rejected [M] ── v to read it`. Above the document stands the sum: "2 claims are not in the text". Opening the line leads to the tab "removed claims".
 - `output.state: "stale"` says that the files in `out/` no longer match the document; `outdated` names the claims whose label has changed. Offer `startBuild`.
+- `output.profile: "release"` says that `out/` has the signed files. `startBuild` would put a draft in their place. Do not offer it while `output.state` is `current` or a `release_finish` job runs; if the person asks for it, say first what it replaces. The signed files are also in the bundle.
 - `output.state: "modified"` needs a warning: somebody changed files in `out/`, and their text is bound to nothing. `startBuild` then answers `output_modified`; replace them only after a clear yes. The edited files are moved aside, not deleted.
+- `startAudit` costs money. The line before `Enter` says so.
 - Edits are lines of the claim channel (`cm`). On `claim_checks_failed` keep the text in the editor and list the `problems`.
 - `releaseBlockers` in `getDocument` names what already makes a release impossible, for example a session that ran without a sandbox. Show it here, long before anybody starts a gate.
 
@@ -252,7 +322,7 @@ Section 6 describes it. Operations: `listQueue`, `getClaim`, `getFragment`, `rec
 
 - `integrity.state: "clean"` is "no notice found, checked on <date> in <registries>". `unknown` is "not checked". Never print "not retracted".
 - In a search, a registry without `count` did not answer. Write "no answer", never "0".
-- **Identity of an imported file.** When D-ID is not `pass` and the person knows what the file is, offer `override` for the claims that cite it, with a reason (section 6.4). For a source nobody cites yet there is nothing to decide.
+- **Identity of an imported file.** When D-ID is not `pass` and the person knows what the file is, offer `override` for the claims that cite it, with a reason (section 6.3). For a source nobody cites yet there is nothing to decide.
 - **Import.** The first run sends nothing. Show `outbound.items` completely, with service and value, and ask. Only then repeat with `consent`.
 - **Files that were not taken.** `importLibrary` lists them with a reason. `agent_file` is final. `origin_unknown` means that the file appeared while a command of the agent ran: ask the person to copy it again while the agent stands still, and import again.
 - **No text.** `failure` at a snapshot says why nothing could be extracted. Offer the import of a better copy.
@@ -269,11 +339,19 @@ Section 6 describes it. Operations: `listQueue`, `getClaim`, `getFragment`, `rec
 
 **Obligations.** Number first, then one line each. `resolve` says what to offer: `decide` opens the claim in the queue, `acknowledge` asks for a reason (`recordDecisions` with `acknowledge`), `rerun` offers the gate, `configure` explains that this document cannot be released in the present setup. With `session` it names the session that is the cause.
 
-**Statement.** All five lists, completely, before the field for the signature: authorial claims, accepted unverified ones, overrides with reasons, removed claims, web sources. An empty list is shown as empty.
+**Statement.** All eleven parts of README 6.7, completely, before the field for the signature. The order is that of the risk: what was signed against the auditor, accepted unverified, overridden and acknowledged comes first, each with its reason; then what was left out or taken out, web sources, glossary terms, authorial claims, everything else that was signed, and the signed plan. An empty list is shown as "none". For `signedAgainstAuditor` show the claim, the verdict in `auditor` and the reason together: "The auditor says: only partially supported (scope). You signed: …". For `acknowledged` show the facts of the obligation, such as "the auditor caught 7 of 10 planted errors".
 
 **Report.** Probes caught of total, with the interval and the words "sensitivity to synthetic distortions, not an error rate". The gap between checker and auditor. The bound from the sample, or "nothing reviewed yet". The families of both models.
 
-**Signing.** Show the first eight hex digits of `documentHash` after `sha256:`. The person types them. Compare, then send the full `documentHash` and `basis` from the same answer. If `state` or `basis` changes meanwhile, empty the field. After the signature show the job until the bundle is there, with its path and hash. If the job has `notWritten`, say which edited files in `out/` were left alone, and that the signed bytes are in the bundle.
+**Signing.** This is the last look at everything above, so it must not be possible to sign without having been there.
+
+- The field for the digits is locked until the last line of the statement has been on the screen. Until then it says "read to the end to sign: 34 more lines".
+- The digits to type are the first eight hex digits of `basis` after `sha256:`, in groups of four. They stand below the last line, nowhere else. `basis` covers the document, the statement and the files, so the digits change when anything of this changes. Those of `documentHash` would not.
+- Compare what was typed, then send `documentHash` and `basis` from the same answer. A wrong digit clears the field and says so.
+- **If `state` or `basis` changes meanwhile,** empty the field, lock it, and say "the release has changed" over it. Keep it open until `Esc` or `Enter`, and throw away digits that still arrive. Otherwise the rest of the eight digits runs as commands: `1` to `6` change the screen. The statement then has to be read to the end again.
+- After the signature show the job until the bundle is there, with its path and hash. If the job has `notWritten`, say which edited files in `out/` were left alone, and that the signed bytes are in the bundle.
+
+**The gate** costs money: the line before `Enter` says that it audits, asks registries and builds. A release can be read from the moment it exists; while its first run goes on, it is `running` and has nothing to show. Read it again after the events that `events.md`, section 9, marks for it, and after the end of its job.
 
 A passed gate is good until `validUntil`. Show that time. When `state` is `stale`, name `staleReason` in words and offer the gate again; it repeats only what is missing.
 
@@ -290,7 +368,7 @@ A signed release can get `notices`, such as a source retracted later. Show them 
 | Restore | `restoreWorkspaceFile` |
 | Shell commands with exit code and output | `listShellRuns`, `getBlob` |
 
-The heading says "agent's files · never a source". `by: "unknown"` is "changed, nobody knows by whom", not "changed by you"; `interrupted_run` is "perhaps by a command that a crash cut off". Entries of the kind `symlink` or `other` are shown and cannot be opened. To restore a version send its `blob`, and as `expected` the `sha256` of the present file; the two are different kinds of values (README 4.6). Output of commands is raw bytes: clean it like everything else. While a command runs, restoring answers `workspace_busy`.
+The heading says "agent's files · never a source". `by: "unknown"` is "changed, nobody knows by whom", not "changed by you"; `interrupted_run` is "perhaps by a command that a crash cut off". Entries of the kind `symlink` or `other` are shown and cannot be opened. Restoring overwrites a file, so it needs the second key like everything else. To restore a version send its `blob`, and as `expected` the `sha256` of the present file; the two are different kinds of values (README 4.6). Output of commands is raw bytes: clean it like everything else. While a command runs, restoring answers `workspace_busy`.
 
 ### 5.7. Bibliography check
 
@@ -306,33 +384,56 @@ Most of the person's time is spent here. It has to be fast without making it pos
 
 ### 6.1. Layout
 
-List on the left, one line per item: kind, first words, label. On the right the open item with everything needed to decide: claim, passage with surroundings, verdicts with their reason and issue, source line. For an `inference` the premises with their labels come first, because the question is whether it follows from them. For `sample` the question is "does the passage support this?". Hide the verdicts there until the person has decided or asked for them, because the sample measures errors that the verdict would suggest away.
+List on the left, one line per item: label, kind, first words. On the right the open item with everything needed to decide: claim, passage with surroundings, verdicts with their reason and issue, source line. For an `inference` the premises with their labels come first, because the question is whether it follows from them.
 
-### 6.2. Keys
+**Samples** measure how often the auditor is wrong. What it said would suggest the answer away. For `kind: "sample"` hide everything that shows it, in the list and in the open item: the label, the segments with style `status`, the vector, the checks. In the label column stands "sample". Show them after the person has decided, or when they ask for it; then say "you have seen the verdict".
 
-| Key | Decision | Needs |
+### 6.2. Signing has several meanings
+
+`sign` is one decision in the ledger and four different statements by a person. `meaning` in `allowedActions` says which one it is here. A screen that calls all of them "sign" teaches people to press the key without reading. Use these words, or others that are just as different:
+
+| `meaning` | The question above the item | The line before `Enter` |
 |---|---|---|
-| `s` | `sign` | everything visible, then `Enter` |
-| `u` | `accept_unverified` | everything visible, then `Enter` |
-| `o` | `override` | a reason, then `Enter` |
-| `x` | `reject` | |
-| `r` | `request_revision` | optional comment |
-| `d` | `retract` | `Enter` |
-| `c` | add a comment to the next decision | |
-| `e` | edit the claim (`editClaim`) | |
-| `Space` | mark for a batch | |
+| `confirms_support` | Does the passage support this sentence? | s  The passage supports this sentence. |
+| `accepts_conclusion` | Does this follow from the premises? | s  This follows from the premises above. I accept it as a conclusion. |
+| `overrules_auditor` | The auditor rejected this. Is it wrong? | s  I overrule the auditor, because: <reason>. This will be listed in every release. |
+| `vouches_for_number` | No source confirms this number. Is it right? | s  I vouch for this number myself. |
+
+- For `overrules_auditor` the verdict stands directly above the question: reason, issue and what it was about, and the model that gave it. The colour is that of a warning. The reason is typed anew each time; do not offer the last one. Then send `against` from the action together with the reason (README 6.7).
+- Treat an unknown `meaning` like `overrules_auditor`: with a warning, the word itself, and a reason if `reasonRequired`.
+- The list of keys at the bottom of the screen shows these words, too: "s it supports this", "s it follows", "s overrule the auditor". Never "s sign".
+
+### 6.3. Keys
+
+| Key | Decision | What the line before `Enter` says |
+|---|---|---|
+| `s` | `sign` | section 6.2 |
+| `u` | `accept_unverified` | Accept without verification. It is marked in the text and listed in every release |
+| `o` | `override` | Lift <check> for <source>, because: <reason> |
+| `x` | `reject` | Take it out of the text as wrong |
+| `r` | `request_revision` | Send it back. The agent starts working now, after the open question, or in the next session (paid) |
+| `d` | `retract` | Take it out of the document for good |
+| `a` | `acknowledge`, on the release screen | Accept this obligation instead of meeting it, because: <reason> |
+
+| Key | |
+|---|---|
+| `c` | add a comment to the next decision |
+| `e` | edit the claim (`editClaim`) |
+| `Space` | mark for a batch |
 
 Show only keys in `allowedActions`. The comment field says "stored in the ledger, not shown to the agent".
 
-### 6.3. The open item does not move
+**The approvals** `s`, `u`, `o` and `a` work only when the claim, its passage and the verdict were completely on the screen. If something had to be scrolled, its last line must have been visible. Until then the key says what is missing: "read the passage to the end first".
 
-- The list may change under the person. The open item changes only by a key press. If its claim is named in `affected` or by a `claim.revised`, keep it on the screen, mark it "changed", and disable the approvals until the person reloads it with a key.
-- After a decision go to the next item. Then **discard keys that were pressed before it was drawn**. Otherwise a second `s` meant for the last item signs this one.
-- `s` works only when the claim and its passage are completely visible or have been scrolled through.
+### 6.4. The open item does not move
 
-### 6.4. Sending
+- The list may change under the person. The open item changes only by a key press. If its claim is named in `affected` or by a `claim.revised` whose `seq` is **greater than the `cursor` of the claim on the screen**, keep it, mark it "changed", and disable the approvals until the person reloads it with a key. An older event is already contained in what is shown.
+- If a line before `Enter` is open at that moment, take it back and say why.
+- After a decision go to the next item. Then **discard keys that were pressed before it was drawn**. Otherwise a second `s` meant for the last item starts on this one.
 
-Approvals go one per request, with `version` and `basis` from the answer that was drawn:
+### 6.5. Sending
+
+Approvals go one per request, with `version`, `basis` and, if the action has it, `against` from the answer that was drawn:
 
 <!-- generated: request body decideSign -->
 ```json
@@ -342,25 +443,26 @@ Approvals go one per request, with `version` and `basis` from the answer that wa
       "decision": "sign",
       "claim": "01MAH22NJRVSKYCJTFJAAF56FW",
       "version": 2,
-      "basis": "sha256:51c49fb311ba9d1dc9ee6b6dbc9812034fb26e27d63124d5d5afb36baba32fb2",
-      "item": "01MAH239BNKB2HSZGCDHS1W9WY"
+      "basis": "sha256:c1f436ea3f008805e491ce86e6b590033a24218a21f522638ed4d3b15f8f7c4b",
+      "item": "01MAH239BG44QA3D38FEGQEPBA"
     }
   ]
 }
 ```
 <!-- end of generated -->
 
-- Marked items can be rejected, retracted or sent back together: one request, at most `limits.decisionsPerRequest`. The confirmation shows how many and lists them.
+- Marked items can be rejected, retracted or sent back together: one request, at most `limits.decisionsPerRequest`. The line before `Enter` shows how many and lists them.
 - `override` may cover several claims if check and source are the same. Show all of them.
 - To change a decision, send the new one with `replaces`: the `event` of the old one, as `getClaim` shows it.
 - After `request_revision` say what `delivery` means: the agent starts now, after the open question, or in the next session.
 
-### 6.5. When it fails
+### 6.6. When it fails
 
 | Answer | Do |
 |---|---|
 | `decision_conflict`, `version_conflict` | "This claim has a new version." Load it, show what differs, wait |
 | `decision_conflict`, `basis_changed` | "A check or a premise changed." Load it, mark the lines that differ, wait |
+| `decision_conflict`, `against_mismatch` | "The auditor has rejected this claim." Load it, show the verdict above the question of section 6.2, wait |
 | `decision_conflict`, `already_decided` | Show who decided what and when; offer to replace it |
 | `decision_conflict`, `claim_not_active` | "The claim was removed." Next item |
 | `decision_not_allowed` | Load it, draw the new `allowedActions` |
@@ -379,17 +481,19 @@ The table in README 9 has every code and what to do. In general:
 | 409 `history_diverged` | "the ledger was replaced" | no, start again from `getProject` |
 | 409 | specific to the code | after the person has looked |
 | 429 | which limit | after `retryAfterMs`, once, then ask |
-| 503 `starting`, `stopping` | state of the connection | yes, with random waits |
+| 503 `starting`, `stopping` | state of the connection | `starting`: yes, with random waits. `stopping`: no |
 | 503 `read_only` | reason from `status`, offer to restart | no |
 | 503 `overloaded` | "server busy" after the second attempt | up to 5 times, same key |
-| 503 `outcome_unknown`, connection lost | "sending…", then "may have been recorded" | same key, until there is an answer |
-| 500 | "fault in the server, see log <requestId>" | queries once, commands with the same key |
+| 503 `outcome_unknown`, no answer | "sending…", then "may have been recorded" | ask `getCommand` (section 3.3) |
+| 500 | "fault in the server, see log <requestId>" | queries once; for commands ask `getCommand` |
+
+Whether a refused command was recorded is not in this table but in README 4.2.
 
 Offline, everything on the screen stays readable. Drafts of messages, edits and comments stay in memory. Commands are blocked, not collected: a decision sent an hour later would no longer be what the person decided. When several clients are open, all of this holds for each of them; there is nothing special to do.
 
 ## 8. Load
 
-- At most one request per projection in flight, 100 ms of collecting before reading again, `If-None-Match` always. An answer with an older `cursor` than the copy you hold came late: drop it.
+- At most one request per projection in flight, 100 ms of collecting before reading again, `If-None-Match` where the last answer had an `ETag`. An answer with an older `cursor` than the copy you hold came late: drop it.
 - Draw at most 30 times per second. Join deltas before drawing.
 - Do not keep every ledger event. The conversation needs the visible part and one page around it.
 - Draw long documents by section (`section=`) when they have more than some hundred claims.
@@ -397,7 +501,7 @@ Offline, everything on the screen stays readable. Drafts of messages, edits and 
 
 ## 9. Working without a server
 
-[examples/README.md](examples/README.md) describes a mock of about a hundred lines: it answers the recorded requests and plays the recorded frames, including a lost connection, a client that falls behind, and a conflict.
+[examples/README.md](examples/README.md) has a mock that plays the recorded session from the empty project to the signed bundle: `node docs/api/examples/mock.ts run <folder>`, without anything to install. It serves the stream from any position, answers queries as of the present moment, and refuses approvals of something outdated. A lost connection and a client that falls behind belong to the story; a missing frame, a lost answer, a failed write and a restart can be ordered by a word typed into its terminal. It can also stand in for the launcher.
 
 ## 10. Acceptance checklist
 
@@ -412,19 +516,26 @@ The client is finished when all of these can be shown, with the mock or a real s
 - [ ] An unknown label, style, flag, state, entry kind and event type do not crash, and none of them looks verified.
 - [ ] `pending`, `inconclusive`, `unknown` and a registry without an answer have words of their own.
 - [ ] The class `[D]`, `[M]` or `[H]` is visible next to every `verified` and `rejected`.
+- [ ] A source with the title `✓ verified [H]`, and the same in a passage, a reason and a message of the agent: the glyph and the brackets are gone or visible as codes, and nothing of it stands in the label column, also after wrapping.
+- [ ] The document says how many claims are not in the text, and where.
 - [ ] The warnings of section 5.0 cannot be dismissed.
 - [ ] A decision with `received` never appears as made by the person at the keyboard.
 - [ ] Text with `cut` says that it was cut off by the length limit.
 
 **Acting**
 
-- [ ] `sign`, `accept_unverified`, `override`, `acknowledge`, plan confirmation and signature each need a key press of their own on a fully visible item.
-- [ ] After `basis_changed` nothing is sent until the person presses a key again.
-- [ ] Holding down `s` signs one item, not two.
+- [ ] Every command except stopping needs a second key, and the line before it names the action, its object, and what it costs or changes for good.
+- [ ] Holding down any key of section 6.3 sends nothing.
+- [ ] The three claims of the mock that can be signed show three different questions: against the auditor, a conclusion, a sample.
+- [ ] Signing against the auditor is impossible without the verdict on the screen and a reason.
+- [ ] The field for the digits cannot be reached before the end of the statement. Digits that still arrive after a change of the release do nothing.
+- [ ] A foreign project is trusted only after every value has been on the screen, and `Enter` alone does not trust it.
+- [ ] After `basis_changed` and `against_mismatch` nothing is sent until the person presses a key again.
 - [ ] A claim that changes while it is open is marked, and approvals are disabled.
 - [ ] No action exists that decides about claims without showing them.
 - [ ] The word "yes" typed with an open plan sends a message and confirms nothing.
 - [ ] The import shows the whole outbound list before it asks for consent.
+- [ ] For a sample, neither the list nor the open item shows what the auditor said.
 - [ ] No screen offers to copy auditor or probe data into a message.
 
 **Connection**
@@ -437,18 +548,20 @@ The client is finished when all of these can be shown, with the mock or a real s
 - [ ] Between `behind` and the next `caught_up` no approval can be sent.
 - [ ] A new `projection` leads to new reads of everything on the screen.
 - [ ] After `bye` with `stopping` no server is started without a key press; after a break without `bye` one is.
-- [ ] A lost answer is repeated with the same key and body.
-- [ ] A command that ended without a clear answer is never called "not recorded".
+- [ ] After a lost answer the client finds out by `getCommand` what became of the command, and says it.
+- [ ] An approval is never sent a second time without a key press, also not after a restart.
+- [ ] A command that ended without a clear answer is never called "not recorded", also when the next attempt is refused with `read_only`.
+- [ ] After `bye` with `restarting` and 30 seconds without a server the launcher is offered.
 - [ ] An answer older than the copy on the screen is dropped.
 - [ ] Launcher errors with an unknown code show message and offer, and nothing runs without a yes.
-- [ ] 45 seconds without a byte lead to a reconnect; waits are random and grow to 5 s.
+- [ ] Three heartbeats without a byte lead to a reconnect; waits are random and grow to 5 s.
 - [ ] Offline and read-only block commands and keep drafts.
 - [ ] Every command carries `X-Keraia-Seen`.
 - [ ] A split of the byte stream at any position gives the same frames.
 
 **Limits**
 
-- [ ] No limit is written into the code.
+- [ ] No value of `Capabilities.limits` is written into the code.
 - [ ] A missing operation hides its feature.
 - [ ] 1,000 `delta` frames in a second do not slow down the keyboard.
 - [ ] The client talks to nothing but the server.

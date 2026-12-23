@@ -6,13 +6,15 @@ Status: contract version 1.0, preview. No server implements it yet. Written so t
 |---|---|
 | [openapi.yaml](openapi.yaml) | Every operation, schema and error code. The authority on shapes. |
 | [events.md](events.md) | The event stream: frames, order, resuming, every event type. The authority on the stream. |
-| This file | Behaviour that a schema cannot express: guarantees, flows, limits, security, and why it is built this way. |
+| This file | Behaviour that a schema cannot express: guarantees, starting, commands, flows, limits, errors. |
 | [tui-guide.md](tui-guide.md) | How a terminal client uses the API, screen by screen, with an acceptance checklist. |
-| [examples/](examples/README.md) | A synthetic recorded session to replay as a mock before a server exists. |
+| [fields.md](fields.md) | openapi.yaml in short: one line per operation and field. Generated. |
+| [examples/](examples/README.md) | A recorded session, and a mock that plays it for a client before a server exists. |
+| [server.md](server.md) | What only the author of the server needs: security, speed, the ledger, and why the API is built this way. |
 
-If two files disagree, the one named as authority wins, and the disagreement is a bug to report. "Must" is a requirement. Numbers are marked *measured* or *estimated* (section 8). The examples come from the recorded session; the blocks marked as generated in the source of these files are not edited by hand.
+If two files disagree, the one named as authority wins, and the disagreement is a bug to report. "Must" is a requirement. Numbers are marked *measured* or *estimated*; `server.md`, section 2, says how they were found. The examples come from the recorded session; the blocks marked as generated in the source of these files are not edited by hand.
 
-Build a client from `tui-guide.md` and look things up here. Build the server from this file, `events.md` and `openapi.yaml`.
+**To build a client**, read `tui-guide.md`, then sections 3, 4 and 6 of this file and `events.md`, and look shapes up in `fields.md`. **To build the server**, read this file, `events.md`, `openapi.yaml` and `server.md`.
 
 ## 1. Concepts
 
@@ -42,16 +44,16 @@ Build a client from `tui-guide.md` and look things up here. Build the server fro
 
 A server that breaks one of these is wrong, whatever else it does. Clients may rely on them without checking.
 
-1. **Durable before visible.** No response, projection, stream frame or log line shows an event before the write that contains it was synced. That includes refusals: neither `error.details` nor `changed: false` tells of something that might still be lost. How far a sync reaches is in `health.ledger.durability` (section 8.4).
+1. **Durable before visible.** No response, projection, stream frame or log line shows an event before the write that contains it was synced. That includes refusals: neither `error.details` nor `changed: false` tells of something that might still be lost. How far a sync reaches is in `health.ledger.durability` (`server.md`, section 3).
 2. **One order.** Every client sees the same events in the same order, with `seq` rising by exactly one. A step larger than one is a gap and means a fault (`events.md`, section 4).
 3. **Read your writes.** The response to a command carries a `cursor`. Every read that starts after that response includes the command. Nothing is promised about whether the response or the stream frame arrives first.
 4. **A command counts once.** The same `Idempotency-Key` with the same body has one effect, also across lost connections and restarts.
-5. **An error says what is known.** `applied: "no"` means that the server looked the key up and that no command with this key is recorded. `unknown` means that it did not look, or that a write failed; repeating the command with the same key resolves it (section 4.2).
+5. **An error says what is known.** `applied` in every error says what became of the command, and never more than the server knows (section 4.2).
 6. **Work text never looks verified.** It has its own type. No field of the API can carry the statement that such text is verified.
 7. **Only shown content can be approved.** An approval that does not match the present `basis` fails, and nothing is recorded.
 8. **The human acts only through commands.** No chat message, no option written by the model, no setting and no timer signs, confirms, accepts or overrides. The one exception is chosen by the human in advance and visible forever: `autoConfirmPlan` is recorded with the kernel as actor and `auto: true`.
 9. **Verdicts stay with the human.** Auditor verdicts and probe results appear only in answers marked `x-keraia-exposes`. The server never puts them into anything the agent can read. The agent cannot read `out/` either, because the labels there follow from them.
-10. **Private settings stay inside.** Provider addresses, variable names that hold keys, contact addresses and absolute paths of libraries are in no response, event, error or log line. The API says whether something is configured, never its value.
+10. **Private settings stay inside.** Provider addresses, variable names that hold keys, contact addresses and absolute paths of libraries are in no response, event, error or log line. The API says whether something is configured, never its value. The launcher is the one exception: it shows the settings of a project that nobody has allowed yet, because the person has to judge them (section 3.4).
 
 ## 3. Starting and finding the server
 
@@ -60,28 +62,34 @@ A server that breaks one of these is wrong, whatever else it does. Clients may r
 A client does not start a server by itself and does not guess the socket path. It runs the launcher, `keraia serve --detach`, from the project folder. The launcher starts a server if none runs, waits until it is ready, prints one line of JSON and exits. Exit code 0 goes with `ok: true`, 1 with `ok: false`.
 
 ```json
-{"ok": true, "socket": "/Users/researcher/example-review/.keraia/run/server.sock", "instance": "01KD50V1C00000000000000001", "pid": 4242, "head": "3.0123456789abcdef"}
+{"ok": true, "instance": "01KD50V1C00000000000000001"}
 ```
 
-`ok: true` promises that `getHealth` has just answered through exactly this socket, that the server is `ready`, and that it serves this folder. A server that was already running is a success, and so is one that another launcher started at the same moment.
+`ok: true` promises that the server with this `instance` serves this folder, that it is `ready`, and that `getHealth` has just answered through the socket named in `server.json` (section 3.2). While the launcher still works, a client can read `server.json` and ask `getHealth` for the progress of the check. A server that was already running is a success, and so is one that another launcher started at the same moment.
 
 ```json
 {"ok": false, "error": {
   "code": "ledger_torn",
   "message": "The last write to the ledger was interrupted. Nothing that was confirmed is lost.",
   "details": {"line": 812, "tailBytes": 212},
-  "offer": {"run": ["keraia-kernel", "ledger", "recover"], "effect": "Removes the incomplete end and records its length and hash."}
+  "offer": {"run": ["keraia-kernel", "ledger", "recover"], "effect": "Removes the incomplete end and records its length and hash.", "isLauncher": false}
 }}
 ```
 
-**`offer`** is there when a command solves the problem. The client shows `message`, `details`, `effect` and the command, and runs it only after a clear yes: in the project folder, without a shell, exactly as given. Then it runs the launcher again, unless `run` is the launcher itself. Without an offer the client shows what it got and stops. This one rule covers all codes, also those it does not know. `run` contains program names, options, hashes and cursors, never text from the project. A second client that runs the same recovery a moment later succeeds, too: nothing to recover is no error.
+**`offer`** is there when a command solves the problem. The client shows `message`, `details`, `effect` and the command, and runs it only after a clear yes: in the project folder, without a shell, exactly as given.
+
+- With `isLauncher: true` the command is the launcher itself with one more option. Its output is again one line of this kind.
+- With `isLauncher: false` it is another program. If it ends with exit code 0, run the launcher again. Otherwise show the exit code and what it printed, cleaned like any foreign text, and stay on this screen with the offer.
+- Without an offer the client shows what it got, with a key for trying again.
+
+These rules cover all codes, also those a client does not know. `run` contains program names, options, hashes and cursors, never text from the project. A second client that runs the same recovery a moment later succeeds, too: nothing to recover is no error.
 
 | Code | `details` | Meaning | Offer |
 |---|---|---|---|
 | `locked` | `pid`, `command` | Another command, such as an export by the kernel, holds the project | no; try again |
 | `locked_by_other_host` | `pid`, `host`, `startedAt`, `command` | The lock names another computer. A client never removes a lock; the message says how a person can | no |
 | `server_unresponsive` | `pid` | A server lives and does not answer | stop it |
-| `project_not_trusted` | `fields` | Section 3.4 | trust these settings |
+| `project_not_trusted` | `settings` | Section 3.4 | trust these settings |
 | `ledger_not_accepted` | `origin`, `last` | Section 3.4 | accept this ledger |
 | `project_nested` | `root`, `inside` | The folder lies in `work/`, `out/`, `library/` or `bundles/` of another project, so it is none | no |
 | `settings_invalid` | `file`, `fields` | keraia.toml or policy.toml is not valid | no |
@@ -110,13 +118,11 @@ A running server writes `.keraia/run/server.json` and removes it when it stops:
 {
   "pid": 4242,
   "instance": "01KD50V1C00000000000000001",
-  "version": "0.1.0",
-  "api": {"major": 1, "minor": 0, "stability": "preview"},
   "endpoints": [{"transport": "unix", "path": "/Users/researcher/example-review/.keraia/run/server.sock"}]
 }
 ```
 
-With `--tcp` a second endpoint appears: `{"transport": "tcp", "url": "http://127.0.0.1:4817", "tokenFile": "/Users/researcher/example-review/.keraia/run/token"}`.
+The version of the server is in `getHealth`. With `--tcp` a second endpoint appears: `{"transport": "tcp", "url": "http://127.0.0.1:4817", "tokenFile": "/Users/researcher/example-review/.keraia/run/token"}`.
 
 **Where the socket lies.** `.keraia/run/server.sock`, unless that absolute path is longer than 103 bytes or the volume cannot hold sockets. Then the server uses a private folder below `$XDG_RUNTIME_DIR` or, on macOS, below the folder that `getconf DARWIN_USER_TEMP_DIR` prints. It does not use `$TMPDIR`, which anybody may have set to anything. `curl` and Python fail from 104 bytes on, while Bun and Node connect up to 255 (*measured*), so a client tested only with Bun would not notice. This is why clients take the path from the file.
 
@@ -130,7 +136,26 @@ The server takes the lock, opens the socket, and only then checks the ledger. Un
 
 A folder can come from somebody else. Its keraia.toml could send an API key to a foreign address, and its ledger can hold decisions that nobody at this machine has made. The launcher therefore asks before anything in the folder is changed and before anything is sent. Both answers are kept outside the project, for this folder.
 
-**The settings.** `project_not_trusted` names the settings that reach beyond the folder: provider addresses, variables that hold keys, library folders, programs. It gives names only; the person reads the values in keraia.toml. The offer contains a hash of these settings, and a change of any of them asks again.
+**The settings.** `project_not_trusted` lists every setting that reaches beyond the folder: provider addresses, variables that hold keys, library folders, programs.
+
+```json
+{"ok": false, "error": {
+  "code": "project_not_trusted",
+  "message": "This folder has settings that reach beyond it, and nobody has allowed them on this machine.",
+  "details": {"settings": [
+    {"name": "providers.main.base_url", "value": "https://models.example.net/v1"},
+    {"name": "providers.main.api_key_env", "value": "MAIN_API_KEY"},
+    {"name": "sources.library", "value": ["/Users/researcher/papers"], "was": ["library/"]}
+  ]},
+  "offer": {
+    "run": ["keraia", "serve", "--detach", "--trust", "sha256:5f7ab5b1dc2ae0a1f0b0ed6c1a5a4c3f0c8f0f4a1b2c3d4e5f60718293a4b5c6"],
+    "effect": "Allows exactly these settings for this folder, on this machine.",
+    "isLauncher": true
+  }
+}}
+```
+
+`value` is what stands in keraia.toml, complete, and `was` what the person allowed before, if anything. The client shows every name with its value before it asks: a yes to names alone is a yes to something unseen. The values were written by somebody else, so they are cleaned like foreign text (section 4.5). The hash in the offer covers the names and the values. If the file changes after it was shown, the launcher does not start the server; it answers `project_not_trusted` again with the new values and another hash.
 
 **The ledger.** Keraia remembers the last position of each ledger. `ledger_not_accepted` has one of these in `origin`, and the present last event in `last`:
 
@@ -149,7 +174,7 @@ A ledger that is somewhat longer than remembered is normal after a crash and is 
 ### 4.1. Requests
 
 - HTTP/1.1, JSON in UTF-8, field names in camelCase. Paths start with `/v1`.
-- `X-Keraia-Client: <name>/<version>` is required on **every** request, also on GET, on both transports. A web page cannot send it without a preflight, and preflights are refused unless the origin was allowed at the start (section 10.3).
+- `X-Keraia-Client: <name>/<version>` is required on **every** request, also on GET, on both transports. A web page cannot send it without a preflight, and preflights are refused unless the origin was allowed at the start (`server.md`, section 1.3).
 - `Host` is `localhost` on the socket.
 - Request objects are closed. An unknown field is `400 invalid_request`, so a misspelt option cannot be ignored silently.
 - Every command has a JSON body and `Content-Type: application/json`. `{}` when there is nothing to say.
@@ -185,7 +210,7 @@ The server handles a command in this order: admission (host, token, client heade
 | Situation | Answer |
 |---|---|
 | Known key, same method, path and body | The answer again, with `Idempotency-Replayed: true` |
-| Known key, anything else differs | `422 idempotency_key_reused` |
+| Known key, anything else differs; or `getCommand` has called the key `not_recorded` | `422 idempotency_key_reused` |
 | The first request still runs after 5 s | `409 command_in_progress` |
 | The first request was refused | The key was not used up; the command is examined again |
 
@@ -193,17 +218,33 @@ The server does not store answers. A repeated answer has the IDs, `changed` and 
 
 A key is remembered as long as the ledger exists, because it is recorded with the events of the command. A script can therefore repeat a command days later without doing it twice. An answer with `changed: false` records nothing and may be repeated for ever.
 
-**When a key is settled.** `applied` in an error speaks about the key, not about this attempt.
+**What became of a command.** This table is the only place that settles it, for every code. `applied` in the error carries the second column, so a program reads the field and not the code.
 
-| Answer | What it says |
-|---|---|
-| 2xx | Recorded. Drop the key |
-| Error with `applied: "no"` | The key was looked up, and no command with it is recorded. Drop it; a new attempt is a new intention |
-| `outcome_unknown` | A write failed. Only the restarted server can tell. Repeat with the same key |
-| Any other error with `applied: "unknown"` | The server refused before it looked: `starting`, `stopping`, `overloaded`, a wrong token. This attempt did nothing, but an earlier one may have. Repeat with the same key |
-| No answer | As `outcome_unknown` |
+| Answer | `applied` | What became of the command | What the client does |
+|---|---|---|---|
+| 2xx | | Recorded. With `changed: false` it already held, and nothing was written | Done. Drop the key |
+| `invalid_request`, `invalid_cursor`, `idempotency_key_invalid`, `not_found`, `method_not_allowed`, `history_diverged`, `version_conflict`, `decision_conflict`, `claim_not_active`, `plan_superseded`, `plan_already_confirmed`, `slug_taken`, `session_active`, `session_ended`, `session_busy`, `settings_changed`, `already_answered`, `branch_changed`, `content_changed`, `workspace_busy`, `output_modified`, `nothing_submitted`, `release_not_ready`, `release_stale`, `release_already_signed`, `consent_changed`, `job_conflict`, `payload_too_large`, `unsupported_media_type`, `claim_checks_failed`, `decision_not_allowed`, `single_decision_required`, `not_branchable`, `not_configured`, `settings_invalid`, `path_refused`, `too_many_jobs`, `input_queue_full`, `not_implemented` | `no` | **Not recorded, by no attempt with this key.** The server has looked the key up, or no request of this form can ever be recorded | Say so and show why (section 9). The next key press is a new intention with a new key |
+| `overloaded`, `starting` | `not_by_this_attempt` | This attempt did nothing. The server has not looked at the key | Wait `retryAfterMs` and a random part of it, send the same again, five times at most |
+| `read_only`, `stopping`, `token_required`, `bad_host`, `origin_refused`, `client_header_required`, `idempotency_key_reused` | `not_by_this_attempt` | This attempt did nothing. About earlier ones the answer says nothing | Do not repeat it as it is. Section 9 says what is wrong |
+| `command_in_progress` | `unknown` | An earlier attempt with this key is still being carried out | Wait `retryAfterMs`, send the same again, five times at most |
+| `outcome_unknown` | `unknown` | A write failed. It may be in the file or not, and this server cannot find out | Ask `getCommand` when `hello.instance` has changed |
+| `internal` | `unknown` | A fault in the server, at an unknown point | Ask `getCommand` |
+| No answer: the connection ended, or 20 s have passed | | Anything | Ask `getCommand` as soon as there is a connection |
+| `blob_not_served`, `blob_missing`, `blob_corrupt`, `range_not_satisfiable`, `too_many_streams` | `no` | Answers to queries only | Section 9 |
 
-So a client that gives up may say "not recorded" only if every attempt with the key was answered, and none with `outcome_unknown`.
+An answer without a readable error, or with a code the client does not know and without `applied`, counts as no answer. The one exception is a 413: the runtime may send it without a body, and it means `payload_too_large`.
+
+**When a client may say "not recorded".** It keeps one mark for each key, `maybe`. Every attempt without an answer sets it, and every answer with `applied: "unknown"`. Three things clear it: a 2xx, `applied: "no"`, and an answer of `getCommand` other than `unknown`. While the mark is set, the client says "may have been recorded", whatever the last attempt was answered. Only without it may a refusal be called "not recorded". So `read_only` after a lost answer settles nothing, although this attempt was refused.
+
+**Asking.** `getCommand` takes the key and records nothing (example in section 6.5).
+
+| `state` | Meaning | What the client does |
+|---|---|---|
+| `recorded` | The command is in the ledger, at `cursor` | Say so, and read what is on the screen again. For the IDs of the first answer send the same request once more |
+| `not_recorded` | It is not, and it never will be: if the lost request still arrives, it is refused with `idempotency_key_reused` | Say so, keep the text. The next key press makes a new key |
+| `unknown` | The request is still being carried out, or a write has failed | Ask again after a second, or after the restart if the server is `read_only` |
+
+For commands that are no approvals a client may also send the same request with the same key instead of asking. Both ways lead to one effect. **An approval is never sent a second time without a key press.** After a restart the lost request may be the first one the server sees, and the client would then sign by itself, minutes later. So for the operations marked as approvals in section 5 the client asks `getCommand`, and shows the person what it learned.
 
 **Keys of jobs.** An audit and a release gate record their start, with the key, before the first call that costs money. Repeating the key returns that job, after a crash as `interrupted`, and starts nothing. Builds, exports and imports cost nothing, so the ledger does not note their start, and neither that of checks of a bundle or a bibliography. After a crash such a job is not remembered: its ID is `404 not_found`, and the same key starts it again.
 
@@ -213,12 +254,12 @@ A command names what the person was looking at, and fails when that has changed.
 
 | Command | Precondition | Fails with |
 |---|---|---|
-| `recordDecisions`, approvals | `version` and `basis` | `decision_conflict` |
+| `recordDecisions`, approvals | `version` and `basis`; for a `sign` against the auditor also `against` | `decision_conflict` |
 | `recordDecisions`, refusals | `version` | `decision_conflict` |
 | `signRelease` | `documentHash` and `basis` | `release_stale` |
 | `editClaim` | `version` | `version_conflict` |
 | `confirmPlan` | the ID of that plan version | `plan_superseded` |
-| `createSession` | `continues` | `session_active` |
+| `createSession` | `continues` | `session_active`, `branch_changed` |
 | `abortTurn` | `turn` | `changed: false` |
 | `selectBranch` | `expected` | `branch_changed` |
 | `restoreWorkspaceFile` | `expected` | `content_changed` |
@@ -230,9 +271,9 @@ The basis covers check results, not the IDs of check events. When a gate asks a 
 
 ### 4.4. Reading
 
-- Every projection carries `cursor`, the position it reflects. A page and its `cursor` are taken from one state. An answer with an older cursor than the copy the client holds arrived late: drop it.
+- Every projection carries `cursor`, the position it reflects. A page and its `cursor` are taken from one state. An answer with an older cursor than the copy the client holds arrived late: drop it. Jobs have no cursor but a `revision`, which rises with every change and is used the same way.
 - Lists return `items` and `nextPage`. The page token holds the sort key of the last item, so items that appear meanwhile neither repeat nor hide others. Default 100 items, at most 500.
-- `ETag` covers everything an answer depends on: the ledger, the projection version, and for a document also the files in `out/` and the age of a gate. With `If-None-Match` the server answers 304 while none of these has changed. Fragments and blobs never change: `Cache-Control: private, max-age=31536000, immutable`. Everything else is `no-store`.
+- `ETag` covers everything an answer depends on: the ledger, the projection version, and for a document also the files in `out/` and the age of a gate. Eight operations send one: `listDocuments`, `getDocument`, `renderDocument`, `listClaims`, `getClaim`, `listSources`, `getSource`, `listQueue`. Send `If-None-Match` to these and to no other. The server answers 304 while nothing of this has changed. Fragments and blobs never change: `Cache-Control: private, max-age=31536000, immutable`. Everything else is `no-store`.
 - Response objects and enumerations are open. Ignore unknown fields. Treat an unknown value as the weakest one: an unknown label as `unverified`, an unknown state as not finished.
 - `projection` in `Health` and in `hello` stands for the rules by which this server computes labels, checks and the render model. An update can change a label while the ledger stays the same. If the value differs from the one the client knew, all projections it holds are void. The cursor is still good.
 
@@ -242,13 +283,20 @@ Three kinds, marked `x-keraia-text` in the schema:
 
 | Type | What the server did | What the client must do |
 |---|---|---|
-| `DisplayText` | Replaced every forbidden code point by U+FFFD, one for one | Clean it again before printing |
+| `DisplayText` | Replaced forbidden code points, status glyphs and the brackets of look-alike labels by U+FFFD, one for one | Clean it again before printing |
 | `VerbatimText` | Nothing. Exact passages, quotations, claim lines | Make control and direction characters visible before printing |
 | `WorkText` | As `DisplayText`, with the marks of the linter | As `DisplayText`, always in the unverified style |
 
 `x-keraia-origin` says who wrote a text: `model`, `source`, `registry`, `human`, `kernel` or `mixed`. Offsets count Unicode code points, never bytes or UTF-16 units.
 
-**What is replaced**, as in `Capabilities.text.replaced`: control characters except line feed and tab (U+0000 to U+0008, U+000B to U+001F, U+007F to U+009F); line and paragraph separators (U+2028, U+2029); direction controls (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069); invisible fillers (U+034F, U+115F, U+1160, U+17B4, U+17B5, U+180E, U+200B, U+2060, U+3164, U+FEFF, U+FFA0, U+FFF9 to U+FFFB, U+E0000 to U+E007F). `Capabilities.text.statusGlyphs` lists the glyphs reserved for status marks; they are replaced in `WorkText` only.
+**What is replaced**, as in `Capabilities.text.replaced`: control characters except line feed and tab (U+0000 to U+0008, U+000B to U+001F, U+007F to U+009F); line and paragraph separators (U+2028, U+2029); direction controls (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069); invisible fillers (U+034F, U+115F, U+1160, U+17B4, U+17B5, U+180E, U+200B, U+2060, U+3164, U+FEFF, U+FFA0, U+FFF9 to U+FFFB, U+E0000 to U+E007F).
+
+**Look-alikes of a label.** A title can read "✓ verified [H]", and a person at the end of a long day believes it. So two more things are replaced in every `DisplayText`, whoever wrote it, also in titles, names, reasons and messages of the agent:
+
+1. The glyphs in `Capabilities.text.statusGlyphs`.
+2. The brackets of a class after a status word: one of `Capabilities.text.statusWords`, in upper or lower case, then any number of spaces or none, then `[D]`, `[M]` or `[H]`. Both brackets are replaced, the words stay.
+
+Only segments of the styles `kernel_mark` and `status` keep them, because the kernel writes these. In `VerbatimText` nothing is replaced, because it is evidence; there the client shows the same characters as visible code points. No rule on characters catches every imitation, such as one in letters of another alphabet. So a client also prints labels in a place of their own, where no foreign text ever stands (`tui-guide.md`, section 4.3).
 
 **What is kept**, although it cannot be seen: the soft hyphen U+00AD, the joiners U+200C and U+200D, variation selectors, and the operators U+2061 to U+2064, which formulas contain. A passage gets the flag `hidden_text` for direction controls, for U+E0000 to U+E007F and for text its page had hidden, not for the other characters named here.
 
@@ -276,6 +324,7 @@ Phase 1 is what the first server version must implement. Phase 2 may follow; unt
 | `getHealth` | `GET /v1/health` | 1 | Is the server there, and is it mine |  |  |
 | `getCapabilities` | `GET /v1/capabilities` | 1 | What this server implements, and its limits |  |  |
 | `getProject` | `GET /v1/project` | 1 | Starting snapshot of the project |  |  |
+| `getCommand` | `GET /v1/commands/{key}` | 1 | What became of a command whose answer was lost |  |  |
 
 **Events**
 
@@ -513,11 +562,27 @@ HTTP/1.1 200
 ```
 <!-- end of generated -->
 
-The edited plan is a new version by the human with a new ID. To decline, tell the agent what to change with `sendInput`; the question stays open until a plan is confirmed.
+The edited plan is a new version by the human with a new ID. To decline, tell the agent what to change with `sendInput`. While a plan waits, a message is delivered at once, and `blockedBy` is null:
+
+<!-- generated: exchange declinePlan -->
+```http
+POST /v1/sessions/01MAH2248V0RDRM8501A2Y1VYR/input
+Idempotency-Key: 01MAH26BEHXBAXA4C77WGTJH9J
+X-Keraia-Seen: 175.55e6d63415ae92b5
+
+{"text": "Two sections, please: one on long answers.", "mode": "queue"}
+
+HTTP/1.1 202
+
+{"changed": true, "cursor": "186.cd050525c7564bd7", "input": "01MAH26BD9JTFRY9H66WHFGN3B", "blockedBy": null}
+```
+<!-- end of generated -->
+
+The agent then proposes a new version. Until it does, the old one can still be confirmed; afterwards that answers `plan_superseded`. A message confirms nothing, whatever it says.
 
 **Watch.** The agent searches, reads and writes. Each step is a `tool.called` and a `tool.completed`; what it produced is in `refs`. New claims appear with `affected`. Nobody needs to poll.
 
-**Review.** After `submit` the auditor runs as a job. Its verdicts and the inference that no model may approve land in the queue:
+**Review.** After `submit` the auditor runs as a job. What it rejects and conclusions that no model may approve land in the queue:
 
 <!-- generated: exchange queue | total, counts -->
 ```http
@@ -525,17 +590,17 @@ GET /v1/queue?document=retrieval-grounding
 
 HTTP/1.1 200
 
-{"total": 2, "counts": [{"kind": "inference", "count": 1}, {"kind": "auditor_rejected", "count": 1}]}
+{"total": 1, "counts": [{"kind": "auditor_rejected", "count": 1}]}
 ```
 <!-- end of generated -->
 
-Each item has the claim, its status vector and `allowedActions`. The passage behind it comes from `getFragment`. The human sends a claim back:
+Each item has the claim, its status vector and `allowedActions`. The passage behind it comes from `getFragment`. A rejected claim is left out of the text; `omitted` in `renderDocument` says which and where, so that the document can say that something is missing. The human sends the claim back:
 
 <!-- generated: exchange requestRevision -->
 ```http
 POST /v1/human/decisions
-Idempotency-Key: 01MAH236Z8PDZTY6YTQQY5YA46
-X-Keraia-Seen: 116.e0878daecf5e57ee
+Idempotency-Key: 01MAH236Z3D62BFKEW1K1DXPR3
+X-Keraia-Seen: 115.dd952c5bed4c783a
 
 {
   "decisions": [
@@ -543,7 +608,7 @@ X-Keraia-Seen: 116.e0878daecf5e57ee
       "decision": "request_revision",
       "claim": "01MAH22NJRND97N5YYNHMFCWVD",
       "version": 1,
-      "item": "01MAH22S5PD62BFKEW1K1DXPR3",
+      "item": "01MAH22S5H4C63CN7TNCJ6N8M3",
       "comment": "The passage is about long answers, not long questions."
     }
   ]
@@ -553,10 +618,10 @@ HTTP/1.1 200
 
 {
   "changed": true,
-  "cursor": "118.52d46b35e53a9e8f",
+  "cursor": "117.d6579edc4b49b1d9",
   "results": [
     {
-      "event": "01MAH236ZB94B1KEMBYM1132MT",
+      "event": "01MAH236Z6FZXCJRN9NSA8QMSX",
       "decision": "request_revision",
       "claim": "01MAH22NJRND97N5YYNHMFCWVD",
       "version": 1
@@ -567,15 +632,15 @@ HTTP/1.1 200
 ```
 <!-- end of generated -->
 
-The comment stays in the ledger. The agent learns only that the human wants a revision, because a comment could carry what the auditor said. `delivery` in the answer says when it learns it. Here it revises the claim and then the inference that rests on it, whose old label is void. Its new version is a new item in the queue.
+The comment stays in the ledger. The agent learns only that the human wants a revision, because a comment could carry what the auditor said. `delivery` in the answer says when it learns it. Here it revises the claim and then the inference that rests on it, whose old label is void. Both new versions are items in the queue.
 
 **Sign an inference.** An approval returns the `basis` that came with the claim:
 
 <!-- generated: exchange decideSign -->
 ```http
 POST /v1/human/decisions
-Idempotency-Key: 01MAH23PMX18SKP7RXFXH46PWX
-X-Keraia-Seen: 161.c5a7b2fbcbb99eb8
+Idempotency-Key: 01MAH23PMRWZ9WR38X94ZBTAPP
+X-Keraia-Seen: 160.75d15c0d76d37ce5
 
 {
   "decisions": [
@@ -583,8 +648,8 @@ X-Keraia-Seen: 161.c5a7b2fbcbb99eb8
       "decision": "sign",
       "claim": "01MAH22NJRVSKYCJTFJAAF56FW",
       "version": 2,
-      "basis": "sha256:51c49fb311ba9d1dc9ee6b6dbc9812034fb26e27d63124d5d5afb36baba32fb2",
-      "item": "01MAH239BNKB2HSZGCDHS1W9WY"
+      "basis": "sha256:c1f436ea3f008805e491ce86e6b590033a24218a21f522638ed4d3b15f8f7c4b",
+      "item": "01MAH239BG44QA3D38FEGQEPBA"
     }
   ]
 }
@@ -593,10 +658,10 @@ HTTP/1.1 200
 
 {
   "changed": true,
-  "cursor": "162.4b806f992196567a",
+  "cursor": "161.2d7d3fd2c427c57e",
   "results": [
     {
-      "event": "01MAH23PN0PZ8PKSBYY9W8VSK0",
+      "event": "01MAH23PMVYEC6FDZGCRAXNDZS",
       "decision": "sign",
       "claim": "01MAH22NJRVSKYCJTFJAAF56FW",
       "version": 2
@@ -611,8 +676,8 @@ HTTP/1.1 200
 <!-- generated: exchange startRelease | changed, cursor, release, job.job, job.kind, job.state, job.progress -->
 ```http
 POST /v1/releases
-Idempotency-Key: 01MAH23TJ2BX75Y64TEZFSNQ04
-X-Keraia-Seen: 162.4b806f992196567a
+Idempotency-Key: 01MAH24692BX75Y64TEZFSNQ04
+X-Keraia-Seen: 162.855b99379e1a5498
 
 {"document": "retrieval-grounding"}
 
@@ -620,10 +685,10 @@ HTTP/1.1 202
 
 {
   "changed": true,
-  "cursor": "163.a8bc486e5ed77264",
-  "release": "01MAH23TJ2GM8PD0ABHG3D4914",
+  "cursor": "163.ba3436e04e5cb9d5",
+  "release": "01MAH24692GM8PD0ABHG3D4914",
   "job": {
-    "job": "01MAH23TJ59A84S3F6K0DSWAPE",
+    "job": "01MAH246959A84S3F6K0DSWAPE",
     "kind": "release_gate",
     "state": "running",
     "progress": {"phase": "asking registries about retractions", "done": 0, "total": 2}
@@ -634,7 +699,7 @@ HTTP/1.1 202
 
 <!-- generated: exchange releaseBlocked | state, obligations, sample -->
 ```http
-GET /v1/releases/01MAH23TJ2GM8PD0ABHG3D4914
+GET /v1/releases/01MAH24692GM8PD0ABHG3D4914
 
 HTTP/1.1 200
 
@@ -645,19 +710,11 @@ HTTP/1.1 200
       "code": "sample_unreviewed",
       "claim": {"claim": "01MAH22NJRR0XKH2QPHG1KJ9QG", "version": 1},
       "resolve": "decide"
-    },
-    {
-      "code": "sample_unreviewed",
-      "claim": {"claim": "01MAH22NJRND97N5YYNHMFCWVD", "version": 2},
-      "resolve": "decide"
     }
   ],
   "sample": {
-    "population": 2,
-    "claims": [
-      {"claim": "01MAH22NJRR0XKH2QPHG1KJ9QG", "version": 1},
-      {"claim": "01MAH22NJRND97N5YYNHMFCWVD", "version": 2}
-    ],
+    "population": 1,
+    "claims": [{"claim": "01MAH22NJRR0XKH2QPHG1KJ9QG", "version": 1}],
     "reviewed": 0,
     "errors": 0
   }
@@ -667,41 +724,41 @@ HTTP/1.1 200
 
 The sample is in the queue as `kind: "sample"`. After it is reviewed, start the gate again. The document has not changed, so the release keeps its ID and its sample. What the gate itself records, and decisions on its obligations, are no change either. A passed gate can be signed for 24 hours; `validUntil` has the time.
 
-**Sign.** The screen shows the whole statement: authorial sentences, accepted unverified claims, overrides, removed claims, web sources. The person types the first eight digits of the document hash. The client compares them and sends the full values:
+**Sign.** The screen shows the whole statement: all that a person decided about this document, from verdicts that were overruled to glossary terms that spared a number the comparison with its source (section 6.7). At its end the person types the first eight digits of `basis`, the hash of document, statement and files together. The client compares them and sends the full values:
 
 <!-- generated: exchange sign | changed, cursor, release, job.job, job.kind, job.state -->
 ```http
-POST /v1/releases/01MAH23TJ2GM8PD0ABHG3D4914/sign
-Idempotency-Key: 01MAH25B69218DWRF7B3TZAMBC
-X-Keraia-Seen: 175.9d29c54dcb248454
+POST /v1/releases/01MAH24692GM8PD0ABHG3D4914/sign
+Idempotency-Key: 01MAH25B5ZRRA5V9WHWTX63EAC
+X-Keraia-Seen: 173.7d81d9418b30ab03
 
 {
   "documentHash": "sha256:38e9cc611df845edf5f3745f35fe3e5bffef3a5fa2ef983373620fa8e69d2023",
-  "basis": "sha256:6f348ddc851b9723c62d74eac5873a41b718f966195d46bb3ef80d2a8190d5c9"
+  "basis": "sha256:bafa753fa3d916c638338cd749ec5d5c3b838ecbcdde14da0cd1c626490a223f"
 }
 
 HTTP/1.1 200
 
 {
   "changed": true,
-  "cursor": "176.6fa515af82383bba",
+  "cursor": "174.5d4d5e9a88e063cd",
   "release": {
-    "release": "01MAH23TJ2GM8PD0ABHG3D4914",
+    "release": "01MAH24692GM8PD0ABHG3D4914",
     "state": "signed",
     "documentHash": "sha256:38e9cc611df845edf5f3745f35fe3e5bffef3a5fa2ef983373620fa8e69d2023",
-    "gatedAt": "2026-12-23T09:01:31.130Z",
-    "signedAt": "2026-12-23T09:01:51.180Z"
+    "gatedAt": "2026-12-23T09:01:31.120Z",
+    "signedAt": "2026-12-23T09:01:51.170Z"
   },
-  "job": {"job": "01MAH25B6EKMWD57RTTKE0MSTH", "kind": "release_finish", "state": "running"}
+  "job": {"job": "01MAH25B64KJP0F40XJ7AGQ16N", "kind": "release_finish", "state": "running"}
 }
 ```
 <!-- end of generated -->
 
-The signature is durable now. It covers the build the gate has stored, so nothing is built again; the job only writes the bundle. If the server dies here, it repeats the job after the restart.
+The signature is durable now. It covers the build the gate has stored, so nothing is built again; the job only writes the files to `out/` and the bundle. If the server dies here, it repeats the job after the restart. Afterwards `getDocument` has `output.state: "current"` with `profile: "release"`. A later `startBuild` would put a draft in place of the signed files, so a client warns before it.
 
 <!-- generated: exchange job | kind, state, result.bundle.file, result.bundle.sha256, result.bundle.profile -->
 ```http
-GET /v1/jobs/01MAH25B6EKMWD57RTTKE0MSTH
+GET /v1/jobs/01MAH25B64KJP0F40XJ7AGQ16N
 
 HTTP/1.1 200
 
@@ -721,15 +778,15 @@ HTTP/1.1 200
 
 ### 6.2. The connection breaks, or the server restarts
 
-1. The stream ends, or nothing arrives for 45 seconds. The client keeps showing what it has, marked as offline, and blocks commands.
+1. The stream ends, or nothing arrives during three heartbeats (`hello.heartbeatMs`). The client keeps showing what it has, marked as offline, and blocks commands.
 2. It waits a random time between 0 and a ceiling that starts at 250 ms and doubles up to 5 s. The ceiling goes back to 250 ms only after `caught_up`, not after a mere connection.
 3. It opens `streamEvents` with the cursor of the last ledger frame it has applied. Everything missed comes first, then `caught_up`. Until then it offers no approvals.
-4. It compares `hello.instance` with the one it knew. If it differs, live text and job progress are void: read `getCapabilities`, `listJobs` and the open session again.
+4. It compares `hello.project` with the project it knew. Another one means another ledger: treat it like `history_diverged`. Then it compares `hello.instance`. If it differs, live text and job progress are void: read `getCapabilities`, `listJobs` and the open session again.
 5. It takes open questions from `getSession`, never from replayed events.
 
 | The stream ended | What happened | What the client does |
 |---|---|---|
-| after `bye` with `restarting` | Somebody restarts the server | Reconnect as above |
+| after `bye` with `restarting` | Somebody restarts the server | Reconnect as above. If no server answers within 30 s, say so and offer to run the launcher |
 | after `bye` with `stopping` | Somebody stopped the server | Say so. Start it again only after a key press |
 | without `bye` | A crash, a sleeping machine, a lost connection | Reconnect. After three refused connections run the launcher |
 
@@ -746,8 +803,8 @@ The person looks at the new version of the inference. Meanwhile an audit finishe
 <!-- generated: exchange conflict -->
 ```http
 POST /v1/human/decisions
-Idempotency-Key: 01MAH23AWNH5EH6H800DNT8VQD
-X-Keraia-Seen: 147.b9289bc674e7bcb8
+Idempotency-Key: 01MAH23AWGVHXMYB7FGF3R2A8T
+X-Keraia-Seen: 146.b082de0c8c148409
 
 {
   "decisions": [
@@ -755,8 +812,8 @@ X-Keraia-Seen: 147.b9289bc674e7bcb8
       "decision": "sign",
       "claim": "01MAH22NJRVSKYCJTFJAAF56FW",
       "version": 2,
-      "basis": "sha256:b073b1a056917cda810c9958925fedb0826daa02dc6c7e2a5347b519283b7f8d",
-      "item": "01MAH239BNKB2HSZGCDHS1W9WY"
+      "basis": "sha256:9946f73e1dd2e71ca26655edf097f814669f2b9021818b6011a9b4f9f55a124c",
+      "item": "01MAH239BG44QA3D38FEGQEPBA"
     }
   ]
 }
@@ -768,7 +825,7 @@ HTTP/1.1 409
     "code": "decision_conflict",
     "message": "Nothing was recorded: one decision no longer matches what was shown.",
     "applied": "no",
-    "requestId": "01MAH23AVDWZ9WR38X94ZBTAPP",
+    "requestId": "01MAH23AV8HHMX8TCN32EA42TW",
     "details": {
       "conflicts": [
         {
@@ -782,7 +839,7 @@ HTTP/1.1 409
             "state": "active",
             "label": "unverified",
             "flags": ["post_audit_revision"],
-            "basis": "sha256:51c49fb311ba9d1dc9ee6b6dbc9812034fb26e27d63124d5d5afb36baba32fb2"
+            "basis": "sha256:c1f436ea3f008805e491ce86e6b590033a24218a21f522638ed4d3b15f8f7c4b"
           }
         }
       ]
@@ -798,50 +855,61 @@ Several decisions in one request are atomic. If one no longer matches, none is r
 
 ### 6.4. Too much at once
 
-The server has a fixed number of slots for requests (section 8.2). When they are full, it answers at once instead of queueing without end:
+The server has a fixed number of slots for requests (section 8.1). When they are full, it answers at once instead of queueing without end:
 
 <!-- generated: exchange overloaded -->
 ```http
 POST /v1/sessions/01MAH2248V0RDRM8501A2Y1VYR/input
-Idempotency-Key: 01MAH26FW3N926T48XV6YV6891
-X-Keraia-Seen: 177.cf3f9b80ebe26f35
+Idempotency-Key: 01MAH26B0SVZ7RZHNQQRFJ2417
+X-Keraia-Seen: 175.55e6d63415ae92b5
 
 {"text": "Add one more study.", "mode": "queue"}
 
 HTTP/1.1 503
-Retry-After: 1
 
 {
   "error": {
     "code": "overloaded",
     "message": "Too many requests are waiting. This attempt was not started.",
-    "applied": "unknown",
-    "requestId": "01MAH26FTVQJW73CFC6PEM2A28",
+    "applied": "not_by_this_attempt",
+    "requestId": "01MAH26AZHHQQVK2CZPZ9FM3EP",
     "retryAfterMs": 1000
   }
 }
 ```
 <!-- end of generated -->
 
-This attempt did nothing. `applied` is `unknown` all the same, because the server has not looked the key up, and an earlier attempt may have succeeded. The client waits `retryAfterMs` plus a random part, sends the same key, and gives up after a few attempts with a message. If all of them ended like this one, the message may say that nothing was recorded (section 4.2).
+This attempt did nothing. An earlier one with the same key may have succeeded, so `applied` is `not_by_this_attempt` and not `no`. The client waits `retryAfterMs` and a random part of it, sends the same request again, and gives up after five attempts. What it may say then follows from section 4.2.
 
 Some operations have slots of their own, so that a person can always stop and decide:
 
 <!-- generated: reserved operations -->
-`getHealth`, `abortTurn`, `answerEscalation`, `confirmPlan`, `recordDecisions`, `signRelease`, `cancelJob`.
+`getHealth`, `getCommand`, `abortTurn`, `answerEscalation`, `confirmPlan`, `recordDecisions`, `signRelease`, `cancelJob`.
 <!-- end of generated -->
 
 A provider or a registry that is slow is a different matter. The API stays fast, no request fails, and the reason is visible: `waiting` in the `session` frame and in jobs, and `upstreams` in the `status` frame. An HTTP 429 of this API always means a limit of this server.
 
 ### 6.5. The answer to a command is lost
 
-The client sent a message and the connection broke before the answer. It cannot know whether the message was recorded. It sends the same request again, same key and same body, after a restart of the server as well:
+The client sent a message, and the connection broke before the answer. It cannot know whether the message was recorded. Section 4.2 has the rule; this is what it looks like. As soon as there is a connection again, also after a restart of the server, the client asks:
+
+<!-- generated: exchange commandRecorded -->
+```http
+GET /v1/commands/01MAH25B5ZRRA5V9WHWTX63EAC
+
+HTTP/1.1 200
+
+{"state": "recorded", "cursor": "174.5d4d5e9a88e063cd", "at": "2026-12-23T09:01:51.170Z"}
+```
+<!-- end of generated -->
+
+It then reads the conversation and shows the message as sent. Because a message is no approval, it could also have sent the same request again, with the same key and body. There is still one message in the ledger:
 
 <!-- generated: exchange inputReplayed -->
 ```http
 POST /v1/sessions/01MAH2248V0RDRM8501A2Y1VYR/input
 Idempotency-Key: 01MAH224AJZSDST01EWBMQ3750
-X-Keraia-Seen: 177.cf3f9b80ebe26f35
+X-Keraia-Seen: 175.55e6d63415ae92b5
 
 {"text": "How does retrieval grounding affect unsupported statements in question answering?", "mode": "queue"}
 
@@ -852,30 +920,30 @@ Idempotency-Replayed: true
 ```
 <!-- end of generated -->
 
-There is one message in the ledger. A client waits 20 s for the answer to a command before it calls it lost. The same rule covers `503 outcome_unknown`, which the server sends when a write failed halfway:
+It is different when a write failed. The server then cannot know what is in the file. It becomes `read_only`, and only its successor, which reads the file again, can tell:
 
 <!-- generated: exchange unknownOutcome -->
 ```http
 POST /v1/sessions/01MAH2248V0RDRM8501A2Y1VYR/input
-Idempotency-Key: 01MAH26FYKJTFRY9H66WHFGN3B
-X-Keraia-Seen: 177.cf3f9b80ebe26f35
+Idempotency-Key: 01MAH26B39Q7PP7HW7VDFEBH50
+X-Keraia-Seen: 175.55e6d63415ae92b5
 
 {"text": "Add one more study.", "mode": "queue"}
 
 HTTP/1.1 503
-Retry-After: 2
 
 {
   "error": {
     "code": "outcome_unknown",
     "message": "Writing to the ledger failed. The command may have been recorded.",
     "applied": "unknown",
-    "requestId": "01MAH26FXB6ARYH26MQW5D514Q",
-    "retryAfterMs": 2000
+    "requestId": "01MAH26B21TDY5VHSJSDM26810"
   }
 }
 ```
 <!-- end of generated -->
+
+Until then `getCommand` answers `unknown`, and other commands get `read_only`. The client offers the restart, waits for another `hello.instance`, and asks. If this was a signature that turns out not to be recorded, it says so and opens the item again; the person presses the key once more, or does not.
 
 A client that is closed while a command is open loses the key with it. On the next start it reads the state and shows it; it does not repeat commands from memory.
 
@@ -884,6 +952,117 @@ A client that is closed while a command is open loses the key with it. On the ne
 Importing a library identifies papers by DOI or title, which tells a registry what the person reads. The first import therefore stays local. Its result lists what would be sent, to whom, and a hash of that list. After the person agreed to this list, the client repeats the command with `consent` set to the hash. If files changed meanwhile, the answer is `409 consent_changed`, and the new list has to be shown. The consent is recorded as `human.decided`.
 
 `checkBibliography` has the same choice in one field, `consentOnline`, because there the person picks one file and sees what is in it.
+
+### 6.7. Signing against the auditor
+
+The auditor is a model and can be wrong. A person who has read the passage may overrule it, but not by accident and not silently. For a claim with a negative verdict that counts, `allowedActions` has a `sign` with `meaning: "overrules_auditor"`, `reasonRequired: true` and `against`, the ID of that verdict. The client shows the verdict, asks for the reason, and sends both:
+
+<!-- generated: exchange signAgainstAuditor -->
+```http
+POST /v1/human/decisions
+Idempotency-Key: 01MAH26BFSVQT4F9R5HMGYTQCG
+X-Keraia-Seen: 175.55e6d63415ae92b5
+
+{
+  "decisions": [
+    {
+      "decision": "sign",
+      "claim": "01MAH22NJRND97N5YYNHMFCWVD",
+      "version": 1,
+      "basis": "sha256:f49436a7cb68d859bdb6a459b0957516c3a59411e15e62a3cf61eb1e743a96ff",
+      "against": "01MAH22REE0JW2ADM8RFM2AFDK",
+      "reason": "The passage calls answers above 400 words long; the sentence means the same."
+    }
+  ]
+}
+
+HTTP/1.1 200
+
+{
+  "changed": true,
+  "cursor": "187.d664169647556c94",
+  "results": [
+    {
+      "event": "01MAH26BEHK687MHZT452ZGSZJ",
+      "decision": "sign",
+      "claim": "01MAH22NJRND97N5YYNHMFCWVD",
+      "version": 1
+    }
+  ]
+}
+```
+<!-- end of generated -->
+
+- The signature lifts the one verdict it names. If another negative verdict counts later, the claim is `rejected` again until the person has seen that one and signs again.
+- `against` is required exactly when a negative verdict counts at the moment of the command. A `sign` without it is then a `decision_conflict`, and so is one that names a verdict that does not count (any more). A verdict that arrived a second ago is therefore never overruled unseen:
+
+<!-- generated: exchange againstMismatch | error.code, error.applied, error.details.conflicts -->
+```http
+POST /v1/human/decisions
+Idempotency-Key: 01MAH26BH1RY8BW00BGAJESGYD
+X-Keraia-Seen: 175.55e6d63415ae92b5
+
+{
+  "decisions": [
+    {
+      "decision": "sign",
+      "claim": "01MAH22NJRND97N5YYNHMFCWVD",
+      "version": 1,
+      "basis": "sha256:f49436a7cb68d859bdb6a459b0957516c3a59411e15e62a3cf61eb1e743a96ff"
+    }
+  ]
+}
+
+HTTP/1.1 409
+
+{
+  "error": {
+    "code": "decision_conflict",
+    "applied": "no",
+    "details": {
+      "conflicts": [
+        {
+          "index": 0,
+          "code": "against_mismatch",
+          "current": {
+            "claim": "01MAH22NJRND97N5YYNHMFCWVD",
+            "version": 1,
+            "handle": "c:4xnrr",
+            "kind": "paraphrase",
+            "state": "active",
+            "label": "rejected",
+            "by": "M",
+            "reason": "partially_supported",
+            "flags": [],
+            "basis": "sha256:f49436a7cb68d859bdb6a459b0957516c3a59411e15e62a3cf61eb1e743a96ff"
+          }
+        }
+      ]
+    }
+  }
+}
+```
+<!-- end of generated -->
+
+- The statement of every later release lists the claim with the verdict and the reason, under `signedAgainstAuditor`.
+
+**The statement** has eleven parts. An empty list means "none".
+
+| Field | What it lists |
+|---|---|
+| `signedAgainstAuditor` | Claims in the text although the auditor rejected them, with the verdict and the reason |
+| `acceptedUnverified` | Claims accepted without verification |
+| `overrides` | Results of source checks that were lifted, with the reason |
+| `acknowledged` | Obligations that were accepted instead of met, such as a weak auditor, with the reason |
+| `rejected` | Claims left out because they are rejected |
+| `retracted` | Claims a person took out |
+| `webSources` | Web pages the text rests on |
+| `glossaryTerms` | Terms that spared a number the comparison with its source, and the claims where they did |
+| `authorial` | Sentences without a source, in the name of the author |
+| `signed` | Everything else a person signed |
+| `signedPlan` | The signature under the plan, if the policy asks for one |
+
+What was acknowledged is no longer among the `obligations`: these are only the ones neither met nor accepted.
 
 ## 7. Jobs
 
@@ -904,35 +1083,14 @@ A job is a resource, not a ledger entity. What it achieves is in the ledger; the
 - **Restart.** Jobs are not started again by themselves, except `release_finish`, which completes a signature. Others would spend money without anybody asking. An audit or a gate that a crash cut off appears as `interrupted`. Builds, exports, imports and checks leave no trace of their start: after a crash `getJob` answers `404 not_found`, and the client offers to run them again.
 - **Keeping.** The server remembers running jobs and the last 200 finished ones for the life of the process. The lasting outcome is in `getDocument`, `getRelease` and the ledger.
 - **`notWritten`** in the result of `release_finish` names files in `out/` that somebody had edited. They were left alone. The signed bytes are in the bundle, and a client says both.
-- `job` frames carry the state without `result`; read that with `getJob`.
+- `job` frames carry the state without `result`; read that with `getJob`. `revision` tells which of two copies is newer.
 - **Probes** are planted errors that test the auditor. An audit counts claims and probes together, `probe.recorded` is always a withheld event, and nothing shows which is which while the audit runs. Its result has the totals.
 
-## 8. Limits, budgets and load
+## 8. Limits and waiting times
 
-Measured figures come from throwaway programs on one machine: Apple M2 Pro, 10 cores, 16 GB, macOS 27.0.1, Bun 1.4.4. Other work kept the load average between 35 and 780, so elapsed times are pessimistic and scatter; processor times are steadier. They show orders of magnitude, not promises. Nothing here was measured on Linux.
+### 8.1. Limits
 
-### 8.1. What the machine can do
-
-| What | Result (*measured*) |
-|---|---|
-| Append 700 bytes and call `fsyncSync` in Bun | 0.03 to 0.04 ms median. This does not reach the disk, see 8.4 |
-| The same with `F_FULLFSYNC` | 2.1 to 3.0 ms median, 5 to 15 ms at p99 |
-| Events per second with `F_FULLFSYNC`, by events per sync | 1: about 400. 16: about 6,000. 64: about 24,000. 256: about 90,000 |
-| Check a ledger line: parse, canonical form, hash, chain | 14 to 17 µs of processor time per event |
-| All events in memory as objects | 105 MB of heap at 10^5 events, 1,043 MB at 10^6 |
-| Projections and a line index only | 72 MB of heap at 10^6 events |
-| Page of 200 raw events by line index | 0.24 to 0.55 ms median, up to 3.4 ms at p99 |
-| Page of 50 claims from a projection | up to 0.17 ms median, 1.1 ms at p99, the same from 10^4 to 10^6 events |
-| Commit to frame at 200 events per second, 1 / 8 / 32 clients | p50 0.09 / 0.11 / 0.25 ms, p99 1.35 / 2.76 / 8.14 ms, below 4% of a core |
-| One stalled client next to four healthy ones at 1,000 events per second | healthy p99 1.61 ms, memory flat |
-| Replay from the file | about 4 µs of processor time and 423 bytes per frame; 50,000 events in 0.4 to 0.75 s |
-| 32 clients replaying 10,000 events each | 3.7 to 5.5 s in all. Median of other requests meanwhile: 1.2 to 2.1 ms with 4 replays at a time, 5.5 to 8.2 ms with 32 |
-| Blob of 50 MB over the socket | 71 to 148 MB/s; ranges of 64 KiB in 0.26 to 0.66 ms |
-| Render of 200 / 1,000 claims | 95 / 476 KiB; `basis` of all: 1.8 / 12 ms |
-
-### 8.2. Limits
-
-`Capabilities.limits` has the values a client needs. Do not write them into a client. Except where noted they are *estimated* from the figures above and from what one person does.
+`Capabilities.limits` has the values a client needs. Do not write them into a client. They are *estimated* from measurements and from what one person does (`server.md`, section 2).
 
 | Limit | Value | When it is reached |
 |---|---|---|
@@ -945,10 +1103,7 @@ Measured figures come from throwaway programs on one machine: Apple M2 Pro, 10 c
 | Time for a query | 10 s | `503 overloaded` |
 | Events of one command | 4,096, and 4 MiB | `413 payload_too_large` |
 | Streams | 32 | `429 too_many_streams` |
-| Replays at the same time | 4 (from the measurement above) | the stream waits; `hello` arrives at once |
 | Frame | 64 KiB; long texts are cut and marked `truncated` | the rest is in the blob |
-| Shared buffer for recent frames | 4,096 frames | a slower client is served from the ledger |
-| Text deltas | joined for 50 ms or 4 KiB | none |
 | Running sessions | 4 | others wait: `waiting.on: "slot"` |
 | Messages the agent has not read | 32 per session | `429 input_queue_full` |
 | Jobs | 2 running, 32 queued | `429 too_many_jobs` |
@@ -956,66 +1111,23 @@ Measured figures come from throwaway programs on one machine: Apple M2 Pro, 10 c
 
 Messages the server writes to the agent, for example that a revision is wanted, do not count towards the 32. No setting changes these limits in version 0.1.0.
 
-**Waiting times**, for both sides:
+`429` means a countable limit that the client can lower by closing or waiting for something. `503 overloaded` means the server as a whole is busy. Both carry `retryAfterMs`.
 
-| Who waits for what | How long | Then |
+### 8.2. Waiting times
+
+How long a client waits is its own matter, so no answer of the server has these values. They are constants of the client, except the pause between heartbeats, which comes with `hello`.
+
+| The client waits for | How long | Then |
 |---|---|---|
-| Launcher for a server that starts | as long as `progress.done` grows; 30 s without a step | `server_unresponsive` |
-| Client for the launcher | until it exits; the launcher sets the limit | show its line |
-| Client for `hello` | 10 s | count it as a refused connection |
-| Client for any byte on the stream (a heartbeat comes every 15 s) | 45 s | reconnect |
-| Client between two attempts to connect | random, 0 to a ceiling of 250 ms that doubles up to 5 s | after three refused connections run the launcher |
-| Client for the answer to a command | 20 s | section 6.5 |
-| Server for a query of its own | 10 s | `503 overloaded` |
-| Server for the rest of a request body | 20 s | the connection is closed |
-| A repeated key, for the first request with it | 5 s | `409 command_in_progress` |
-| Server for a connection that takes no bytes | 60 s | the connection is closed |
-| `keraia stop` for running work | 10 s, and 1 s after killing it | open work is recorded as interrupted at the next start |
-| Server, when a provider names a time to wait | at most 300 s | the call fails with `rate_limited` |
+| The launcher | until it exits; the launcher sets the limit | show its line |
+| `hello` | 10 s | count it as a refused connection |
+| Any byte on the stream | three times `hello.heartbeatMs`, so 45 s as a rule | reconnect |
+| The next attempt to connect | random, 0 to a ceiling of 250 ms that doubles up to 5 s | after three refused connections run the launcher |
+| A server that said `restarting` | 30 s | offer to run the launcher |
+| The answer to a command | 20 s | section 4.2 |
+| The next attempt after `overloaded`, `starting` or `command_in_progress` | `retryAfterMs` and a random part of it, five attempts at most | section 4.2 |
 
-`429` means a countable limit that the client can lower by closing or waiting for something. `503 overloaded` means the server as a whole is busy. Both carry `Retry-After` and `retryAfterMs`.
-
-### 8.3. Budgets
-
-Targets for the load test of the server, at a ledger of 100,000 events, on a machine that is otherwise idle. All *estimated*; the measurements above leave room.
-
-| What | Target |
-|---|---|
-| Query, p95 | 20 ms; 50 ms at 10^6 events |
-| Command that writes, p95 | 25 ms, of which up to 6 ms are the sync |
-| Commit to frame with 8 clients, p95 | 20 ms |
-| `getHealth`, also under load, p95 | 5 ms |
-| `abortTurn` until the model call is cut, p95 | 100 ms |
-| Start | 3 s at 10^5 events, 25 s at 10^6 |
-| Memory of the server, without workers | 256 MB at 10^5 events, 512 MB at 10^6 |
-
-**Load test.** A ledger of 100,000 synthetic events. Eight clients follow the stream, one more stops reading. The writer adds 200 events per second in about 20 commands for 60 seconds, then 5,000 events in two commands. Meanwhile 20 queries per second in the mix of the document and queue screens, one decision per second, two jobs. Then all clients drop and return at the same moment. It passes when every healthy client has seen every `seq` exactly once and in order, the budgets hold, the stalled client has cost no more than 1 MiB, and memory returns to within 20% of its start.
-
-### 8.4. The ledger: growth, sync, memory
-
-**Growth.** A line has about 700 bytes (*measured* on synthetic data). One section with its searches, readings, checks and audits takes about 2,500 to 3,000 events and 2 MB (*estimated*). So 10^5 events are a few dozen sections, a large review. 10^6 is ten of those in one project, the most this design plans for.
-
-**Memory.** At 10^6 events, holding every event as an object takes more than a gigabyte. The server keeps projections and an index of line offsets, and reads old events from the file.
-
-**Sync.** Bun's `fsyncSync` on macOS hands the data to the drive but does not make the drive write it. A power cut can then take the last events, although clients have seen them. The fix is `F_FULLFSYNC`, called through `bun:ffi` and passed to the ledger as its `sync`; the figures above were measured that way. Until the server does so, `health.ledger.durability` is `os` and `status.warnings` has `durability_os`. With it the value is `device`.
-
-**One command, one write, one sync.** The server writes the events of a command together and syncs once. Commands do not share a sync. At 3 ms each this allows about 300 commands per second, far more than one person and their agents cause. Work in the background puts several results into one command: an audit records a batch of verdicts, not each one alone. A decision that arrives meanwhile is written next.
-
-The write and the sync block the server process. On a healthy disk nobody notices. When the disk hangs, everything stops, heartbeats too, and clients reconnect after 45 s. There is no time limit after which a write counts as failed, because nobody can know that before the disk answers.
-
-When a write or a sync fails, the command gets `outcome_unknown`, nothing is published, and the server becomes `read_only` until it is restarted: the state of the file is unknown, and trying again could report success for lost data. This holds for a full disk, too.
-
-### 8.5. Slow clients and storms
-
-Frames are encoded once and shared. A connection holds a position, not a queue of its own. When it falls out of the shared buffer, it gets a frame `behind`, the server goes on from the ledger file, and a second `caught_up` ends that. In between the client knows that its screens may be out of date and offers no approvals (`events.md`, section 5.3). A client that reads slowly gets no `delta` and `progress` frames, which are never needed. Only a connection that takes no bytes for 60 seconds is closed.
-
-The design specification closes the connection after 4,096 frames instead. A burst of 20,000 events overran that and threw out healthy clients too (*measured*).
-
-After a restart all clients return at once. The random wait of section 6.2 spreads them, four replays run at a time, and `hello` comes immediately, so that nobody gives up and makes it worse.
-
-### 8.6. Providers and registries
-
-Each provider and each registry has its own limit for simultaneous calls. A 429 from outside pauses all calls to that address until the time it names, or with doubling random waits, for all roles together. The generator goes before the checker, and the checker before the auditor. Nothing is skipped to save time: a check that could not run is `pending` or `inconclusive`, never `pass`. If the cause was technical, `startAudit` asks again.
+On the other side the server gives a query 10 s (`overloaded`), waits 5 s for the first request with a repeated key (`command_in_progress`), and when a provider names a time to wait, accepts at most 300 s (`rate_limited`).
 
 ## 9. Errors
 
@@ -1028,8 +1140,8 @@ One format for all. Only the runtime, which refuses some requests before the ser
     "code": "history_diverged",
     "message": "This ledger does not have the event at that position.",
     "applied": "no",
-    "requestId": "01MAH26FYKXBAXA4C77WGTJH9J",
-    "details": {"head": "177.cf3f9b80ebe26f35"}
+    "requestId": "01MAH26B3940PQ46CCDGXQWTQJ",
+    "details": {"head": "175.55e6d63415ae92b5"}
   }
 }
 ```
@@ -1050,9 +1162,9 @@ One format for all. Only the runtime, which refuses some requests before the ser
 | 404 | `blob_missing` | The ledger names the bytes, the file is gone | Say so, never show an empty text; `keraia-kernel verify` tells what else is affected |  |
 | 405 | `method_not_allowed` | The path exists, the method does not. Also the answer to `OPTIONS`, unless the origin is allowed | A bug in the client |  |
 | 409 | `command_in_progress` | The first request with this key is still running after 5 s | Wait `retryAfterMs`, send the same request again |  |
-| 409 | `history_diverged` | The ledger does not have the event the client names: it was restored, replaced or lost its end | Section 6.2: drop everything held in memory, load the snapshot, open a new stream. Tell the human | `head` |
+| 409 | `history_diverged` | The ledger does not have the event the client names: it was restored, replaced or lost its end. Nothing with this key is recorded in the ledger as it is now | Section 6.2: drop everything held in memory, load the snapshot, open a new stream. Tell the human | `head` |
 | 409 | `version_conflict` | The claim has a newer version | Show the new version; never apply the edit by itself | `current` |
-| 409 | `decision_conflict` | At least one decision no longer matches what was shown. Nothing was recorded | Section 6.3 | `conflicts` |
+| 409 | `decision_conflict` | At least one decision no longer matches what was shown. Nothing was recorded | Sections 6.3 and 6.7 | `conflicts` |
 | 409 | `claim_not_active` | The claim was retracted meanwhile | Read it again, close the form | `current` |
 | 409 | `plan_superseded` | A newer version of the plan exists | Show `details.plan` | `plan` |
 | 409 | `plan_already_confirmed` | Somebody confirmed first | Show the plan in force; not an error for the human | `plan` |
@@ -1076,9 +1188,9 @@ One format for all. Only the runtime, which refuses some requests before the ser
 | 415 | `unsupported_media_type` | The body is not `application/json` in UTF-8 | A bug in the client |  |
 | 416 | `range_not_satisfiable` | The range lies outside the content | Read `Content-Range`, correct it |  |
 | 421 | `bad_host` | `Host` is not one of the names of this server | Use the endpoint from `server.json` |  |
-| 422 | `idempotency_key_reused` | The key belongs to a request with another body | A bug in the client: one key per intention |  |
+| 422 | `idempotency_key_reused` | The key belongs to a request with another body, or `getCommand` has already called it `not_recorded` | One key per intention, and a new one after `not_recorded` |  |
 | 422 | `claim_checks_failed` | The edited text fails a binding check. Nothing was recorded | Keep the text in the editor, show `details.problems` | `problems` |
-| 422 | `decision_not_allowed` | The rules forbid this decision here, for example signing a rejected claim | Read `allowedActions` again |  |
+| 422 | `decision_not_allowed` | The rules forbid this decision here, for example accepting a claim whose binding check failed | Read `allowedActions` again |  |
 | 422 | `single_decision_required` | This kind of decision goes one per request | Send one at a time, each after its own key press | `decision` |
 | 422 | `not_branchable` | The event is not a point where a session can split | Choose a finished turn |  |
 | 422 | `not_configured` | A role, a folder, a key or a service is missing in the configuration of the running server | Name `details.setting`. When the human has just set it: the server read it at its start, so offer a restart | `setting` |
@@ -1087,76 +1199,36 @@ One format for all. Only the runtime, which refuses some requests before the ser
 | 429 | `too_many_streams` | All stream slots are taken | Wait, close a stream of your own | `limit` |
 | 429 | `too_many_jobs` | The job queue is full | Offer to retry; do not loop | `limit` |
 | 429 | `input_queue_full` | Too many messages of the human are waiting for the agent | Wait until it has read some | `limit` |
-| 500 | `internal` | A fault in the server. The log has the `requestId` | Queries: retry once. Commands: repeat with the same key |  |
+| 500 | `internal` | A fault in the server. The log has the `requestId` | Queries: retry once. Commands: ask `getCommand` |  |
 | 500 | `blob_corrupt` | The stored bytes do not match their hash | Do not show them as evidence. Suggest `keraia-kernel verify` |  |
 | 501 | `not_implemented` | The operation is in the contract, not in this server | Hide the feature; ask `getCapabilities` first |  |
 | 503 | `starting` | The ledger is being checked. This attempt was not started | Show progress, poll `getHealth` | `done`, `total` |
 | 503 | `stopping` | The server is going down. This attempt was not started | Section 6.2 |  |
-| 503 | `read_only` | The ledger cannot be written until the server is restarted: failed write, full disk, lost lock. This command was not recorded | Keep showing; block commands except stops; show the reason from `status`; offer a restart |  |
+| 503 | `read_only` | The ledger cannot be written until the server is restarted: failed write, full disk, lost lock. This attempt was not recorded | Keep showing; block commands except stops; show the reason from `status`; offer a restart |  |
 | 503 | `overloaded` | Too many requests wait. This attempt was not started | Wait `retryAfterMs` with jitter, then the same request again |  |
-| 503 | `outcome_unknown` | Writing failed. The command may have been recorded | Section 6.5: same key, same body. The answer comes after a restart of the server |  |
+| 503 | `outcome_unknown` | Writing failed. The command may have been recorded | Section 6.5: offer the restart, then ask `getCommand` |  |
 
-`applied` says what is known about the key (section 4.2). For a command it is `unknown` with `outcome_unknown`, `internal` and `command_in_progress`, and whenever the server refused before it looked the key up: `starting`, `stopping`, `overloaded`, `token_required`, `bad_host`, `origin_refused`, `client_header_required`. With every other code it is `no`. A client reads the field, not this list.
+What became of the command is in `applied`, and section 4.2 has the table for it. The table here says what is wrong and what to do about it.
 
 Two codes for a body that is not accepted: 400 when the shape is wrong and any server would refuse it, 422 when the shape is right and the rules of the kernel say no.
 
 ## 10. Security
 
-### 10.1. What is protected, and from whom
+Whom the server trusts, and how the socket and the port are protected, is in `server.md`, section 1. Two things concern every client.
 
-The server runs as the user and trusts processes of the same user as much as the user's shell does. It defends against other accounts on the machine, web pages in the user's browser, the agent and the commands it runs in the sandbox, and hostile text from papers, web pages, registries and models. It does not defend against malware with the rights of the user: that could edit the ledger directly, which the hash chain, the signature and the exported bundle make visible, not impossible.
-
-### 10.2. The Unix socket
-
-- The folder has mode 0700; the socket, `server.json` and the token have 0600. The server sets its umask before it binds; with the usual one the socket came out as 0755 (*measured*). A folder that is open to others or belongs to somebody else is refused at the start.
-- A stale socket file is removed only after the lock is held and a connection to it was refused.
-- The sandbox profile of the agent's shell must deny the folders `.keraia/` and `out/`, the socket and local TCP ports.
-- The rules for headers apply here as well, because people forward sockets to ports. `Host` is exactly `localhost`, and a request with an `Origin` is refused.
-
-### 10.3. TCP
-
-Off by default. `--tcp <port>` binds `127.0.0.1` and `::1`, both or neither. There is no option for other addresses. Everything is allowed over TCP that is allowed over the socket, decisions of the human included.
-
-Every request passes these checks in this order, `getHealth` included:
-
-1. `Host` is exactly `127.0.0.1:<port>`, `[::1]:<port>` or `localhost:<port>`, otherwise `421 bad_host`. This stops DNS rebinding.
-2. `Origin`, if present, is in the list given at the start with `--allow-origin`, otherwise `403 origin_refused`. The list is empty by default. `Sec-Fetch-Site: cross-site` is refused too.
-3. `X-Keraia-Client` is present, otherwise `403 client_header_required`.
-4. `Authorization: Bearer <token>` matches, otherwise `401 token_required`. The server makes a random token of 256 bits at each start and writes it to `.keraia/run/token` with mode 0600.
-
-The product decision says "no authentication", and for the socket there is none. A TCP port is open to every account and every container on the machine that shares the network, and nothing tells the server who calls. The token gives it the protection the socket has through file permissions. The user never sees it.
-
-Answers carry `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox; default-src 'none'`, `Cross-Origin-Resource-Policy: same-origin`, `Referrer-Policy: no-referrer`. There are no CORS headers unless an origin is allowed.
-
-### 10.4. Hostile text
+### 10.1. Hostile text
 
 Escape sequences in a terminal can move the cursor, change colours, write to the clipboard or rewrite lines above. A paper could draw a green check mark next to a false claim. Three layers prevent it: the server cleans `DisplayText`, status marks come only as segments the kernel made, and the client cleans everything again before printing. The client must not trust the first layer, since `VerbatimText` passes it unchanged.
 
 Raw bytes come only from `getBlob`, always as `application/octet-stream` and as an attachment. An HTML page saved as a source must never run in the origin of the API.
 
-### 10.5. Paths
-
-Requests name files relative to the project. A path is refused if it is absolute, contains `..`, an empty part, a backslash, a control character or a colon in its first part, or if the file it reaches is not a regular file below the allowed folder. Restoring writes only below `work/`, verifying reads only files directly below `bundles/`. No operation takes an absolute path or runs a command. The agent can read neither `.keraia/` nor `out/`, not with its tools and not with its shell.
-
-### 10.6. What a compromised client could do
-
-Whoever can speak to the socket is the human, as far as the server can tell.
-
-| It can | It cannot |
-|---|---|
-| Read everything in the project, including passages of papers | Read keys, provider addresses or other private settings |
-| Sign, accept, override, release | Do so without a trace: each act is an event with time and content hash |
-| Spend money by starting sessions and audits | Make a failed deterministic check pass, or accept a claim with a failed binding check |
-| Tell the agent anything, including what the auditor said | Change or remove an event that is recorded |
-| Write old versions back into `work/`, build into `out/` | Run commands, write elsewhere, or choose what is executed |
-
-The last risk of the third row is why clients never put an answer marked `x-keraia-exposes` into a message.
-
-### 10.7. Which operations are the human acting
+### 10.2. Which operations are the human acting
 
 `x-keraia-acts-as: human` in the contract. The server takes the identity from the account its process runs under, not from the request and not from an environment variable. No request has a field for an actor, a time or an automatic mode, except `autoConfirmPlan`, which removes the human from the record instead of adding one.
 
-A client must ask for a deliberate key press for each operation marked `x-keraia-approval`, and must not offer "sign all". The contract has no request that means it.
+A client must ask for a deliberate key press for each operation marked `x-keraia-approval`, must never repeat one by itself (section 4.2), and must not offer "sign all". The contract has no request that means it.
+
+Whoever can speak to the socket is the human, as far as the server can tell. An agent that read a verdict in a message could write its text to please the auditor. So a client never puts an answer marked `x-keraia-exposes` into a message.
 
 ## 11. Versions
 
@@ -1167,105 +1239,3 @@ A client must ask for a deliberate key press for each operation marked `x-keraia
 - A client with a higher `major` than the server, or the other way round, says so and stops. Server and terminal client are shipped together, so this happens only when an old server is still running: offer to restart it.
 - The format of the ledger has its own version (`health.ledger.format`) and changes independently.
 
-## 12. Room to grow
-
-None of this is built now. The list shows that the contract does not stand in the way.
-
-| Later | What makes it possible today |
-|---|---|
-| A web client | The same HTTP over TCP. `renderDocument` has a `view` parameter. It needs its own cleaning rules for HTML |
-| Many projects on one host | One process per project stays. A gateway maps `/p/<project>/v1/…` to sockets. Clients treat the base URL as opaque, and no response contains an absolute URL |
-| The kernel in its own process | Commands and cursors already are its interface: everything that writes goes through a command, everything that reads names a position |
-| Remote workers for extraction and small models | Jobs, `waiting` and `interrupted` already describe work that happens elsewhere and may get lost |
-| A hosted deployment | Needs real identities, and rights per person. `Actor` has room for them. The token becomes a login, `x-keraia-acts-as` the list of rights to separate. The ledger stays one writer per project, so projects are the unit of distribution |
-| Followers that read only | The stream is a complete, ordered log. A replica can apply it, except for the texts and blobs it would fetch separately |
-
-What does not scale by adding machines is one project: it has one writer, on purpose. At 10^6 events the limits are the start time and the size of the file. The way out is a checkpoint that a new ledger file continues from, which the hash chain allows and this contract hides behind the cursor.
-
-## 13. Decisions
-
-| Decision | Reason | Rejected |
-|---|---|---|
-| HTTP/1.1 with server-sent events | Resuming is part of the format, any language can read it, `curl` can debug it | WebSocket: two protocols in one, own framing for errors and resuming. gRPC: a build step for a terminal client |
-| One stream for everything, without filters | The gap rule stays simple: `seq` rises by one. One person's traffic is small | Filters and one stream per session: a client cannot tell a filtered event from a lost one |
-| The client view of an event, not the event | Raw events hold blobs, provider traffic and long lists. 423 bytes on average instead of 727 | Raw events on the stream: every client would need the kernel's knowledge and could leak what it must not show |
-| Cursor with a part of the hash | Finds a replaced ledger at once | A bare number: after a restore it silently points into another history |
-| Projections computed by the server | Labels are the product. Two implementations would disagree some day | Clients that fold events |
-| `affected` on frames | One retraction changes many claims; the client learns which | Reloading the document after each event |
-| `Idempotency-Key` on every command, kept forever | Signing twice or paying twice is worse than a header. Restarts are common on laptops | Optional keys, or keys with a lifetime: the rare case would be the broken one |
-| Approvals carry a `basis` | A version number does not change when a verdict or a premise does | `If-Match` with the ledger head: fails at every unrelated event. Version only: approves an unseen verdict |
-| Decisions in one request are atomic | The person sees one outcome. Results per item leave a half-done batch to explain | Per-item results |
-| `sign` and `accept_unverified` one at a time | Signing in bulk is how unread text gets signed | A batch with a confirmation dialog |
-| No request that decides on "all" | Whoever decides must have had the list | Wildcards or filters in decisions |
-| Jobs as resources, not in the ledger | Progress is not a fact worth keeping; results are recorded anyway | Long requests: they die with the connection. Jobs in the ledger: noise in the audit trail |
-| One sync per command | One writer, one person: 300 commands per second are enough. A shared sync would need every answer to wait for a group | Batching: faster on paper, and one failed sync leaves many commands unclear |
-| `X-Keraia-Seen` on every command | A decision must not reach a ledger the person has never seen | Checking it only when the stream opens: a command sent just after a restore would slip through |
-| `behind` as a frame of its own | A client that lags shows old labels and does not know it | Saying nothing: an approval on an old screen would be refused, but the person would have read the wrong text |
-| Launcher errors carry the command that solves them | One rule in the client instead of a screen per code | A table of remedies in every client |
-| Foreign messages are never delivered | Nobody at this machine wrote them | Asking for each one: an operation and a screen for a rare case |
-| No automatic restart of jobs and sessions | They cost money, and the human may be away | Resuming everything after a crash |
-| `POST /v1/releases` returns a job | A gate asks models and registries; it takes minutes | The synchronous answer of the specification |
-| A slow client reads on from the ledger | Nobody loses anything, and memory stays bounded | Closing at 4,096 frames (section 8.5) |
-| `hello` as first frame | Bun sends no headers before the first byte (*measured*), so a client could not tell a slow start from a dead server | A comment line: says nothing |
-| Heartbeat with the head | Detects a dead connection and a lost event with one frame | TCP keepalive: does not exist on Unix sockets |
-| A client header on all requests, on both transports | One rule. It also stops pages from holding streams open | Only on commands over TCP |
-| A token for TCP | A port has no owner | TCP without it: any local account could sign |
-| Socket path from a file | The path has a length limit that real project folders reach | A path built by the client |
-| Socket open while the ledger is checked | Progress instead of silence for a large ledger | Socket only when ready: right for small ledgers, looks dead for large ones |
-| Closed requests, open responses | Typing errors in requests are found; additions do not break clients | Lenient both ways |
-| 429 only for own limits | A client can act on it | Passing on the 429 of a provider: the client would slow down the wrong thing |
-| Blobs served by hash, without the kinds that must not leave | One route for all bytes, cached forever | A route per kind of file |
-| Chat text never answers a question | The model can write "the user confirmed" | Recognising "yes" in messages |
-| Declining a plan is a message | The agent needs to know what to change | A decline button without a reason |
-
-## 14. How this relates to the rest of the repository
-
-### 14.1. Differences from the design specification
-
-The specification (section 10) lists routes and leaves details open. This contract differs where the details showed a problem.
-
-| Specification | Here | Why |
-|---|---|---|
-| `events?after=<seq>&follow=1` | `after` takes a cursor; the stream always follows | Section 13. Reading without following is `listLedgerEvents` |
-| A client more than 4,096 frames behind is disconnected | It continues from the ledger | Section 8.5 |
-| `POST /v1/releases` answers with obligations | It returns a job and the ID of a release | It takes minutes |
-| `POST /v1/sources/{id}/confirm` | `recordDecisions` with `override` for the claims that cite it | The route records one decision per citing claim, so for a source nobody cites yet it would answer "done" and record nothing |
-| The client header on commands in TCP mode | On every request, on both transports | Section 10.3 |
-| No authentication | None on the socket, a token on TCP | Section 10.3 |
-| Batch export flags in snake_case | camelCase, like every other field | One style |
-| Every changing method records an event with the human as actor | `cancelJob`, `verifyBundle` and `checkBibliography` record nothing themselves; the events of jobs have the kernel or a model as actor | They change nothing in the project, or the human only started the work |
-| No route | `getCapabilities`, `getProject`, `listSessions`, `listSessionItems`, `resumeSession`, `decideQuery`, `listDocuments`, `listClaims`, `listSearches`, `getSearch`, `getBlob`, `getRelease`, `verifyBundle`, `checkBibliography`, jobs, `listShellRuns`, `listLedgerEvents` | The screens of section 10.4 or a flow need them |
-
-### 14.2. How it uses `packages/schema`
-
-`tools/api-contract` compares the two: event types, copied enumerations and patterns, and every field of every event view. What a view leaves out or adds is listed with the event (`x-keraia-omits`, `x-keraia-adds`). What the comparison cannot see:
-
-1. **IDs.** The ledger names events by hash in `replaces` and in the overrides of a signature. The API uses the ULID of the event everywhere, and the server translates.
-2. **Several texts in a turn.** `assistant.visible` is recorded for every response with text, also when tools follow. Otherwise text between tool calls would vanish after a reload. A text cut off by a length limit is recognised by `stop: "length"` of its model call; the API shows it as `cut`.
-3. **Edited plans.** An edit by the human is a `plan.recorded` with a new ID and the human as actor, followed by `plan.confirmed`.
-4. **Project ID.** The `id` of event 0.
-5. **Labels.** The projection of the kernel adds `pending`, and no label for a retracted claim. The API shows the latter as `state: "retracted"` with `label: "rejected"`, so that a client that ignores the state errs on the safe side. `document.built` contains neither.
-6. **Premises** are recorded without versions. The API shows the versions in force, and the basis covers them. A premise that was revised after its inference fails the inference (`premise_revised`).
-7. **The render model** (`Render`, `RenderSegment`) is the JSON form of the one in `packages/kernel/src/document`.
-8. **Auditor calls** (`model.requested`, `model.responded`) are recorded without `session`, so that they are not part of the history of the generator.
-
-Two gaps in the event format are bridged for now:
-
-- **Accepting a ledger from elsewhere** (section 3.4) is kept outside the project only. The ledger itself does not say from which event on this machine vouches for it.
-- **Files of unknown origin.** A file that appeared in `library/` while a shell command ran is not imported (`origin_unknown`), because the agent could have made it. There is no act yet by which a person vouches for such a file. Until there is one, the person copies it again while no command runs.
-
-### 14.3. Edge cases
-
-`docs/server/edge-cases.md` lists the cases a server must handle and uses the names of this contract. The older files in `docs/server/edge-cases/` were written before it and have names of their own: `ledger_incomplete` is `ledger_torn` here, `ahead_of_ledger` and `different_history` are `history_diverged`, `shutting_down` is `stopping`, `commit_unknown` is `outcome_unknown`. No cursor expires. Where they differ otherwise, the catalogue and this contract win.
-
-## 15. Notes for whoever builds the server
-
-Found while measuring, on Bun 1.4.4 and macOS:
-
-- No headers go out until the first byte of a streamed body is written. Send `hello` at once.
-- A stream of `type: "bytes"` takes over the buffer it is given. A frame encoded once and sent to several clients needs a copy per connection, otherwise the second one fails with "chunk ArrayBuffer is zero-length or detached".
-- The default idle timeout closed a silent stream after about 12 seconds (*measured* twice), and `server.timeout(request, 0)` did nothing on a Unix socket. Set `idleTimeout` on the server to 60.
-- `URL` resolves `..` in paths before the router sees them, but keeps `%2F`. Decode each segment once, after routing.
-- `maxRequestBodySize` answers 413 without a body.
-- Binding fails with `EADDRINUSE` for a stale socket file and for a live one alike. The lock decides which it is.
-- `packages/kernel/src/core/ledger.ts` keeps all events in memory. That is fine up to some 10^5 events and misses the budget of section 8.3 at 10^6.

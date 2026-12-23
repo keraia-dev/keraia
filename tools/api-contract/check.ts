@@ -11,7 +11,8 @@ import { DOCS, FRAME, Report, api, checkExamples, checkExchange, mismatch, readD
 import { generatedFiles } from "./src/generated.ts";
 import { mutate } from "./src/mutation.ts";
 import { checkProse } from "./src/prose.ts";
-import { replay } from "./src/replay.ts";
+import { replayLauncher, replayStory, replayWithGaps, replayWithTrouble } from "./src/replay.ts";
+import { checkStates } from "./src/states.ts";
 import { checkSchema } from "./src/schema.ts";
 import { exchanges, ledgerBytes, oneOfEach, timeline } from "./src/session.ts";
 
@@ -56,8 +57,11 @@ await step("prose against contract", checkProse);
 await step("generated parts are up to date", (report) => {
   for (const [name, content] of generatedFiles()) report.test(name, readDoc(name) !== content && "run `bun run examples` in tools/api-contract");
 });
-await step("replay of the session", () => replay());
-await step("replay with a missing event", () => replay(8));
+await step("state behind the mock against answers and `affected`", checkStates);
+await step("shipped mock as launcher", replayLauncher);
+await step("client against the shipped mock: the story", replayStory);
+await step("client against the shipped mock: missing events", replayWithGaps);
+await step("client against the shipped mock: trouble", replayWithTrouble);
 await step("damaged answers and frames are noticed", (report) => {
   const { total, free, missed } = mutate(exchanges, timeline.map(({ frame }) => frame));
   for (const place of missed) report.test(place, "not noticed");

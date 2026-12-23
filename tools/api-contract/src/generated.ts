@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Everything in docs/api that comes from the simulated session or repeats the contract in another form:
-//   - the fixture files examples/*.jsonl,
+//   - the fixture files examples/*.jsonl, except launcher.jsonl,
+//   - fields.md,
 //   - `examples.<name>.value` in openapi.yaml, where <name> is the name of an exchange,
 //   - blocks in the Markdown files between `<!-- generated: … -->` and `<!-- end of generated -->`.
 // All other text belongs to whoever edits the documents and is returned unchanged.
 
 import YAML from "yaml";
 import { api, operationIds, readDoc, routes, viewSchema, viewTypes } from "./contract.ts";
-import { exchanges, oneOfEach, sessionExchanges, setOps, timeline } from "./session.ts";
+import { fieldsFile } from "./fields.ts";
+import { exchanges, faults, oneOfEach, published, sessionExchanges, setOps, states, timeline } from "./session.ts";
 
 setOps(operationIds);
 
@@ -22,13 +24,18 @@ const exchange = (name: string): any => {
 
 const jsonLines = (items: any[]): string => items.map((item) => `${JSON.stringify(item)}\n`).join("");
 const start: number = exchanges[0].at;
+/** What happened to the recorded connection right before a frame. */
+const before: Record<number, string> = { [faults.cut + 1]: "cut", [faults.behind + 1]: "behind", [faults.caughtUp + 1]: "caught_up" };
+const FRAME_KINDS = ["hello", "caught_up", "behind", "session", "job", "status", "delta", "progress", "heartbeat", "bye"];
+const oneFrame = (event: string): any => timeline.find(({ frame }) => frame.event === event).frame;
 const recorded = ({ n, name, at, connection, request, response }: any, timed: boolean) => ({ n, name, ...(timed && { atMs: at - start }), ...(connection && { connection }), request, response });
 
 export const fixtures: Record<string, string> = {
   "examples/session.http.jsonl": jsonLines(exchanges.slice(0, sessionExchanges).map((x) => recorded(x, true))),
   "examples/more.http.jsonl": jsonLines(exchanges.slice(sessionExchanges).map((x) => recorded(x, false))),
-  "examples/session.sse.jsonl": jsonLines(timeline.map(({ connection, afterExchange, at, frame }) => ({ connection, afterExchange, atMs: at - start, frame }))),
-  "examples/events.sse.jsonl": jsonLines(oneOfEach().map((frame: any) => ({ frame }))),
+  "examples/session.sse.jsonl": jsonLines(published.map(({ n, by, after, at, frame }) => ({ n, ...(by && { by }), ...(after && { after }), atMs: at - start, ...(before[n] && { before: before[n] }), frame }))),
+  "examples/session.state.jsonl": jsonLines(states),
+  "examples/events.sse.jsonl": jsonLines([...oneOfEach(), ...FRAME_KINDS.map(oneFrame)].map((frame: any) => ({ frame }))),
 };
 
 // ---- examples in openapi.yaml
@@ -187,9 +194,10 @@ const story = (): string =>
 
 const FIXTURE_FILES = [
   ["session.http.jsonl", "One request with its response, in order"],
-  ["session.sse.jsonl", "One frame of the event stream"],
+  ["session.sse.jsonl", "One frame that the server published, in order"],
+  ["session.state.jsonl", "A change of the answer to one query"],
   ["more.http.jsonl", "One request with its response, for operations and errors the session does not touch"],
-  ["events.sse.jsonl", "One `ledger` frame for each event type"],
+  ["events.sse.jsonl", "One `ledger` frame for each event type, then one of each other kind"],
 ];
 
 const BLOCKS: Record<string, (argument: string) => string> = {
@@ -198,7 +206,7 @@ const BLOCKS: Record<string, (argument: string) => string> = {
     const { request, response } = exchange(name);
     const body = request.body === undefined ? "" : `\n${pretty(request.body)}\n`;
     const answer = fields ? pick(response.body, fields.split(",").map((x) => x.trim())) : response.body;
-    return fence("http", `${request.method} ${request.path}\n${headersOf(request.headers, ["Idempotency-Key", "X-Keraia-Seen"])}${body}\nHTTP/1.1 ${response.status}\n${headersOf(response.headers, ["Retry-After", "Idempotency-Replayed"])}\n${pretty(answer)}`);
+    return fence("http", `${request.method} ${request.path}\n${headersOf(request.headers, ["Idempotency-Key", "X-Keraia-Seen"])}${body}\nHTTP/1.1 ${response.status}\n${headersOf(response.headers, ["Idempotency-Replayed"])}\n${pretty(answer)}`);
   },
   "request body": (name) => fence("json", pretty(exchange(name).request.body)),
   "response body": (name) => fence("json", pretty(exchange(name).response.body)),
@@ -230,6 +238,7 @@ export function withBlocks(source: string): string {
 /** Content every file with generated parts should have now. */
 export const generatedFiles = (): [name: string, content: string][] => [
   ["openapi.yaml", withExamples(readDoc("openapi.yaml"))],
-  ...["README.md", "events.md", "tui-guide.md", "examples/README.md"].map((name): [string, string] => [name, withBlocks(readDoc(name))]),
+  ...["README.md", "events.md", "tui-guide.md", "server.md", "examples/README.md"].map((name): [string, string] => [name, withBlocks(readDoc(name))]),
+  ["fields.md", fieldsFile()],
   ...Object.entries(fixtures),
 ];

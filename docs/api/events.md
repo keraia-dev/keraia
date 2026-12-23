@@ -26,7 +26,7 @@ Use an HTTP client that streams the body. The browser's `EventSource` cannot sen
 <!-- generated: frames 1:hello, 1:session.started -->
 ```text
 event: hello
-data: {"api":"1.0","projection":"label@1+render@1","project":"01MAH21YM0CXA6HMNSRCPSAD66","instance":"01MAH21YM053H7K33Q3SN5G9PS","from":"2.383dabc8dc8f6c87","head":"2.383dabc8dc8f6c87","heartbeatMs":15000,"frameBytes":65536}
+data: {"api":"1.0","projection":"label@1+render@1","project":"01MAH21YM0CXA6HMNSRCPSAD66","instance":"01MAH21YM053H7K33Q3SN5G9PS","head":"2.383dabc8dc8f6c87","heartbeatMs":15000}
 
 event: ledger
 id: 3.450f95a311e32888
@@ -35,13 +35,13 @@ data: {"seq":3,"id":"01MAH2248YK8VP33C0EDP5VFVC","ts":"2026-12-23T09:00:05.790Z"
 <!-- end of generated -->
 
 - `event:` names the frame. `id:` is there for `ledger` frames only. `data:` is one line of JSON, never more. An empty line ends the frame.
-- UTF-8. A character is never split between frames. At most `hello.frameBytes` bytes per frame.
+- UTF-8. A character is never split between frames. A frame has at most 64 KiB.
 - Skip frames whose `event` you do not know, and lines that begin with a colon.
 - Bytes arrive in any portions. Collect until the empty line, then parse.
 
 | Frame | `id` | What to do with it | May be missing |
 |---|---|---|---|
-| `hello` | no | First frame of every connection. Compare `project`, `instance` and `projection` | never |
+| `hello` | no | First frame of every connection. Compare `project`, `instance` and `projection`. Another `project` means another ledger: section 5.4. The other two: section 5.5 | never |
 | `ledger` | cursor | Apply once, in order. Section 8 | never |
 | `caught_up` | no | Everything up to `head` has been delivered; live from here | never |
 | `behind` | no | This connection could not keep up. Section 5.3 | never |
@@ -50,7 +50,7 @@ data: {"seq":3,"id":"01MAH2248YK8VP33C0EDP5VFVC","ts":"2026-12-23T09:00:05.790Z"
 | `status` | no | Replaces the state of the server | yes |
 | `delta` | no | Live text of the agent. Section 6 | yes |
 | `progress` | no | What a call is doing right now. For a spinner | yes |
-| `heartbeat` | no | The connection lives. Test `head` for a gap, section 4 | no, every 15 s |
+| `heartbeat` | no | The connection lives. Test `head` for a gap, section 4 | no, every `hello.heartbeatMs` |
 | `bye` | no | The server ends in good order. Section 7 | yes |
 
 Only `ledger` frames are facts. Everything else is lost on a disconnect and never repeated. A connection is **live** from `caught_up` until `behind` or its end. `session`, `job`, `status`, `delta` and `progress` come only while it is live. After every `caught_up` the server sends the present `status`, a `session` frame for each live session and a `job` frame for each active job, so that nothing has to be remembered.
@@ -96,7 +96,7 @@ GET /v1/events?after=41.394341ed29fb1e06
 
 ```text
 event: hello
-data: {"api":"1.0","projection":"label@1+render@1","project":"01MAH21YM0CXA6HMNSRCPSAD66","instance":"01MAH21YM053H7K33Q3SN5G9PS","from":"41.394341ed29fb1e06","head":"56.ba6423aa49b3d5cc","heartbeatMs":15000,"frameBytes":65536}
+data: {"api":"1.0","projection":"label@1+render@1","project":"01MAH21YM0CXA6HMNSRCPSAD66","instance":"01MAH21YM053H7K33Q3SN5G9PS","head":"56.ba6423aa49b3d5cc","heartbeatMs":15000}
 
 event: ledger
 id: 42.9837d0d2bfbd6d94
@@ -119,7 +119,7 @@ event: status
 data: {"state":"ready","warnings":[{"code":"durability_os","message":"Commits reach the operating system, not the storage device. A power cut can lose the last events."}],"upstreams":[]}
 
 event: session
-data: {"session":"01MAH2248V0RDRM8501A2Y1VYR","state":"running","turn":"01MAH22DSVD92DZE028Z62TCNX","steps":{"used":4,"limit":200},"pendingInputs":0,"pendingChecks":0}
+data: {"session":"01MAH2248V0RDRM8501A2Y1VYR","state":"running","turn":"01MAH22DSVD92DZE028Z62TCNX","steps":{"used":4,"limit":200},"unreadInputs":0,"pendingChecks":0}
 ```
 <!-- end of generated -->
 
@@ -127,7 +127,7 @@ data: {"session":"01MAH2248V0RDRM8501A2Y1VYR","state":"running","turn":"01MAH22D
 
 ### 5.2. Snapshot, then tail
 
-A client that starts does not replay. It reads `getProject` and whatever its screen shows, and opens the stream with the **smallest** `cursor` among those answers. Events that are already contained in a snapshot arrive again; applying them does no harm, because the client reacts to an event by reading (section 9), not by calculating.
+A client that starts does not replay. It reads `getProject` and whatever its screen shows, and opens the stream with the **smallest** `cursor` among those answers. Events that are already contained in a snapshot arrive again. For everything the client *reads* after an event (section 9) this does no harm. What it *adds* itself would double, and that is only the conversation: skip an event for the conversation if its `seq` is not greater than the `cursor` of the page of `listSessionItems` that is on the screen. The `seq` of an entry is that of the event that began it, so a later event of the same entry, such as `tool.completed`, changes the entry instead of adding one.
 
 After `caught_up`, if any `ledger` frame came before it, the client reads its visible projections once more. During a long replay it does not read after each event.
 
@@ -139,9 +139,9 @@ When a connection cannot keep up, the server sends `behind` and continues it fro
 
 - marks its projections as possibly out of date,
 - offers no approvals and sends none,
-- keeps stops and messages to the agent available.
+- offers only the commands that `tui-guide.md`, section 3.1, lists for this state.
 
-The second `caught_up` is treated like the first: read the visible projections again, then go on as usual. In the recorded session this happens on the second connection.
+The second `caught_up` is treated like the first: read the visible projections again, then go on as usual. In the recorded session this happens once, during the audit.
 
 ### 5.4. Another history
 
@@ -156,8 +156,8 @@ HTTP/1.1 409
     "code": "history_diverged",
     "message": "This ledger does not have the event at that position.",
     "applied": "no",
-    "requestId": "01MAH26FYKXBAXA4C77WGTJH9J",
-    "details": {"head": "177.cf3f9b80ebe26f35"}
+    "requestId": "01MAH26B3940PQ46CCDGXQWTQJ",
+    "details": {"head": "175.55e6d63415ae92b5"}
   }
 }
 ```
@@ -200,19 +200,19 @@ data: {"seq":8,"id":"01MAH224WP6QBVPVBS4Q38JM3F","ts":"2026-12-23T09:00:06.422Z"
 <!-- generated: frames 1:session, 1:progress, 2:job, 1:status, 2:heartbeat, 2:bye -->
 ```text
 event: session
-data: {"session":"01MAH2248V0RDRM8501A2Y1VYR","state":"idle","steps":{"used":0,"limit":200},"pendingInputs":0,"pendingChecks":0}
+data: {"session":"01MAH2248V0RDRM8501A2Y1VYR","state":"idle","steps":{"used":0,"limit":200},"unreadInputs":0,"pendingChecks":0}
 
 event: progress
 data: {"session":"01MAH2248V0RDRM8501A2Y1VYR","call":"01MAH224AQ4E6P92K7BWQ6XY4V","phase":"thinking"}
 
 event: job
-data: {"job":"01MAH22QC9ADKWCYCM8A5YJCPX","kind":"audit","state":"running","document":"retrieval-grounding","createdAt":"2026-12-23T09:00:25.350Z","startedAt":"2026-12-23T09:00:25.350Z","cancelRequested":false,"progress":{"phase":"checking claims","done":0,"total":5}}
+data: {"job":"01MAH22QC9ADKWCYCM8A5YJCPX","kind":"audit","state":"running","revision":1,"document":"retrieval-grounding","createdAt":"2026-12-23T09:00:25.350Z","startedAt":"2026-12-23T09:00:25.350Z","cancelRequested":false,"progress":{"phase":"checking claims","done":0,"total":5}}
 
 event: status
 data: {"state":"ready","warnings":[{"code":"durability_os","message":"Commits reach the operating system, not the storage device. A power cut can lose the last events."}],"upstreams":[]}
 
 event: heartbeat
-data: {"head":"177.cf3f9b80ebe26f35","at":"2026-12-23T09:02:01.174Z"}
+data: {"head":"175.55e6d63415ae92b5","at":"2026-12-23T09:02:01.164Z"}
 
 event: bye
 data: {"reason":"stopping"}
@@ -220,10 +220,10 @@ data: {"reason":"stopping"}
 <!-- end of generated -->
 
 - `session` has the whole short state. `waiting` appears when the work stands still for a provider, a registry or a free slot. For the question itself read `getSession`.
-- `job` is a `Job` without `result`. Read that with `getJob` once the state is final.
+- `job` is a `Job` without `result`. Read that with `getJob` once the state is final. Between a frame and an answer about the same job the higher `revision` is newer.
 - `status` is a `ServerStatus`. With `state: "read_only"` the client blocks commands.
-- `heartbeat` is queued behind the events up to its `head`. If nothing at all arrives for 45 seconds, close and reconnect. A disk that hangs stops heartbeats as well.
-- `bye` ends the connection in good order. `restarting`: a new server follows, reconnect with a random wait. `stopping`: a person stopped the server; start it again only after a key press. A connection that ends **without** `bye` means a crash or a lost connection. Only then may a client run the launcher by itself.
+- `heartbeat` is queued behind the events up to its `head`. If nothing at all arrives during three times `hello.heartbeatMs`, close and reconnect. A disk that hangs stops heartbeats as well.
+- `bye` ends the connection in good order. `restarting`: a new server follows, reconnect with a random wait; if none answers within 30 s, offer to run the launcher. `stopping`: a person stopped the server; start it again only after a key press. A connection that ends **without** `bye` means a crash or a lost connection. Only then may a client run the launcher by itself.
 
 ## 8. Ledger events
 
@@ -330,7 +330,7 @@ One example of every type is in [examples/events.sse.jsonl](examples/events.sse.
 | `release.signed` | The human signed. The files of `build` are published as they are. | `release`, `document`, `build`, `documentHash` | ir, statement; *documentHash* |
 | `bundle.exported` | A bundle was written to `bundles/`. | `file`, `sha256`, `bytes`, `format`, `profile` (draft, release, check-bib), `document?`, `release?` | head, included |
 | `queue.item_created` | Something needs the human. | `item`, `document`, `priority`, `kind`, `claim?`, `source?`, `check?` |  |
-| `human.decided` | The human decided. Fields depend on `decision`. | `decision`, `claim?`, `version?`, `item?`, `check?`, `source?`, `release?`, `obligation?`, `plan?`, `files?`, `services?` | on, comment, observed, reason, replaces |
+| `human.decided` | The human decided. Fields depend on `decision`. | `decision`, `claim?`, `version?`, `item?`, `check?`, `source?`, `release?`, `obligation?`, `plan?`, `files?`, `services?` | on, against, comment, observed, reason, replaces |
 
 ### Service
 
@@ -344,16 +344,19 @@ One example of every type is in [examples/events.sse.jsonl](examples/events.sse.
 
 ## 9. What to read after an event
 
-React by reading a projection again, not by computing it. Wait 100 ms after the first event to collect the ones that follow, send at most one request per projection at a time, and send `If-None-Match`. Read only what is on the screen. If an answer has an older `cursor` than the copy the client holds, it arrived late: drop it.
+React by reading a projection again, not by computing it. Wait 100 ms after the first event to collect the ones that follow, send at most one request per projection at a time, and send `If-None-Match` where the last answer had an `ETag`. Read only what is on the screen. If an answer has an older `cursor` than the copy the client holds, it arrived late: drop it.
 
-Whatever `affected` names is read again after any event, besides what the table says.
+Two things hold after every event, besides what the table says:
+
+- Whatever `affected` names is read again.
+- An open release is read again (`getRelease`) after every event that can make it `stale`: these are marked with ® in the table, and all events with `affected`. A release that is no longer on the screen need not be read.
 
 | After | Read or do |
 |---|---|
 | `project.initialized`, `handle.issued`, `bibkey.assigned`, `probe.recorded` | nothing |
-| `config.recorded`, `policy.recorded`, `glossary.updated` | `getProject` |
+| `config.recorded`, `policy.recorded`, `glossary.updated` ® | `getProject` |
 | `document.created` | `listDocuments` |
-| `document.branch_selected` | `getDocument`, `renderDocument` |
+| `document.branch_selected` ® | `getDocument`, `renderDocument` |
 | `plan.recorded` | `getPlan` when it is on the screen |
 | `plan.confirmed` | `getPlan`, `getSession` |
 | `session.started`, `session.branched` | `listSessions` |
@@ -364,7 +367,7 @@ Whatever `affected` names is read again after any event, besides what the table 
 | `model.responded` | end of live text; on `outcome: error` discard it |
 | `assistant.visible` | replace the live text of `call` |
 | `tool.called` | add an activity line |
-| `tool.completed`, `tool.failed`, `tool.denied` | complete the line |
+| `tool.completed`, `tool.failed`, `tool.denied` | complete the line. For `write_section`, `revise` and `shell` read the newest page of `listSessionItems`: only there are `diagnostics`, `exit` and the changed files |
 | `exec.started` | `listShellRuns` |
 | `exec.completed` | `listShellRuns`, `getWorkspace` |
 | `workspace.written`, `workspace.observed` | `getWorkspace` |
@@ -372,27 +375,15 @@ Whatever `affected` names is read again after any event, besides what the table 
 | `source.registered` | `listSources` |
 | `source.merged` | `listSources`; follow `into` |
 | `snapshot.stored`, `snapshot.extracted`, `fragments.segmented` | `getSource` when open |
-| `claim.asserted` | `renderDocument` |
-| `claim.revised`, `claim.retracted` | `renderDocument`, `getClaim` when open |
+| `claim.asserted` ® | `renderDocument` |
+| `claim.revised`, `claim.retracted` ® | `renderDocument`, `getClaim` when open |
 | `claim.parked`, `claim.escalated` | `getClaim` when open |
-| `check.recorded` | what `affected` names; `getSource` for a source |
-| `audit.started`, `audit.completed`, `document.submitted`, `document.built`, `release.started` | `getDocument` |
+| `check.recorded` ® | what `affected` names; `getSource` for a source |
+| `audit.started`, `audit.completed`, `document.submitted`, `document.built`, `release.started` ® | `getDocument` |
 | `release.gated`, `release.sampled` | `getRelease` |
 | `release.signed` | `getRelease`, `getDocument` |
 | `bundle.exported` | `getDocument`, `getRelease` when open |
-| `queue.item_created` | `listQueue` |
-| `human.decided` | `listQueue`, `getClaim` when open |
+| `queue.item_created` | `listQueue`. The items of an audit may come before it ends, and right after `audit.completed` |
+| `human.decided` ® | `listQueue`, `getClaim` when open |
 | `ledger.lock_recovered` | tell the human once |
 | `ledger.recovered` | tell the human once; with `lost` or `unprovenEnd`, say what it means |
-
-## 10. Rules for the server
-
-1. Publish after the sync, in the order of the ledger. An event that cannot be converted to its view is sent with `withheld: true` and empty `data`, and logged. It must not stop the stream.
-2. Encode a frame once and share it. A connection keeps a position in the shared buffer of 4,096 frames.
-3. Switching from replay to live has no gap and no repetition: read the ledger up to the end, then check under the same lock that nothing was added before joining the buffer.
-4. A connection outside the buffer gets `behind` and goes back to the file. At most 4 connections read history at the same time; the others have had their `hello` and wait.
-5. Join deltas of one call for up to 50 ms or 4 KiB. Drop `delta` and `progress` first when a connection is slow. Keep only the latest `session`, `job` and `status` frame per subject.
-6. Never drop a `ledger` frame, and never close a connection because it is behind. Close it when it has taken no bytes for 60 seconds.
-7. Cut long texts so that a frame stays within 65,536 bytes, at a code point boundary, with `truncated: true`.
-8. `heartbeat.head` is the last position queued on that connection, never the end of the ledger while something is still missing.
-9. A new event type without a view reaches clients as `withheld`. Tests must fail when a type of `packages/schema` has neither a view nor a decision to withhold it.

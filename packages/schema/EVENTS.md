@@ -86,7 +86,7 @@ JCS sorts keys by UTF-16 code units. Numbers are integers up to 2^53−1; probab
 
 1. **A payload does not repeat the envelope.** Who proposed a plan is the `actor` of `plan.recorded`; when a claim was made is its `ts`. Entities (`src/entities.ts`) have these fields, because entities are projections.
 2. **Actor.** `model` for what a model role produced (`claim.asserted`, `plan.recorded`, `check.recorded` of class M). `human` for decisions, confirmations, edits and signatures. `tool` for a verifier that is a program (MiniCheck). `kernel` for everything else, including `model.requested`, `model.responded` and `tool.*`; the model's actual identity is in the payload of `model.responded`.
-3. **IDs.** A field named after an entity (`claim`, `plan`, `trace`, `audit`, …) is the ULID the kernel gave that entity, not an event ID. Events are named by their `hash`: `human.decided.on`, `human.decided.replaces`, `model.requested.inputs` and `release.signed.statement.overrides`. An API may show event IDs to its clients instead; it knows both and translates.
+3. **IDs.** A field named after an entity (`claim`, `plan`, `trace`, `audit`, …) is the ULID the kernel gave that entity, not an event ID. `human.decided.against` is such an ID, too: that of a check. Events are named by their `hash`: `human.decided.on`, `human.decided.replaces`, `model.requested.inputs`, and in `release.signed.statement` every `decision`, `overrides` and `signedPlan`. An API may show event IDs to its clients instead; it knows both and translates.
 4. **A claim version is `{claim, version}`.** The ULID and the `c:` handle stay the same across revisions.
 5. **A missing follow-up means "still open".** A claim without its checks is pending, a `tool.called` without an end was interrupted. Events that must not be separated belong into one append with a `command`.
 6. **Texts live in blobs.** Messages, model traffic, source text, shell output and work files are `BlobRef`s. Exceptions, because `verify` and the bundle need them: the plan, search queries, claim lines with anchors and quotes, probe statements, reasons given by a human.
@@ -205,9 +205,12 @@ Any check may be `inconclusive` with `offline`, `timeout`, `registry_unavailable
 
 **Several results of one check.** Checks are repeated, and the ledger keeps every result. One of them counts:
 
-- Checks that can be computed from the ledger alone (binding, document, flags): the one computed from the present inputs, which is the last one after the last change of the claim, the glossary and the policy. An earlier one counts as missing.
+- Checks that can be computed from the ledger alone (binding, document, flags): the last one, if it was computed from the present inputs; otherwise it counts as missing until the check is recorded again. Most of them have no inputs that change under a claim version. D-NUM, D-NUM-AUTHORIAL and D-NUM-RUN read the glossary: a result from before the last `glossary.updated` by a person is outdated. These three, D-QUOTE-LEN and D-ACCESS read the policy: a result from a session under another policy is outdated.
 - Source checks: the last one. **Exception: a D-RETRACT that failed with `retracted` or `withdrawn` stays in force** until a later pass has `reinstated: true` or a person overrides it. A registry that suddenly returns an empty list does not undo a retraction.
 - Checker and auditor: the first verdict of one verifier (`actor` and `method` without `call`) on one claim version. Later ones count only where the earlier ones failed for technical reasons: `offline`, `timeout`, `worker_unavailable`, `checker_error`, `malformed_output`, `provider_refusal`, `provider_error`, `model_mismatch`. Otherwise one could ask until the answer pleases.
+- **Auditor.** An M-SUPPORT-AUDIT counts only if it was given during an audit of the document by the auditor of the session that looks at it: between `audit.started` and its `audit.completed`, with the same `auditor` (apart from `endpoint`) as in `session.started.roles` and the same `prompt` as in `session.started.prompts`. So the verdicts of another auditor wait until that auditor is configured again, and with `none` no verdict counts. If several verifiers answered in such audits, the one of the last answer that is not a technical failure is in office. A `fail` counts at once, a `pass` only after such an audit with the outcome `completed` has ended behind it, because only then it is known how many probes this auditor caught; until then the check is missing.
+
+A `check.recorded` about a claim names a session: the one in whose history the version stands. Two branches can both have a version 2 of the same claim, so a result without a session counts for neither. Results of class D count only with `actor.kind: "kernel"`, a verdict of the auditor only from a `tool` or from a `model` in the role `auditor`.
 
 `H-SIGN-RELEASE` is how reports show `release.signed` in a list of checks; it is not recorded as `check.recorded`.
 
@@ -222,9 +225,39 @@ Flags of D-ID on a pass say what is not quite as registered: `title_variant`, `t
 - A build follows from the events before its `document.built`. New citation keys and D-PREMISES results are therefore recorded in an earlier append.
 - `release` is created by the first `release.started`; repeated runs of the gate keep it until the document changes. A `release.started` without a later `release.gated` is a run that was interrupted or cancelled.
 - **Sample.** `population` lists the claims a sample was drawn from, in the order the draw used, so that `verify` can repeat the draw with `seed`. The labels change with every decision on the sample, so the population cannot be found out later by its label. The sample of a release is the union of `claims` of all its `release.sampled`; nothing is ever removed from it.
-- **Obligations.** An obligation contains whatever a person has to know to accept it. For a weak auditor that is `probes {caught, total}`.
+- **Obligations.** An obligation contains whatever a person has to know to accept it. For a weak auditor that is `probes {caught, total}`. `release.gated` lists those that are neither met nor acknowledged; `ready` has none.
 - `release.signed` signs `ir`, `build` and `statement` together. The signer is the `actor`. `build` is the `document.built` of the last run of the gate; the published files are written from its blobs, never built again.
 - `bundle.exported.head` is the last event inside the bundle.
+
+### What the signature covers
+
+`statement` is what the person has in front of them before signing. It names every decision that changed a label of this document or removed an obligation of this release, also those of weeks ago. It follows from the events before `release.signed`, so `verify` computes it again and compares. The order within a list says nothing, and an empty list says "none".
+
+Spec 9.5 has `authorial`, `acceptedUnverified`, `overrides`, `rejected` and `webSources`. The other fields were added, because the person would otherwise sign without seeing what they let pass earlier.
+
+"In force" is the last `human.decided` on a claim version, `override` aside.
+
+| List | What belongs in it |
+|---|---|
+| `authorial` | Claims in the document with the label `authorial`. |
+| `acceptedUnverified` | Claims in the document with the label `accepted_unverified`. |
+| `signed` | Claims in the document with a `sign` without `against` in force, whether or not the label needed it: inferences, paraphrases that the auditor passed or could not decide, authorial claims with digits. The last kind is in `authorial`, too. |
+| `signedAgainstAuditor` | Claims in the document with a `sign` with `against` in force; `against` and `reason` repeat the decision. Such a claim is not in `signed`. |
+| `overrides` | The overrides that lift a result of a claim in the document. |
+| `acknowledged` | The obligations that the last run of the gate found and an `acknowledge` of this release covers. `obligation` repeats the decision. An acknowledgement whose obligation was not found again has no effect and is not listed. |
+| `rejected` | Claims left out with the label `rejected`, as in `document.built.labels`. |
+| `retracted` | Claims a person took out by `retract`. `document.built.labels` does not have them, so without this list an error found in the sample would show nowhere. What the model withdrew itself is not listed. |
+| `webSources` | The web pages that claims in the document rest on. |
+| `glossaryTerms` | The terms of the glossary that exempted a number in a claim of the document, each with these claims. See below. |
+| `signedPlan` | The `sign_plan` of the confirmed plan. Absent if the policy does not ask for it. |
+
+Two kinds of decisions are in no list. `request_revision` takes back an earlier decision and approves nothing; `consent_online` changes no label and no obligation. The policy is covered by `build`. A new value of `decision` needs a place here, or a reason to have none.
+
+**When a term exempted a number.** The glossary lifts a failure of D-NUM and the flag of D-NUM-AUTHORIAL, and promise 2 of the spec names it as the exception. The glossary in force at the signature counts, whether a term comes from the policy or from `glossary.updated`. A term is listed with a claim if it covers, in the typed text of the claim, a number that the check of that claim would not have accepted with an empty glossary:
+
+- For D-NUM that is a number which the evidence lacks or has only with other units; for D-NUM-AUTHORIAL it is every number. "GPT-4" in a claim whose fragment has a 4 of its own exempted nothing.
+- If several terms cover the same number, all of them are listed. Do not compare the results with and without one term: with "GPT-4" and "GPT-4 Turbo" in the glossary, each could go without a change, and neither would be shown.
+- A term that exempted nothing in this document stays out. The glossary belongs to the project, and its other terms may tell what other documents are about.
 
 ## People
 
@@ -235,6 +268,13 @@ Flags of D-ID on a pass say what is not quite as registered: `title_variant`, `t
 `replaces` is the `hash` of the earlier `human.decided` that this decision takes the place of. The ledger order decides anyway; `replaces` shows that the person knew of the earlier one.
 
 `on` is the `hash` of the `claim.asserted` or `claim.revised` event the person looked at. An `override` lifts one source check for one claim version, and only while a repeated check gives the same `observed` result.
+
+**Signing against the auditor.** A `sign` that contradicts the auditor names the verdict in `against`, the `check` of its `check.recorded`, and says why in `reason`. A schema sees one event and can only tie the two fields to each other. The rest is a rule for the command that records the decision, and `verify` checks it:
+
+- `against` is there exactly if, at this point of the ledger, the M-SUPPORT-AUDIT result that counts for this claim version is a `fail`, and it names that result. A contradiction without a reason breaks the rule, and so does a reason where nothing was contradicted.
+- **Decision, overrides spec 6.8 and 9.5: a signature lifts only the `fail` it names**, as an `override` lifts only what it `observed`. If another `fail` counts later, from a new auditor or after a technical failure, the claim is `rejected[M]` until the person signs again, now with `against` and `replaces`. The same holds for a signature given before there was any verdict. Otherwise it would outrank a verdict that nobody has read. In the label function of spec 6.8 any `sign` on the version comes before the verdict of the auditor, and spec 9.5 lets a person bring back a rejected paraphrase without naming the verdict or a reason. Both are replaced by the rule here: for the label, `decision(version) == sign` holds only if the counting verdict is no `fail` or is the one in `against`.
+
+Every `fail` of the auditor that counts against a claim in a signed document is therefore in `statement.signedAgainstAuditor`.
 
 ## Service
 

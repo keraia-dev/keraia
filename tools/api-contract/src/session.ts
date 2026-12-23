@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Ledger } from "../../../packages/kernel/src/core/index.ts";
 import { PROJECT_EVENTS } from "../../../packages/schema/src/index.ts";
-import { viewFields, viewTypes } from "./contract.ts";
+import { route, viewFields, viewTypes } from "./contract.ts";
 const jcs = (v: any): string =>
   v === null || typeof v !== "object"
     ? JSON.stringify(v)
@@ -55,10 +55,19 @@ process.on("exit", () => rmSync(folder, { recursive: true, force: true }));
 let ledger: any;
 const runtime = { now: () => clock, random: (size: number) => new Uint8Array(bytesOf("event" + ctr++, size)), sync: () => {} };
 export const L: any[] = [];
+/** What the recorded connections of the client received, connection by connection. */
 export const timeline: any[] = [];
+/**
+ * What the server published, whoever listened. `by`: written together with the answer to that exchange. `after`: work
+ * that followed it.
+ */
+export const published: any[] = [];
+let commandRunning = false,
+  onStage = false;
 let conn = 0,
   live = false,
-  lastHttp = 0;
+  lastHttp = 0,
+  lastCommand = 0;
 export const cursorOf = (e: any) => `${e.seq}.${e.hash.slice(7, 23)}`;
 export const head = () => cursorOf(L.at(-1));
 const KERNEL = { kind: "kernel", version: "0.1.0" },
@@ -69,11 +78,22 @@ const model = (role: string) =>
     : { kind: "model", role, provider: "faux", model: "example-generator-1", family: "example/alpha" };
 let behind = false;
 const EPHEMERAL = new Set(["session", "job", "status", "delta", "progress"]);
-const frame = (f: any, delay = 5) => {
+/** To this connection only: greetings, and the present state after `caught_up`. */
+const tell = (f: any, delay = 5) => {
   tick(delay);
   if (conn && !(behind && EPHEMERAL.has(f.event))) timeline.push({ kind: "frame", connection: conn, afterExchange: lastHttp, at: clock, frame: f });
 };
+const publish = (f: any) => {
+  if (!onStage) return;
+  published.push({ n: published.length + 1, [commandRunning ? "by" : "after"]: lastCommand, at: clock, frame: clean(f) });
+  record();
+};
+const frame = (f: any, delay = 5) => {
+  tell(f, delay);
+  publish(f);
+};
 let labelsBefore = "";
+let changedAt = "";
 let docId: string | null = null;
 function viewOf(e: any, extra: any) {
   const names = viewFields(e.type);
@@ -96,7 +116,7 @@ function emit(type: string, data: any, o: { session?: string | null | undefined;
   views.push({ v, e });
   const after = labelSnapshot();
   let lc: any;
-  if (live && after !== labelsBefore) {
+  if (after !== labelsBefore) {
     const a = new Map(JSON.parse(labelsBefore || "[]")),
       changed = JSON.parse(after)
         .filter(([k, x]: any) => a.get(k) !== x)
@@ -108,7 +128,10 @@ function emit(type: string, data: any, o: { session?: string | null | undefined;
     if (changed.length) lc = { claims: changed, more: false };
   }
   labelsBefore = after;
-  if (live) frame({ event: "ledger", id: cursorOf(e), data: lc && !behind ? { ...v, affected: lc } : v }, 2);
+  if (/^(document|claim|release|check|human)\./.test(type)) changedAt = e.ts;
+  const full = lc ? { ...v, affected: lc } : v;
+  if (live) tell({ event: "ledger", id: cursorOf(e), data: behind ? v : full }, 2);
+  publish({ event: "ledger", id: cursorOf(e), data: full });
   return e;
 }
 export const exchanges: any[] = [];
@@ -135,13 +158,17 @@ function http(name: string, method: string, path: string, body: any, status: num
   });
   exchanges.push(x);
   if (cmd || o.sse) lastHttp = n;
+  if (cmd) lastCommand = n;
   ex[name] = { request: body, response: res, status, method, path };
   return x;
 }
 /** Records the exchange before its events, then fills in the response that was computed after them. */
 function command(name: string, method: string, path: string, body: any, status: number, run: () => any, o: any = {}) {
   const x = http(name, method, path, body, status, {}, o);
+  commandRunning = true;
   const res = clean(run());
+  commandRunning = false;
+  record();
   x.response.body = res;
   ex[name].response = res;
   return res;
@@ -178,13 +205,15 @@ const srcs: any = {
   },
 };
 let S: any = null;
+export let trace: any = null;
 export let plan: any = null;
 export const plans: any[] = [];
 const claims: any[] = [];
 const audits: any[] = [];
 const queue: any[] = [];
 const items: any[] = [];
-let builds: any = null,
+let builds: any = null, // the build whose files are in out/
+  stored: any = null, // the last one recorded; the gate builds without writing files
   releases: any[] = [],
   bundle: any = null,
   docState = "draft",
@@ -199,7 +228,7 @@ const label = (c: any): any => {
   if (c.kind === "quote") return { label: "verified", by: "D" };
   if (c.kind === "paraphrase") {
     if (!v.checker) return { label: "pending", missing: ["M-SUPPORT-CHECK"] };
-    if (c.decision?.decision === "sign") return { label: "verified", by: "H" };
+    if (c.decision?.decision === "sign" && (v.auditor?.verdict !== "fail" || c.decision.against === v.auditor.check)) return { label: "verified", by: "H" };
     if (!v.auditor) return { label: "pending", missing: ["M-SUPPORT-AUDIT"] };
     return v.auditor.verdict === "pass" ? { label: "verified", by: "M" } : { label: "rejected", by: "M", reason: v.auditor.reason };
   }
@@ -242,7 +271,7 @@ const segs = (c: any) => {
   return out;
 };
 const claimState = (c: any) => ({ claim: c.claim, version: c.version, handle: c.handle, kind: c.kind, state: c.lifecycle, ...label(c), flags: c.flags, basis: basis(c) });
-const decisionView = (d: any) => (d ? clean({ event: d.event, decision: d.decision, by: { username: "researcher" }, at: d.at, comment: d.comment }) : null);
+const decisionView = (d: any) => (d ? clean({ event: d.event, decision: d.decision, by: { username: "researcher" }, at: d.at, against: d.against, reason: d.reason, comment: d.comment }) : null);
 const claimSummary = (c: any) =>
   clean({
     ...claimState(c),
@@ -267,14 +296,14 @@ const line = (k: string) => {
     access: "full_text",
     readAs: s.source,
     readVersion: "published",
-    identity: checkState("pass"),
-    integrity: { state: "clean", checkedAt: s.retractAt, registries: ["crossref", "openalex"] },
+    identity: checkState(s.checks?.some((x: any) => x.code === "D-ID") ? "pass" : "pending"),
+    integrity: s.retractAt ? { state: "clean", checkedAt: s.retractAt, registries: ["crossref", "openalex"] } : { state: "unknown", registries: [] },
     web: false,
   });
 };
 const auditorId = { method: "llm", provider: "faux", model: "example-auditor-1", family: "example/beta", relation: "different" },
   checkerId = { method: "llm", provider: "faux", model: "example-generator-1", family: "example/alpha", relation: "same" };
-const verifier = (r: any, identity: any) => (r ? clean({ state: r.verdict, reason: r.reason, issue: r.issue, identity, current: true, at: r.at }) : null);
+const verifier = (r: any, identity: any) => (r ? clean({ check: r.check, state: r.verdict, reason: r.reason, issue: r.issue, identity, current: true, at: r.at }) : null);
 const vector = (c: any) =>
   clean({
     binding: { state: "pass", problems: [] },
@@ -287,7 +316,13 @@ const actions = (c: any) => {
   const l = label(c);
   const a: any[] = [];
   const add = (d: string) => a.push({ decision: d, reasonRequired: false });
-  if (c.kind === "inference" ? l.label !== "rejected" : c.kind !== "authorial" || c.flags.includes("digits")) if (!c.decision) add("sign");
+  const against = c.auditor?.verdict === "fail" ? c.auditor.check : undefined;
+  if (c.kind !== "authorial" && l.by !== "D" && !c.decision)
+    a.push(
+      against
+        ? { decision: "sign", meaning: "overrules_auditor", reasonRequired: true, against }
+        : { decision: "sign", meaning: c.kind === "inference" ? "accepts_conclusion" : "confirms_support", reasonRequired: false },
+    );
   if (c.decision?.decision !== "reject") add("reject");
   if (l.label === "unverified") add("accept_unverified");
   add("request_revision");
@@ -367,7 +402,7 @@ const docSummary = () => ({
   state: docState,
   labels: counts(),
   openQueue: openQueue().length,
-  updatedAt: L.at(-1).ts,
+  updatedAt: changedAt,
 });
 const auditView = (a: any) =>
   clean({
@@ -399,13 +434,14 @@ const docFull = () =>
     cursor: head(),
     documentHash: docHash(),
     plan: plan.plan,
-    sections: [{ section: SEC, title: TITLE, claims: claims.map(claimState) }],
-    branches: [{ branch: S.branch, active: true, lastSeq: L.length - 1 }],
+    sections: claims.length ? [{ section: SEC, title: TITLE, claims: claims.map(claimState) }] : [],
+    branches: [{ branch: S.branch, active: true }],
     auditor: auditorId,
     releaseBlockers: [],
     output: {
       state: !builds ? "none" : builds.documentHash === docHash() && outdated().length === 0 ? "current" : "stale",
       build: builds?.build,
+      profile: builds?.profile,
       modified: [],
       outdated: builds ? outdated() : [],
     },
@@ -420,20 +456,12 @@ const render = () =>
     branch: S.branch,
     documentHash: docHash(),
     cursor: head(),
-    sections: [
-      {
-        section: SEC,
-        heading: rendered(claims[0]),
-        paragraphs: [
-          {
-            claims: claims
-              .slice(1)
-              .filter((c) => label(c).label !== "rejected")
-              .map(rendered),
-          },
-        ],
-      },
-    ],
+    sections: claims.slice(0, 1).map((heading) => ({
+      section: SEC,
+      heading: rendered(heading),
+      omitted: claims.filter((c) => label(c).label === "rejected").map((c) => ({ ...claimState(c), paragraph: 0 })),
+      paragraphs: [{ claims: claims.slice(1).filter((c) => label(c).label !== "rejected").map(rendered) }],
+    })),
   });
 const queueItem = (q: any) => {
   const c = claims.find((x) => x.claim === q.claim)!;
@@ -479,7 +507,6 @@ const sesSummary = () =>
     pausedFor: S.pausedFor,
     startedAt: S.startedAt,
     endedAt: undefined,
-    lastSeq: L.length - 1,
   });
 const sesFull = () =>
   clean({
@@ -489,16 +516,16 @@ const sesFull = () =>
     steps: { used: S.steps, limit: 200 },
     autoConfirmPlan: false,
     awaiting: S.awaiting ?? null,
-    pendingInputs: [],
+    pendingInputs: items.filter((i) => i.kind === "user_message" && !i.delivered).map((i) => ({ input: i.input, mode: i.mode, text: i.text, at: i.at })),
     pendingChecks: S.pendingChecks,
-    live: null,
+    live: S.live ? { call: S.live.call, attempt: 1, length: [...S.live.text].length, content: work(S.live.text, marksOf(S.live.text)) } : null,
     roles,
     tools: TOOLS,
     sandbox,
     usage: usageList(),
   });
-const activity = () =>
-  frame({
+const activity = () => frame(sessionFrame());
+const sessionFrame = () => ({
     event: "session",
     data: clean({
       session: S.session,
@@ -506,7 +533,7 @@ const activity = () =>
       pausedFor: S.pausedFor,
       turn: S.state === "running" ? S.turn : undefined,
       steps: { used: S.steps, limit: 200 },
-      pendingInputs: 0,
+      unreadInputs: items.filter((i) => i.kind === "user_message" && !i.delivered).length,
       pendingChecks: S.pendingChecks,
     }),
   });
@@ -532,6 +559,7 @@ const jobView = (j: any, full = false) =>
     job: j.job,
     kind: j.kind,
     state: j.state,
+    revision: j.revision,
     document: j.document,
     createdAt: j.createdAt,
     startedAt: j.startedAt,
@@ -552,6 +580,102 @@ const API = { major: 1, minor: 0, stability: "preview" },
 const work = (text: string, marks: any[] = []) => ({ channel: "work", verified: false, text, marks, truncated: false });
 const marksOf = (t: string) =>
   [...t.matchAll(/\d+%?/g)].map((m) => ({ start: [...t.slice(0, m.index)].length, end: [...t.slice(0, m.index! + m[0].length)].length, kind: "number" }));
+const citedBy = (k: string) => claims.filter((c) => c.evidence.some((e: any) => e.s === k)).length;
+const sourceSummary = (k: string) => clean({ ...line(k), license: srcs[k].license, redistributable: srcs[k].license !== null, bibkey: srcs[k].bibkey, citedBy: citedBy(k) });
+const sourceFull = (k: string) => {
+  const s = srcs[k];
+  return clean({
+    ...sourceSummary(k),
+    cursor: head(),
+    aliases: [],
+    url: `https://doi.org/${s.source.slice(4)}`,
+    host: "doi.org",
+    snapshots: s.stored ? [{ ...s.stored, fragments: s.fragment ? 2 : 0, firstFragment: s.fragment }] : [],
+    checks: s.checks,
+  });
+};
+const fragmentView = (k: string, second = false) => {
+  const s = srcs[k];
+  const both = [
+    { fragment: s.fragment, text: s.text },
+    { fragment: s.fragment2, text: s.next },
+  ];
+  const [own, other] = second ? both.toReversed() : both;
+  return { ...own, source: s.source, snapshot: s.snapshot, readAs: s.source, page: s.page, section: s.section, flags: [], before: second ? [other] : [], after: second ? [] : [other] };
+};
+const searchSummary = () => ({
+  trace: trace.trace,
+  handle: trace.handle,
+  session: S.session,
+  at: trace.at,
+  query: trace.query,
+  registries: [
+    { registry: "openalex", outcome: "ok", count: 41 },
+    { registry: "crossref", outcome: "undetermined", reason: "rate_limited" },
+  ],
+  web: false,
+  opened: ["a", "b"].filter((k) => srcs[k].snapshot).length,
+});
+const searchFull = () => ({
+  ...searchSummary(),
+  cursor: head(),
+  results: ["a", "b"].map((k) => ({
+    handle: srcs[k].handle,
+    source: srcs[k].source,
+    title: srcs[k].title,
+    authors: srcs[k].authors,
+    year: srcs[k].year,
+    opened: srcs[k].snapshot !== undefined,
+  })),
+});
+const itemViews = () => items.map(({ p, ...i }: any) => clean(p ? { ...i, state: p.state } : i));
+const page = (list: any[], extra: any = {}) => ({ items: list, nextPage: null, ...extra, cursor: head() });
+
+// ---- everything the server could be asked, as it changes. The mock in docs/api/examples answers queries from this.
+/** `set`: fields that are new or different after frame `from`. `drop`: fields that are gone. `put`: conversation entries, by `seq`. */
+export const states: any[] = [];
+/** Numbers of the frames before which the recorded client lost its connection, fell behind, and had caught up. */
+export const faults: any = {};
+const known = new Map<string, Map<string, string>>();
+const hasETag = (path: string): boolean => route("GET", path)?.op.responses["200"].headers?.ETag !== undefined;
+function projections(): [string, any][] {
+  const registered = ["a", "b"].filter((k) => srcs[k].checks);
+  const list: [string, any][] = [
+    ["/v1/project", project()],
+    ["/v1/documents", page(docCreated ? [docSummary()] : [])],
+    ["/v1/sessions", page(S ? [sesSummary()] : [])],
+    ["/v1/jobs", { items: jobs.map((j) => jobView(j)) }],
+    ["/v1/queue", S ? queuePage() : page([], { total: 0, counts: [] })],
+    ["/v1/searches", page(trace?.query ? [searchSummary()] : [])],
+    ["/v1/sources", page(registered.map(sourceSummary), { total: registered.length })],
+  ];
+  for (const p of plans) list.push([`/v1/plans/${p.plan}`, planView(p)]);
+  if (S) list.push([`/v1/sessions/${S.session}`, sesFull()]);
+  if (docCreated) list.push([`/v1/documents/${DOC}`, docFull()], [`/v1/documents/${DOC}/render`, render()]);
+  for (const c of claims) list.push([`/v1/claims/${c.claim}`, claimFull(c)]);
+  for (const j of jobs) list.push([`/v1/jobs/${j.job}`, jobView(j, true)]);
+  for (const r of releases) list.push([`/v1/releases/${r.release}`, relFull(r)]);
+  if (trace?.query) list.push([`/v1/searches/${trace.trace}`, searchFull()]);
+  for (const k of registered) list.push([`/v1/sources/${encodeURIComponent(srcs[k].source)}`, sourceFull(k)]);
+  for (const k of registered) if (srcs[k].fragment) list.push([`/v1/fragments/${srcs[k].fragment}`, fragmentView(k)], [`/v1/fragments/${srcs[k].fragment2}`, fragmentView(k, true)]);
+  return list;
+}
+function record() {
+  if (!onStage || commandRunning) return;
+  const from = published.length;
+  const remember = (path: string, fields: [string, any][], how: (changed: [string, any][], gone: string[]) => any) => {
+    const before = known.get(path) ?? new Map<string, string>();
+    const now = new Map(fields.map(([key, value]) => [key, JSON.stringify(value)]));
+    const changed = fields.filter(([key]) => before.get(key) !== now.get(key));
+    const gone = [...before.keys()].filter((key) => !now.has(key));
+    if (changed.length + gone.length > 0 || !known.has(path)) states.push({ from, path, ...how(changed, gone) });
+    known.set(path, now);
+  };
+  // The position changes with every event. The mock fills it in.
+  for (const [path, { cursor, ...body }] of projections())
+    remember(path, Object.entries(clean(body)), (changed, gone) => ({ ...(!known.has(path) && { ...(cursor && { cursor: true }), ...(hasETag(path) && { etag: true }) }), set: Object.fromEntries(changed), ...(gone.length && { drop: gone }) }));
+  if (S) remember(`/v1/sessions/${S.session}/items`, itemViews().map((i: any) => [String(i.seq), i]), (changed) => ({ put: changed.map(([, item]) => item) }));
+}
 // ---- agent
 const unread: any[] = [];
 function call(role: string, stop: string, text?: string, o: any = {}) {
@@ -570,7 +694,13 @@ function call(role: string, stop: string, text?: string, o: any = {}) {
       epoch: role === "generator" ? S.epoch : undefined,
       inputs: role === "generator" && unread.length ? unread.map((x) => x.hash) : undefined,
     },
-    { extra: role === "generator" && unread.length ? { inputs: unread.map((x) => x.id) } : {}, session: role === "auditor" ? null : undefined },
+    {
+      extra: role === "generator" && unread.length ? { inputs: unread.map((x) => x.id) } : {},
+      session: role === "auditor" ? null : undefined,
+      apply: () => {
+        if (role === "generator") for (const x of unread.splice(0)) for (const i of items) if (i.input === x.id && i.kind === "user_message") i.delivered = true;
+      },
+    },
   );
   if (role === "generator") {
     activity();
@@ -578,8 +708,10 @@ function call(role: string, stop: string, text?: string, o: any = {}) {
   }
   if (text) {
     const cp = [...text];
-    for (let i = 0; i < cp.length; i += 48)
+    for (let i = 0; i < cp.length; i += 48) {
+      S.live = { call: id, text: cp.slice(0, i + 48).join("") };
       frame({ event: "delta", data: { session: S.session, call: id, attempt: 1, offset: i, text: cp.slice(i, i + 48).join(""), channel: "work", verified: false } }, 50);
+    }
   }
   const u = { input: 1200, output: text ? 60 : 140, cacheRead: 0, cacheWrite: 0 };
   const t = (usage[role] ??= { calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
@@ -591,8 +723,8 @@ function call(role: string, stop: string, text?: string, o: any = {}) {
     { call: id, attempt: 1, outcome: "ok", stop, model: model(role).model, family: model(role).family, raw: blob("raw" + id, "model_traffic"), usage: u },
     { delay: o.delay ?? 400, session: role === "auditor" ? null : undefined },
   );
-  if (role === "generator") for (const x of unread.splice(0)) for (const i of items) if (i.input === x.id && i.kind === "user_message") i.delivered = true;
   if (text) {
+    delete S.live;
     const marks = marksOf(text);
     emit(
       "assistant.visible",
@@ -627,9 +759,8 @@ function tool(name: string, summary: string, body: (inv: string) => any, o: any 
   emit(
     "tool.completed",
     { invocation: inv, output: blob("out" + inv, "model_traffic"), content: blob("content" + inv, "model_traffic"), durationMs },
-    { extra: { refs } },
+    { extra: { refs }, apply: () => Object.assign(it, { state: "completed", durationMs, refs, ...(o.diagnostics ? { diagnostics: o.diagnostics() } : {}) }) },
   );
-  Object.assign(it, { state: "completed", durationMs, refs, ...(o.diagnostics ? { diagnostics: o.diagnostics() } : {}) });
   return inv;
 }
 const check = (code: string, target: any, extra: any = {}, o: any = {}) => {
@@ -795,7 +926,8 @@ const build = (profile: string) => {
       session: null,
       extra: { documentHash: docHash() },
       apply: () => {
-        if (profile === "draft") builds = { build: id, documentHash: docHash(), labels: claims.map(labelLine) };
+        stored = { build: id, profile, documentHash: docHash(), labels: claims.map(labelLine) };
+        if (profile === "draft") builds = stored;
       },
     },
   );
@@ -810,13 +942,14 @@ const enqueue = (kind: string, priority: number, c: any) => {
   );
 };
 const startJob = (kind: string) => {
-  const j: any = { job: ulid(), kind, state: "running", document: DOC, createdAt: ts(), startedAt: ts() };
+  const j: any = { job: ulid(), kind, state: "running", revision: 1, document: DOC, createdAt: ts(), startedAt: ts() };
   jobs.unshift(j);
   return j;
 };
 const jobFrame = (j: any) => frame({ event: "job", data: jobView(j) });
 const endJob = (j: any, result: any) => {
   j.state = "succeeded";
+  j.revision++;
   j.endedAt = ts();
   delete j.progress;
   j.result = result;
@@ -845,6 +978,7 @@ function audit(trigger: string, targets: any[], fail?: any) {
   let done = 0;
   const step = () => {
     j.progress.done = ++done;
+    j.revision++;
     if (done % 2 === 0) jobFrame(j);
   };
   const probe = (kind: string) => {
@@ -938,7 +1072,6 @@ http(
   undefined,
   503,
   { error: { code: "starting", message: "The server is checking the ledger.", applied: "no", requestId: ulid(), retryAfterMs: 500, details: { done: 0, total: 3 } } },
-  { headers: { "Retry-After": "1" } },
 );
 http(
   "health",
@@ -999,6 +1132,7 @@ http("capabilities", "GET", "/v1/capabilities", undefined, 200, {
       "U+E0000..U+E007F",
     ],
     statusGlyphs: ["U+2611", "U+2612", "U+2705", "U+2713..U+2718", "U+274C", "U+274E", "U+1F5F8"],
+    statusWords: ["verified", "rejected", "unverified", "accepted unverified", "authorial", "pending"],
   },
 });
 http("project", "GET", "/v1/project", undefined, 200, project());
@@ -1008,32 +1142,31 @@ const connect = (name: string, after: string) => {
   conn++;
   const x = exchanges.at(-1);
   x.connection = conn;
-  frame(
-    {
-      event: "hello",
-      data: { api: "1.0", projection: PROJECTION, project: L[0].id, instance: INSTANCE, from: after, head: head(), heartbeatMs: 15000, frameBytes: 65536 },
-    },
-    1,
-  );
+  tell({ event: "hello", data: { api: "1.0", projection: PROJECTION, project: L[0].id, instance: INSTANCE, head: head(), heartbeatMs: 15000 } }, 1);
   const from = Number(after.split(".")[0]);
-  for (const { v, e } of views.slice(from + 1)) frame({ event: "ledger", id: cursorOf(e), data: v }, 0);
-  frame({ event: "caught_up", data: { head: head() } }, 0);
-  frame({ event: "status", data: status() }, 0);
-  if (S) activity();
-  for (const j of jobs.filter((j) => j.state === "running")) jobFrame(j);
+  for (const { v, e } of views.slice(from + 1)) tell({ event: "ledger", id: cursorOf(e), data: v }, 0);
+  tell({ event: "caught_up", data: { head: head() } }, 0);
+  tell({ event: "status", data: status() }, 0);
+  if (S) tell(sessionFrame());
+  for (const j of jobs.filter((j) => j.state === "running")) tell({ event: "job", data: jobView(j) });
   live = true;
 };
 /** The connection leaves the live mode: events without `affected`, no other frames, until it has caught up. */
 const fallBehind = () => {
-  frame({ event: "behind", data: { head: head() } });
+  tell({ event: "behind", data: { head: head() } });
+  faults.behind = published.length;
   behind = true;
 };
 const catchUp = () => {
   behind = false;
-  frame({ event: "caught_up", data: { head: head() } });
-  frame({ event: "status", data: status() });
-  activity();
+  tell({ event: "caught_up", data: { head: head() } });
+  tell({ event: "status", data: status() });
+  tell(sessionFrame());
+  faults.caughtUp = published.length;
 };
+for (const { v, e } of views) published.push({ n: published.length + 1, at: clock, frame: { event: "ledger", id: cursorOf(e), data: v } });
+onStage = true;
+record();
 connect("stream", head());
 command("createSession", "POST", "/v1/sessions", { document: DOC }, 201, () => {
   const id = ulid();
@@ -1154,7 +1287,6 @@ const resp = (r: string, b: string) => ({
     body: blob(r + b),
   },
 });
-export let trace: any;
 tool("search", "search: retrieval grounding unsupported statements", (inv) => {
   frame({ event: "progress", data: { session: S.session, invocation: inv, phase: "searching", done: 0, total: 2 } });
   trace = { trace: ulid(), handle: handle("q"), at: ts() };
@@ -1219,6 +1351,7 @@ const read = (k: string) =>
       },
     );
     s.snapshot = sha("pdf" + k);
+    s.stored = { snapshot: s.snapshot, readAs: s.source, origin: "oa:unpaywall", access: "full_text", contentType: "application/pdf", bytes: 182344, fetchedAt: ts() };
     emit(
       "snapshot.stored",
       {
@@ -1250,8 +1383,7 @@ const read = (k: string) =>
       },
       { delay: 500 },
     );
-    s.fragment = ulid();
-    s.fragment2 = ulid();
+    const [first, second] = [ulid(), ulid()];
     const f = (id: string, t: string, at: number) => ({
       id,
       start: at,
@@ -1269,12 +1401,12 @@ const read = (k: string) =>
         text: sha("text" + k),
         segmenter: "segment@1",
         selectors: blob("sel" + k, "source_text", src),
-        fragments: [f(s.fragment, s.text, 9000), f(s.fragment2, s.next, 9200)],
+        fragments: [f(first, s.text, 9000), f(second, s.next, 9200)],
       },
-      { extra: { count: 2 } },
+      { extra: { count: 2 }, apply: () => Object.assign(s, { fragment: first, fragment2: second }) },
     );
     check("D-SNAPSHOT-ID", { source: s.source, snapshot: s.snapshot }, {}, { apply: keep });
-    emit("bibkey.assigned", { source: s.source, key: s.key });
+    emit("bibkey.assigned", { source: s.source, key: s.key }, { apply: () => (s.bibkey = s.key) });
     p("reading");
     call("extractor", "end", undefined, { delay: 900 });
     emit(
@@ -1286,6 +1418,7 @@ const read = (k: string) =>
   });
 read("a");
 const dropAt = head();
+faults.cut = published.length;
 live = false;
 read("b"); // connection 1 is lost here
 connect("streamResumed", dropAt);
@@ -1356,7 +1489,6 @@ call("generator", "end", "The section is ready for your review. It has 5 claims 
 idle();
 {
   const done = audit("submit", [c1, c3], c3);
-  enqueue("inference", 1, c4);
   enqueue("auditor_rejected", 2, c3);
   done();
 }
@@ -1369,18 +1501,7 @@ http(
   `/v1/fragments/${srcs.b.fragment}?context=1`,
   undefined,
   200,
-  {
-    fragment: srcs.b.fragment,
-    source: srcs.b.source,
-    snapshot: srcs.b.snapshot,
-    readAs: srcs.b.source,
-    text: srcs.b.text,
-    page: srcs.b.page,
-    section: srcs.b.section,
-    flags: [],
-    before: [],
-    after: [{ fragment: srcs.b.fragment2, text: srcs.b.next }],
-  },
+  fragmentView("b"),
   { headers: { "Cache-Control": "private, max-age=31536000, immutable" } },
 );
 const settle = (c: any) => queue.filter((q) => q.claim === c.claim).forEach((q) => (q.done = true));
@@ -1399,7 +1520,7 @@ const decide = (name: string, d: any, c: any, after?: (e: any) => void, think = 
           session: null,
           actor: HUMAN,
           apply: (e) => {
-            c.decision = { event: e.id, decision: d.decision, at: e.ts, comment: d.comment, premises: c.premises ? premiseKey(c) : undefined };
+            c.decision = { event: e.id, decision: d.decision, at: e.ts, against: d.against, reason: d.reason, comment: d.comment, premises: c.premises ? premiseKey(c) : undefined };
             settle(c);
           },
         },
@@ -1473,7 +1594,6 @@ tool("revise", `revise ${c4.handle}`, () => {
     cm: c4.cm.replace("when answers are short", "when answers stay below 400 words"),
     parts: [{ t: "text", text: "Taken together, retrieval helps most when answers stay below 400 words." }],
   });
-  settle(c4);
   emit(
     "claim.revised",
     { claim: c4.claim, version: 2, ...content(c4), postAudit: true },
@@ -1515,6 +1635,7 @@ http("conflict", "POST", "/v1/human/decisions", { decisions: [{ decision: "sign"
 }, { seen: shownAt });
 http("claim", "GET", `/v1/claims/${c4.claim}`, undefined, 200, claimFull(c4));
 decide("decideSign", { decision: "sign", claim: c4.claim, version: 2, basis: basis(c4), item: item(c4) }, c4);
+decide("confirmRevision", { decision: "sign", claim: c3.claim, version: 2, basis: basis(c3), item: item(c3) }, c3);
 // ---- release
 const relSummary = (r: any) =>
   clean({
@@ -1525,20 +1646,31 @@ const relSummary = (r: any) =>
     validUntil: r.state === "ready" ? ts(Date.parse(r.gatedAt) + 86_400_000) : undefined,
     signedAt: r.signedAt,
   });
-const statement = () => ({ authorial: [claimSummary(c0)], acceptedUnverified: [], overrides: [], rejected: [], webSources: [] });
+const statement = () => ({
+  signedAgainstAuditor: [],
+  acceptedUnverified: [],
+  overrides: [],
+  acknowledged: [],
+  rejected: [],
+  retracted: [],
+  webSources: [],
+  glossaryTerms: [],
+  authorial: [claimSummary(c0)],
+  signed: claims.filter((c) => c.decision?.decision === "sign").map(claimSummary),
+});
 const pooled = { total: 6, caught: 6, rate: "1.0000", low: "0.5407", high: "1.0000" };
 const bound = (n: number) => (n ? (1 - Math.pow(0.05, 1 / n)).toFixed(4) : null);
 const relFull = (r: any) => {
-  const rev = r.sample.filter((c: any) => c.decision).length;
+  const rev = (r.sample ?? []).filter((c: any) => c.decision).length;
   return clean({
     ...relSummary(r),
     document: DOC,
     cursor: head(),
     basis: r.state === "ready" ? r.basis : undefined,
     staleReason: r.staleReason,
-    obligations: r.obligations,
-    sample: { population: 2, claims: r.sample.map((c: any) => ({ claim: c.claim, version: c.version })), reviewed: rev, errors: 0 },
-    statement: r.statement,
+    obligations: r.obligations ?? [],
+    sample: r.sample ? { population: r.sample.length, claims: r.sample.map((c: any) => ({ claim: c.claim, version: c.version })), reviewed: rev, errors: 0 } : null,
+    statement: r.statement ?? statement(),
     report: {
       audits: audits.map(auditView),
       probes: pooled,
@@ -1547,7 +1679,7 @@ const relFull = (r: any) => {
       auditorFamilies: ["example/beta"],
       relation: "different",
     },
-    files: files(),
+    files: r.obligations ? files() : [],
     bundle: r.bundle,
     notices: [],
   });
@@ -1619,7 +1751,7 @@ function gate(name: string) {
 const r1 = gate("startRelease");
 http("releaseBlocked", "GET", `/v1/releases/${r1.release}`, undefined, 200, relFull(r1));
 http("queueSample", "GET", `/v1/queue?document=${DOC}&kind=sample`, undefined, 200, queuePage("sample"));
-for (const [i, c] of r1.sample.entries()) decide("reviewSample" + (i + 1), { decision: "sign", claim: c.claim, version: c.version, basis: basis(c), item: item(c, "sample") }, c);
+for (const c of r1.sample) decide("reviewSample", { decision: "sign", claim: c.claim, version: c.version, basis: basis(c), item: item(c, "sample") }, c);
 const r2 = gate("startReleaseAgain");
 http("releaseReady", "GET", `/v1/releases/${r2.release}`, undefined, 200, relFull(r2));
 let fin: any;
@@ -1641,9 +1773,14 @@ command(
         statement: {
           authorial: st.authorial.map((c: any) => ({ claim: c.claim, version: c.version })),
           acceptedUnverified: [],
+          signed: st.signed.map((c: any) => ({ claim: c.claim, version: c.version, decision: L.find((e) => e.id === c.decision.event).hash })),
+          signedAgainstAuditor: [],
           overrides: [],
+          acknowledged: [],
           rejected: [],
+          retracted: [],
           webSources: [],
+          glossaryTerms: [],
         },
       },
       {
@@ -1666,6 +1803,7 @@ command(
 jobFrame(fin);
 const bBytes = 48213,
   headPos = { seq: L.length - 1, hash: L.at(-1).hash };
+builds = stored;
 bundle = {
   file: `bundles/${DOC}-${docHash().slice(7, 13)}.keraia-bundle.zip`,
   sha256: sha("bundle"),
@@ -1690,26 +1828,40 @@ emit(
     head: headPos,
     included: { chat: false, modelTraffic: false, work: false },
   },
-  { session: null, delay: 900, apply: (e) => (bundle.at = e.ts) },
+  {
+    session: null,
+    delay: 900,
+    apply: (e) => {
+      bundle.at = e.ts;
+      r2.bundle = bundle;
+    },
+  },
 );
-r2.bundle = bundle;
 endJob(fin, { bundle, notWritten: [] });
 http("job", "GET", `/v1/jobs/${fin.job}`, undefined, 200, jobView(fin, true));
 http("document", "GET", `/v1/documents/${DOC}`, undefined, 200, docFull(), { headers: { ETag: `W/"${head()}"` } });
-frame({ event: "heartbeat", data: { head: head(), at: ts(tick(9000)) } });
-frame({ event: "bye", data: { reason: "stopping" } }, 4000);
+onStage = false;
+tell({ event: "heartbeat", data: { head: head(), at: ts(tick(9000)) } });
+tell({ event: "bye", data: { reason: "stopping" } }, 4000);
 export const sessionExchanges = exchanges.length;
 // ---- single exchanges for operations the session does not use
-const cmd = (extra: any, changed = true) => ({ changed, cursor: head(), ...extra });
+/** A position after the end of the story, a new one for every example that records something. */
+let later = L.length - 1;
+const nextPosition = () => `${++later}.${sha("later" + later).slice(7, 23)}`;
+const cmd = (extra: any, changed = true) => ({ changed, cursor: changed ? nextPosition() : head(), ...extra });
+/** Work whose start the ledger does not note: the position stays. */
+const started = (extra: any) => ({ changed: true, cursor: head(), ...extra });
 const now = () => ts(tick(1000));
 live = false;
 conn = 0;
-const newJob = (kind: string, extra: any = {}) => clean({ job: ulid(), kind, state: "queued", document: DOC, createdAt: now(), cancelRequested: false, ...extra });
+const finished = (kind: string, result: any, extra: any = {}) => {
+  const createdAt = now();
+  return clean({ job: ulid(), kind, state: "succeeded", revision: 3, createdAt, startedAt: createdAt, endedAt: now(), cancelRequested: false, result, ...extra });
+};
+/** The same job as in the answer that started it. */
+const queued = ({ startedAt, endedAt, result, ...j }: any) => ({ ...j, state: "queued", revision: 1 });
 const err = (code: string, message: string, { applied = "no", ...extra }: any = {}) => ({ error: { code, message, applied, requestId: ulid(), ...extra } });
-const it2 = (() => {
-  const strip = items.map(({ p, ...i }: any) => (p ? { ...i, state: p.state } : i));
-  return clean(strip);
-})();
+const it2 = itemViews();
 http("documents", "GET", "/v1/documents", undefined, 200, { items: [docSummary()], nextPage: null, cursor: head() });
 http("sessions", "GET", "/v1/sessions?limit=20", undefined, 200, { items: [sesSummary()], nextPage: null, cursor: head() });
 http("items", "GET", `/v1/sessions/${S.session}/items?limit=8`, undefined, 200, { items: it2.slice(0, 8), nextPage: "b2xkZXI6MTAw", cursor: head() });
@@ -1752,8 +1904,6 @@ http(
   200,
   cmd({ document: { ...docSummary(), branch: twig.branch, state: "draft" } }),
 );
-http("audit", "POST", `/v1/documents/${DOC}/audit`, {}, 202, cmd({ job: newJob("audit") }, true));
-http("build", "POST", `/v1/documents/${DOC}/build`, { targets: ["review", "clean"], pdf: true }, 202, cmd({ job: newJob("build") }));
 http("claims", "GET", `/v1/claims?document=${DOC}&label=verified`, undefined, 200, {
   items: claims.filter((c) => label(c).label === "verified").map(claimSummary),
   nextPage: null,
@@ -1791,49 +1941,10 @@ http(
     details: { problems: [{ code: "D-ANCHOR", verdict: "fail", reason: "anchor_not_found" }] },
   }),
 );
-const srcSum = (k: string) => ({ ...line(k), license: srcs[k].license, redistributable: srcs[k].license !== null, bibkey: srcs[k].key, citedBy: k === "a" ? 1 : 2 });
-http("sources", "GET", `/v1/sources?document=${DOC}`, undefined, 200, { items: [srcSum("a"), srcSum("b")], nextPage: null, total: 2, cursor: head() });
-http("source", "GET", `/v1/sources/${encodeURIComponent(srcs.a.source)}`, undefined, 200, {
-  ...srcSum("a"),
-  cursor: head(),
-  aliases: [],
-  url: "https://doi.org/10.5555/keraia-fixture.a",
-  host: "doi.org",
-  snapshots: [
-    {
-      snapshot: srcs.a.snapshot,
-      readAs: srcs.a.source,
-      origin: "oa:unpaywall",
-      access: "full_text",
-      contentType: "application/pdf",
-      bytes: 182344,
-      fetchedAt: L.find((e) => e.type === "snapshot.stored").ts,
-      fragments: 2,
-      firstFragment: srcs.a.fragment,
-    },
-  ],
-  checks: srcs.a.checks,
-});
-const sSum = {
-  trace: trace.trace,
-  handle: trace.handle,
-  session: S.session,
-  at: trace.at,
-  query: trace.query,
-  registries: [
-    { registry: "openalex", outcome: "ok", count: 41 },
-    { registry: "crossref", outcome: "undetermined", reason: "rate_limited" },
-  ],
-  web: false,
-  opened: 2,
-};
-http("searches", "GET", `/v1/searches?document=${DOC}`, undefined, 200, { items: [sSum], nextPage: null, cursor: head() });
-http("search", "GET", `/v1/searches/${trace.trace}`, undefined, 200, {
-  ...sSum,
-  cursor: head(),
-  results: ["a", "b"].map((k) => ({ handle: srcs[k].handle, source: srcs[k].source, title: srcs[k].title, authors: srcs[k].authors, year: srcs[k].year, opened: true })),
-});
-http("importLibrary", "POST", "/v1/library/import", { from: "folder" }, 202, cmd({ job: newJob("library_import", { document: undefined }) }));
+http("sources", "GET", `/v1/sources?document=${DOC}`, undefined, 200, page(["a", "b"].map(sourceSummary), { total: 2 }));
+http("source", "GET", `/v1/sources/${encodeURIComponent(srcs.a.source)}`, undefined, 200, sourceFull("a"));
+http("searches", "GET", `/v1/searches?document=${DOC}`, undefined, 200, page([searchSummary()]));
+http("search", "GET", `/v1/searches/${trace.trace}`, undefined, 200, searchFull());
 http(
   "webUrls",
   "POST",
@@ -1848,24 +1959,14 @@ http(
   }),
 );
 http("glossary", "POST", "/v1/glossary", { add: ["ResNet-50"] }, 200, cmd({ glossary: ["GPT-4", "ResNet-50"], affected: { claims: [], more: false } }));
-http("bundle", "POST", "/v1/bundles", { document: DOC, includeChat: true }, 202, cmd({ job: newJob("export") }));
-http("verify", "POST", "/v1/bundles/verify", { file: bundle.file }, 202, cmd({ job: newJob("verify_bundle", { document: undefined }) }));
-http(
-  "bibliography",
-  "POST",
-  "/v1/bibliographies/check",
-  { name: "paper.bib", content: "@article{placeholder2023, title={Synthetic study A}, doi={10.5555/keraia-fixture.a}}", consentOnline: true, bundle: true },
-  202,
-  cmd({ job: newJob("check_bibliography", { document: undefined }) }),
-);
-const done = (kind: string, result: any, extra: any = {}) => {
-  const createdAt = now();
-  return clean({ job: ulid(), kind, state: "succeeded", createdAt, startedAt: createdAt, endedAt: now(), cancelRequested: false, result, ...extra });
-};
-const more: [string, any][] = [
+// Each answer that starts a job is followed by the job when it has ended.
+const more: [name: string, path: string, body: any, whenDone: string, job: any][] = [
   [
+    "importLibrary",
+    "/v1/library/import",
+    { from: "folder" },
     "jobImport",
-    done("library_import", {
+    finished("library_import", {
       import: {
         imported: 1,
         sources: ["file:sha256:" + sha("lib").slice(7)],
@@ -1875,8 +1976,11 @@ const more: [string, any][] = [
     }),
   ],
   [
+    "verify",
+    "/v1/bundles/verify",
+    { file: bundle.file },
     "jobVerify",
-    done("verify_bundle", {
+    finished("verify_bundle", {
       verification: {
         file: bundle.file,
         exit: 2,
@@ -1892,8 +1996,11 @@ const more: [string, any][] = [
     }),
   ],
   [
+    "bibliography",
+    "/v1/bibliographies/check",
+    { name: "paper.bib", content: "@article{placeholder2023, title={Synthetic study A}, doi={10.5555/keraia-fixture.a}}", consentOnline: true, bundle: true },
     "jobBibliography",
-    done("check_bibliography", {
+    finished("check_bibliography", {
       bibliography: {
         name: "paper.bib",
         sha256: sha("bib"),
@@ -1913,8 +2020,11 @@ const more: [string, any][] = [
     }),
   ],
   [
+    "build",
+    `/v1/documents/${DOC}/build`,
+    { targets: ["review", "clean"], pdf: true },
     "jobBuild",
-    done(
+    finished(
       "build",
       {
         build: {
@@ -1931,10 +2041,14 @@ const more: [string, any][] = [
       { document: DOC },
     ),
   ],
-  ["jobAudit", done("audit", { audit: auditView(audits[0]) }, { document: DOC })],
+  ["audit", `/v1/documents/${DOC}/audit`, {}, "jobAudit", finished("audit", { audit: auditView(audits[0]) }, { document: DOC })],
+  ["bundle", "/v1/bundles", { document: DOC, includeChat: true }, "jobExport", finished("export", { bundle: { ...bundle, file: bundle.file.replace(".keraia", "-chat.keraia"), sha256: sha("bundle with chat"), profile: "draft", release: undefined } }, { document: DOC })],
 ];
-for (const [n, j] of more) http(n, "GET", `/v1/jobs/${j.job}`, undefined, 200, j);
-const inter = clean({ ...newJob("audit"), state: "interrupted", startedAt: now(), endedAt: now() });
+for (const [name, path, body, whenDone, job] of more) {
+  http(name, "POST", path, body, 202, (name === "audit" ? cmd : started)({ job: queued(job) }));
+  http(whenDone, "GET", `/v1/jobs/${job.job}`, undefined, 200, job);
+}
+const { result: _none, ...inter } = finished("audit", undefined, { document: DOC, state: "interrupted" });
 http("jobs", "GET", "/v1/jobs", undefined, 200, { items: [inter, ...jobs.map((j) => jobView(j))] });
 http("cancelJob", "POST", `/v1/jobs/${jobs[0].job}/cancel`, {}, 200, cmd({ job: jobView(jobs[0]) }, false));
 const note = "# Notes\n",
@@ -1964,7 +2078,10 @@ http(
   "/v1/workspace/restore",
   { path: "notes.md", blob: sha("salt0"), expected: v1 },
   200,
-  cmd({ file: { path: "notes.md", kind: "file", bytes: 2, sha256: v0, changedBy: "human", changedSeq: L.length } }),
+  (() => {
+    const answer = cmd({});
+    return { ...answer, file: { path: "notes.md", kind: "file", bytes: 2, sha256: v0, changedBy: "human", changedSeq: later } };
+  })(),
 );
 http("runs", "GET", `/v1/workspace/runs?session=${S.session}`, undefined, 200, {
   items: [
@@ -1993,20 +2110,16 @@ http(
   `/v1/sessions/${S.session}/input`,
   { text: "Add one more study.", mode: "queue" },
   503,
-  err("overloaded", "Too many requests are waiting. This attempt was not started.", { applied: "unknown", retryAfterMs: 1000 }),
-  { headers: { "Retry-After": "1" } },
+  err("overloaded", "Too many requests are waiting. This attempt was not started.", { applied: "not_by_this_attempt", retryAfterMs: 1000 }),
 );
-http("tooManyJobs", "POST", `/v1/documents/${DOC}/audit`, {}, 429, err("too_many_jobs", "The job queue is full.", { retryAfterMs: 5000, details: { limit: 32 } }), {
-  headers: { "Retry-After": "5" },
-});
+http("tooManyJobs", "POST", `/v1/documents/${DOC}/audit`, {}, 429, err("too_many_jobs", "The job queue is full.", { retryAfterMs: 5000, details: { limit: 32 } }));
 http(
   "unknownOutcome",
   "POST",
   `/v1/sessions/${S.session}/input`,
   { text: "Add one more study.", mode: "queue" },
   503,
-  err("outcome_unknown", "Writing to the ledger failed. The command may have been recorded.", { applied: "unknown", retryAfterMs: 2000 }),
-  { headers: { "Retry-After": "2" } },
+  err("outcome_unknown", "Writing to the ledger failed. The command may have been recorded.", { applied: "unknown" }),
 );
 http(
   "diverged",
@@ -2045,6 +2158,79 @@ http(
   http("notModified", "GET", doc2.request.path, undefined, 304, undefined, { headers: { ETag: doc2.response.headers.ETag } });
   exchanges.at(-1).request.headers["If-None-Match"] = doc2.response.headers.ETag;
   delete exchanges.at(-1).response.headers["Content-Type"];
+}
+{
+  const [asked, signed] = ["input", "sign"].map((name) => exchanges.find((x) => x.name === name));
+  http("commandRecorded", "GET", `/v1/commands/${signed.request.headers["Idempotency-Key"]}`, undefined, 200, { state: "recorded", cursor: signed.response.body.cursor, at: r2.signedAt });
+  http("commandNotRecorded", "GET", `/v1/commands/${ulid()}`, undefined, 200, { state: "not_recorded" });
+  http(
+    "readOnly",
+    "POST",
+    asked.request.path,
+    { text: "Add one more study.", mode: "queue" },
+    503,
+    err("read_only", "The ledger cannot be written until the server is restarted. This attempt was not recorded.", { applied: "not_by_this_attempt" }),
+  );
+  // The plan of the beginning waits, and the person wants another one.
+  http("declinePlan", "POST", asked.request.path, { text: "Two sections, please: one on long answers.", mode: "queue" }, 202, cmd({ input: ulid(), blockedBy: null }));
+}
+{
+  // A signature against the auditor names the verdict and says why.
+  const rejected = exchanges.find((x) => x.name === "claimRejected").response.body;
+  const action = rejected.allowedActions.find((a: any) => a.decision === "sign");
+  const reason = "The passage calls answers above 400 words long; the sentence means the same.";
+  const decision = { decision: "sign", claim: rejected.claim, version: rejected.version, basis: rejected.basis, against: action.against, reason };
+  const answer = cmd({});
+  const event = ulid();
+  http("signAgainstAuditor", "POST", "/v1/human/decisions", { decisions: [decision] }, 200, { ...answer, results: [{ event, decision: "sign", claim: rejected.claim, version: rejected.version }] });
+  http(
+    "againstMismatch",
+    "POST",
+    "/v1/human/decisions",
+    { decisions: [{ ...decision, against: undefined, reason: undefined }] },
+    409,
+    err("decision_conflict", "Nothing was recorded: the auditor has rejected this claim, and the request does not say so.", {
+      details: {
+        conflicts: [
+          {
+            index: 0,
+            code: "against_mismatch",
+            current: Object.fromEntries(["claim", "version", "handle", "kind", "state", "label", "by", "reason", "flags", "basis"].map((key) => [key, rejected[key]])),
+          },
+        ],
+      },
+    }),
+  );
+  // A statement in which every list has something. No release of the story looks like this.
+  const by = { username: "researcher" };
+  const view = Object.fromEntries(Object.keys(claimSummary(c1)).concat("reason").filter((key) => rejected[key] !== undefined).map((key) => [key, rejected[key]]));
+  const settled = (why?: string) => clean({ event: ulid(), by, at: now(), reason: why });
+  const ready = exchanges.find((x) => x.name === "releaseReady");
+  http("releaseWithDecisions", "GET", ready.request.path, undefined, 200, {
+    ...ready.response.body,
+    basis: sha("statement with decisions"),
+    statement: {
+      signedAgainstAuditor: [
+        { ...view, label: "verified", by: "H", reason: undefined, decision: { event, decision: "sign", by, at: now(), against: action.against, reason }, auditor: rejected.vector.auditor },
+      ],
+      acceptedUnverified: [{ ...claimSummary(c4), label: "accepted_unverified", by: undefined, decision: { event: ulid(), decision: "accept_unverified", by, at: now() } }],
+      overrides: [
+        {
+          claim: c2.claim,
+          version: 1,
+          decision: { event: ulid(), decision: "override", by, at: now(), check: "D-RETRACT", source: srcs.b.source, reason: "The retraction is the subject of the sentence." },
+        },
+      ],
+      acknowledged: [{ obligation: { code: "weak_auditor", probes: { caught: 7, total: 10 } }, decision: settled("Every rejected claim was read by hand.") }],
+      rejected: [{ ...view }],
+      retracted: [{ ...claimSummary(c1), state: "retracted", label: "rejected", by: "H", decision: { event: ulid(), decision: "retract", by, at: now() } }],
+      webSources: [{ source: "url:https://example.org/standard.html", title: "Example standard", url: "https://example.org/standard.html", host: "example.org", fetchedAt: now() }],
+      glossaryTerms: [{ term: "GPT-4", claims: [cref(c1)] }],
+      authorial: [claimSummary(c0)],
+      signed: [claimSummary(c3)],
+      signedPlan: { plan: plan.plan, decision: settled() },
+    },
+  });
 }
 // ---- one frame for every event type the session does not produce; the ledger simply goes on, there is no story
 {

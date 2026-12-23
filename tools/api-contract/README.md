@@ -11,9 +11,10 @@ bun run examples    # writes the generated parts again
 
 **After a change** of `openapi.yaml`, `packages/schema` or the simulation: `bun run examples`, look at the diff, `bun run check`.
 
-**What is generated.** Everything else in `docs/api` is never touched.
+**What is generated.** Everything else in `docs/api`, `examples/mock.ts` included, is never touched.
 
-- `examples/*.jsonl`
+- `examples/*.jsonl`, except `launcher.jsonl`
+- `fields.md`, a short form of `openapi.yaml`
 - in `openapi.yaml` the value of each named example. The name is that of an exchange in `src/session.ts`.
 - in the Markdown files whatever stands between `<!-- generated: … -->` and `<!-- end of generated -->`. The text after the colon says what belongs there; `src/generated.ts` has the kinds.
 
@@ -25,9 +26,10 @@ bun run examples    # writes the generated parts again
 | Examples, exchanges, frames | Bodies, headers and status codes that the contract does not allow. Undocumented fields count as errors |
 | Ledger behind the session | The simulation writes through the ledger of the kernel, and the kernel reads it back |
 | `packages/schema` | Event types without a view, fields neither shown nor listed as left out, enumerations and patterns that differ |
-| Prose | Names that do not exist, operations, codes and events nobody explains, broken section references and links |
+| Prose | Names that do not exist, operations, codes and events nobody explains, broken section references and links. Tables that settle something, against the contract in both directions: errors, what became of a command, the statement, the meanings of `sign`, the lines of the launcher |
 | Generated parts | Files edited by hand where they are generated |
-| Replay | A mock server and a small client that know only the documents play the session, once with an event missing |
+| State behind the mock | `session.state.jsonl` against the recorded answers, and `affected` against the labels and bases that really change |
+| Shipped mock | `examples/mock.ts` as launcher, under Node if there is one that runs TypeScript files, otherwise under Bun. Then a small client that knows only the documents plays the whole session against it: as recorded, with missing frames, and with lost answers, failed writes and restarts. Every answer and frame is compared with the contract |
 | Damage | Recorded answers are damaged in thousands of places. What is not noticed is a loose schema |
 | Private data | Names, paths, email addresses, control characters, missing SPDX headers |
 

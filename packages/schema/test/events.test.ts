@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { EVENT_TYPES, type EventData, type EventType, ExtractionResult, type NewEvent, RedactedEvent, SchemaError, assertEvent, check, isEventType } from "../src/index.ts";
+import { EVENT_TYPES, type EventData, type EventType, ExtractionResult, type NewEvent, RedactedEvent, ReleaseStatement, SchemaError, assertEvent, check, isEventType } from "../src/index.ts";
 import { SAMPLES, envelope, hash, ulid } from "./samples.ts";
 
 /** The table of spec 6.5, plus the two types EVENTS.md adds. A missing or extra type is a contract change. */
@@ -128,6 +128,58 @@ describe("what a person accepted, and what a later reader has to find", () => {
     const seen = SAMPLES["human.decided"].find((data) => data.decision === "acknowledge")!;
     refused("human.decided", { ...seen, obligation: "weak_auditor" });
     assertEvent(envelope("human.decided", { ...seen, obligation: { code: "flag_unresolved", claim: { claim: ulid(40), version: 2 }, flag: "concern" } }));
+  });
+
+  test("whoever signs against the auditor names the verdict and says why, and nobody else does", () => {
+    const { against, reason, ...plain } = SAMPLES["human.decided"].find((data) => "against" in data)! as Record<string, unknown>;
+    assertEvent(envelope("human.decided", { ...plain, against, reason }));
+    assertEvent(envelope("human.decided", plain));
+    refused("human.decided", { ...plain, against });
+    refused("human.decided", { ...plain, against, reason: "" });
+    refused("human.decided", { ...plain, reason });
+    for (const decision of ["accept_unverified", "reject", "request_revision", "retract"]) refused("human.decided", { ...plain, decision, against, reason });
+  });
+
+  // `satisfies` breaks the build when a decision is added, until somebody has said where the signer of a release sees it.
+  const SHOWN = {
+    sign: ["signed", "signedAgainstAuditor"], accept_unverified: ["acceptedUnverified"], reject: ["rejected"], retract: ["retracted"], override: ["overrides"],
+    acknowledge: ["acknowledged"], sign_plan: ["signedPlan"],
+    // The first takes back an earlier decision and approves nothing. The second lets identifiers out; no label and no obligation depends on it.
+    request_revision: [], consent_online: [],
+  } as const satisfies Record<EventData<"human.decided">["decision"], readonly (keyof ReleaseStatement)[]>;
+
+  test("a signature under a release shows every decision that changed a label or removed an obligation", () => {
+    const lists = Object.values(SHOWN).flat();
+    assert.deepEqual([...lists, "authorial", "webSources", "glossaryTerms"].sort(), Object.keys(ReleaseStatement.properties).sort());
+    const { statement, ...release } = sample("release.signed") as { statement: Record<string, unknown> };
+    for (const list of lists) {
+      const { [list]: value, ...rest } = statement;
+      assert.ok(typeof value === "string" || (Array.isArray(value) && value.length > 0), `the sample shows ${list}`);
+      // An empty list says "none". Only a policy that asks for no signature under the plan leaves something out.
+      if (list === "signedPlan") assertEvent(envelope("release.signed", { ...release, statement: rest }));
+      else refused("release.signed", { ...release, statement: rest });
+    }
+  });
+
+  test("a signature repeats an accepted obligation and a contradicted verdict, not only the hash of the decision", () => {
+    const { statement, ...release } = sample("release.signed") as { statement: ReleaseStatement };
+    const fields = { signed: ["claim", "version", "decision"], signedAgainstAuditor: ["claim", "version", "decision", "against", "reason"], acknowledged: ["obligation", "decision"], retracted: ["claim", "version", "decision"], glossaryTerms: ["term", "claims"] } as const;
+    for (const [list, names] of Object.entries(fields) as [keyof typeof fields, readonly string[]][]) for (const name of names) {
+      const entry = structuredClone(statement[list][0]) as unknown as Record<string, unknown>;
+      assert.ok(delete entry[name] && Object.keys(entry).length === names.length - 1);
+      refused("release.signed", { ...release, statement: { ...statement, [list]: [entry] } });
+    }
+  });
+
+  test("a glossary term is shown to the signer only with the claims in which it exempted a number", () => {
+    const { statement, ...release } = sample("release.signed") as { statement: ReleaseStatement };
+    const terms = (glossaryTerms: unknown) => ({ ...release, statement: { ...statement, glossaryTerms } });
+    assertEvent(envelope("release.signed", terms([])));
+    refused("release.signed", terms([{ term: "GPT-4", claims: [] }]));
+    refused("release.signed", terms([{ term: "GPT-4", claims: [{ claim: ulid(40) }] }]));
+    refused("release.signed", terms(["GPT-4"]));
+    const { glossaryTerms: _, ...rest } = statement;
+    refused("release.signed", { ...release, statement: rest });
   });
 
   test("a sample names what it was drawn from, so that the draw can be repeated", () => refused("release.sampled", { ...sample("release.sampled"), population: 12 }));

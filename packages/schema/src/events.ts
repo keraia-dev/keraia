@@ -43,17 +43,6 @@ export const HandleTarget = Type.Union([
 ]);
 export type HandleTarget = Static<typeof HandleTarget>;
 
-/** Everything the signature under a release covers besides the document itself (spec 9.5). */
-export const ReleaseStatement = Strict({
-  authorial: Type.Array(ClaimRef),
-  acceptedUnverified: Type.Array(ClaimRef),
-  /** Hashes of the `human.decided` events. */
-  overrides: Type.Array(Sha256),
-  rejected: Type.Array(LabelledClaim),
-  webSources: Type.Array(Strict({ source: SourceId, url: Text, fetchedAt: Timestamp })),
-});
-export type ReleaseStatement = Static<typeof ReleaseStatement>;
-
 /**
  * What still stands between a document and its release, with everything a person has to know to accept it.
  * An acknowledgement holds only while the gate finds an equal obligation, so whatever may change belongs in here.
@@ -73,6 +62,34 @@ export const Obligation = Strict({
 });
 export type Obligation = Static<typeof Obligation>;
 
+/** A claim and the decision that settled it, by the hash of its `human.decided` event. */
+const settled = { ...ClaimRef.properties, decision: Sha256 };
+
+/**
+ * Everything the signature under a release covers besides the document itself (spec 9.5, extended in EVENTS.md): what no
+ * source vouches for, and every decision of a person that changed a label or removed an obligation.
+ */
+export const ReleaseStatement = Strict({
+  authorial: Type.Array(ClaimRef),
+  acceptedUnverified: Type.Array(ClaimRef),
+  signed: Type.Array(Strict(settled)),
+  /** `against` and `reason` are those of the decision. */
+  signedAgainstAuditor: Type.Array(Strict({ ...settled, against: Ulid, reason: Text })),
+  /** Hashes of the `human.decided` events. */
+  overrides: Type.Array(Sha256),
+  /** The obligation as the person saw it, and the hash of the `human.decided` event that accepts it. */
+  acknowledged: Type.Array(Strict({ obligation: Obligation, decision: Sha256 })),
+  rejected: Type.Array(LabelledClaim),
+  /** Only what a person took out. */
+  retracted: Type.Array(Strict(settled)),
+  webSources: Type.Array(Strict({ source: SourceId, url: Text, fetchedAt: Timestamp })),
+  /** Terms that spared a number the comparison with the source, and where. A term that spared none is not here. */
+  glossaryTerms: Type.Array(Strict({ term: Text, claims: Type.Array(ClaimRef, { minItems: 1 }) })),
+  /** Hash of the `sign_plan` decision, if the policy asks for one. */
+  signedPlan: Type.Optional(Sha256),
+});
+export type ReleaseStatement = Static<typeof ReleaseStatement>;
+
 /** Hash of the `human.decided` event this decision takes the place of. */
 const replacing = { replaces: Type.Optional(Sha256) };
 /** `on` is the hash of the event that recorded the version the human looked at. */
@@ -80,6 +97,8 @@ const aboutClaim = { ...replacing, ...ClaimRef.properties, on: Sha256, item: Typ
 
 const HumanDecided = Type.Union([
   Strict({ decision: OneOf("sign", "reject", "accept_unverified", "request_revision", "retract"), ...aboutClaim }),
+  /** Against the auditor: `against` is the `check` of the failed verdict. One event cannot show that there is one; EVENTS.md has the rule. */
+  Strict({ decision: Type.Literal("sign"), ...aboutClaim, against: Ulid, reason: Text }),
   Strict({ decision: Type.Literal("override"), ...aboutClaim, check: SourceCheckCode, source: SourceId, observed: ObservedResult, reason: Text }),
   Strict({ decision: Type.Literal("sign_plan"), ...replacing, plan: Ulid }),
   Strict({ decision: Type.Literal("acknowledge"), ...replacing, release: Ulid, obligation: Obligation, reason: Text }),

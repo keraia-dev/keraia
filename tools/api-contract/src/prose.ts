@@ -5,15 +5,16 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { FAULTS } from "../../../docs/api/examples/mock.ts";
 import { EVENT_TYPES } from "../../../packages/schema/src/index.ts";
 import { DOCS, Report, api, deref, operationIds, readDoc, refName, route, routes, schemas, viewTypes } from "./contract.ts";
 
-const FILES = ["README.md", "events.md", "tui-guide.md", "examples/README.md"];
+const FILES = ["README.md", "events.md", "tui-guide.md", "server.md", "examples/README.md"];
 /** Names from files, configuration, HTTP, runtimes, the kernel and the older case files, which openapi.yaml does not have. */
 const ELSEWHERE = new Set(`
   openapi.yaml events.md server.json keraia.toml policy.toml bun:ffi
   Enter Esc Space Tab Host Origin Deprecation Sunset EventSource fsyncSync idleTimeout maxRequestBodySize fetch
-  atMs afterExchange
+  atMs mock.ts launcher.jsonl
   ledger_incomplete ahead_of_ledger different_history shutting_down commit_unknown
 `.split(/\s+/).filter(Boolean));
 
@@ -52,8 +53,12 @@ export function checkProse(report: Report): void {
     const text = texts[file]!;
     names(report, file, text);
     for (const [, section] of text.matchAll(/README (\d+(?:\.\d+)*)/g)) report.test(`${file}: README ${section}`, !sections["README.md"]!.has(section!) && "no such section");
-    for (const [, section] of text.matchAll(/`events\.md`, section (\d+)/g)) report.test(`${file}: events.md ${section}`, !sections["events.md"]!.has(section!) && "no such section");
-    for (const [, section] of text.matchAll(/(?<!specification[, (]+|`events\.md`, |catalogue, )[sS]ections? (\d+(?:\.\d+)*)/g)) report.test(`${file}: section ${section}`, !sections[file]!.has(section!) && !sections["README.md"]!.has(section!) && "no such section");
+    // "`server.md`, section 3": a section of that file. "sections 6.3 and 6.7" alone: of this one.
+    for (const [, named, linked, list] of text.matchAll(/(?<!specification[, (]+|its )(?:`([\w./-]+\.md)`,? |\]\((\w[\w-]*\.md)\), )?[sS]ections? (\d+(?:\.\d+)*(?:(?:, | and )\d+(?:\.\d+)*)*)/g))
+      for (const section of list!.split(/, | and /)) {
+        const target = named ?? linked ?? file;
+        report.test(`${file}: ${target}, section ${section}`, !sections[target]?.has(section) && "no such section");
+      }
     for (const [, target] of text.matchAll(/\]\(([^)#]+)\)/g)) report.test(`${file}: link to ${target}`, !existsSync(join(DOCS, file, "..", target!)) && "leads nowhere");
     for (const [, json] of text.matchAll(/```json\n([\s\S]*?)```/g)) {
       try {
@@ -93,6 +98,55 @@ export function checkProse(report: Report): void {
     report.test(code, status.has(code) && status.get(code) !== row[1] && `is ${status.get(code)} in the contract and ${row[1]} in the table`);
     const listed = [...row[2]!.matchAll(/`(\w+)`/g)].map((m) => m[1]!);
     report.test(code, listed.sort().join() !== (details.get(code) ?? []).sort().join() && `has details ${details.get(code) ?? "none"} in the contract and ${listed.join() || "none"} in the table`);
+  }
+
+  // What became of a command: every code once, with the value of `applied` that recorded errors have.
+  const applied = new Map<string, string>();
+  const outcomes = readme!.match(/^\*\*What became of a command\.\*\*[\s\S]*?(?=^\*\*When a client)/m)?.[0] ?? "";
+  for (const [, first, value] of outcomes.matchAll(/^\| ([^|]+) \| `(\w+)` \|/gm))
+    for (const [, code] of first!.matchAll(/`([a-z_]+)`/g)) {
+      report.test(`README.md 4.2: ${code}`, applied.has(code!) && "is there twice");
+      applied.set(code!, value!);
+    }
+  report.test("README.md 4.2", [...applied.keys()].filter((code) => !codes.includes(code)).join(", ") && "names a code that ErrorCode does not have");
+  for (const code of codes) report.test(`README.md 4.2: ${code}`, !applied.has(code) && "is missing in the table");
+  for (const value of schemas.Error.properties.error.properties.applied.enum) report.test(`README.md 4.2: ${value}`, ![...applied.values()].includes(value) && "no code has it");
+  for (const name of ["session.http.jsonl", "more.http.jsonl"])
+    for (const { name: exchange, request, response } of readDoc(`examples/${name}`).trim().split("\n").map((line) => JSON.parse(line)))
+      if (response.body?.error) {
+        const { code, applied: value } = response.body.error;
+        const expected = request.method === "GET" ? "no" : applied.get(code);
+        report.test(`${exchange}: ${code}`, value !== expected && `has applied "${value}", the table says "${expected}"`);
+      }
+
+  // Tables that repeat an enumeration or the fields of a type.
+  const table = (what: string, text: string, from: string, to: string, expected: string[]) => {
+    const start = text.indexOf(from);
+    const rows = [...text.slice(start, text.indexOf(to, start)).matchAll(/^\| `([\w ]+)`(?:, then `\w+`)? \|.*\n(?!\|---)/gm)].map((m) => m[1]!);
+    const missing = expected.filter((item) => !rows.includes(item));
+    const extra = rows.filter((item) => !expected.includes(item));
+    report.test(what, start < 0 ? "is not there" : missing.length + extra.length > 0 && `lacks ${missing.join(", ") || "nothing"}, has too much: ${extra.join(", ") || "nothing"}`);
+  };
+  table("README.md 6.7: parts of the statement", readme!, "**The statement** has", "## 7.", Object.keys(schemas.ReleaseStatement.properties));
+  table("README.md 4.2: states of getCommand", readme!, "**Asking.**", "For commands that are no approvals", schemas.CommandOutcome.properties.state.enum);
+  table("tui-guide.md 6.2: meanings of sign", guide!, "### 6.2.", "- For `overrules_auditor`", schemas.AllowedAction.properties.meaning.enum);
+  table("examples/README.md: troubles of the mock", texts["examples/README.md"]!, "**Trouble.**", "**In place of", Object.keys(FAULTS));
+  for (const code of schemas.ErrorDetails.properties.conflicts.items.properties.code.enum) report.test(`tui-guide.md 6.6: ${code}`, !guide!.includes(`| \`decision_conflict\`, \`${code}\``) && "is not explained");
+
+  // The lines of the launcher: codes and `details` as in README.md 3.1.
+  for (const line of readDoc("examples/launcher.jsonl").trim().split("\n").map((l) => JSON.parse(l))) {
+    const at = `launcher.jsonl: ${line.error?.code ?? "ok"}`;
+    if (line.ok) {
+      report.test(at, Object.keys(line).join() !== "ok,instance" && "has other fields");
+      continue;
+    }
+    const { code, message, details, offer } = line.error;
+    const row = readme!.match(new RegExp(`^\\| \`${code}\` \\| ([^|]*) \\|.*\\| ([^|]*) \\|$`, "m"));
+    report.test(at, !row && "is not in README.md 3.1");
+    report.test(at, !message && "has no message");
+    report.test(at, row && [...row[1]!.matchAll(/`(\w+)`/g)].map((m) => m[1]).sort().join() !== Object.keys(details ?? {}).sort().join() && "has other details than README.md 3.1");
+    report.test(at, row && /^no\b/.test(row[2]!) === Boolean(offer) && "README.md 3.1 disagrees about the offer");
+    report.test(at, offer && (!Array.isArray(offer.run) || !offer.effect || offer.isLauncher !== (offer.run[0] === "keraia" && offer.run[1] === "serve")) && "has an incomplete offer");
   }
 
   // Section 4.5 and the recorded capabilities name the same characters.
