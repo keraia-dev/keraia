@@ -65,7 +65,9 @@ A client does not start a server by itself and does not guess the socket path. I
 {"ok": true, "instance": "01KD50V1C00000000000000001"}
 ```
 
-`ok: true` promises that the server with this `instance` serves this folder, that it is `ready`, and that `getHealth` has just answered through the socket named in `server.json` (section 3.2). While the launcher still works, a client can read `server.json` and ask `getHealth` for the progress of the check. A server that was already running is a success, and so is one that another launcher started at the same moment.
+`ok: true` promises that the server with this `instance` serves this folder, that it is `ready` or has become `read_only` since, and that `getHealth` has just answered through the socket named in `server.json` (section 3.2). While the launcher still works, a client can read `server.json` and ask `getHealth` for the progress of the check. A server that was already running is a success, and so is one that another launcher started at the same moment. Its options stay as they are: if it has no port, `--tcp` does not open one, and `server.json` says so.
+
+A wrong option, such as `--allow-origin` with a path, is a mistake of the caller and not of the project. The launcher then prints no line, but a sentence and its usage on the standard error, and ends with exit code 2.
 
 ```json
 {"ok": false, "error": {
@@ -86,12 +88,12 @@ These rules cover all codes, also those a client does not know. `run` contains p
 
 | Code | `details` | Meaning | Offer |
 |---|---|---|---|
-| `locked` | `pid`, `command` | Another command, such as an export by the kernel, holds the project | no; try again |
+| `locked` | `pid`, `command` | Another command, such as an export by the kernel, holds the project. Both details are missing when the lock does not name its owner; if a person may remove it, the message says how | no; try again |
 | `locked_by_other_host` | `pid`, `host`, `startedAt`, `command` | The lock names another computer. A client never removes a lock; the message says how a person can | no |
 | `server_unresponsive` | `pid` | A server lives and does not answer | stop it |
 | `project_not_trusted` | `settings` | Section 3.4 | trust these settings |
 | `ledger_not_accepted` | `origin`, `last` | Section 3.4 | accept this ledger |
-| `project_nested` | `root`, `inside` | The folder lies in `work/`, `out/`, `library/` or `bundles/` of another project, so it is none | no |
+| `project_nested` | `root`, `inside` | The folder `root`, which was asked for, belongs to the project `inside`: it lies in `work/`, `out/`, `library/` or `bundles/` there, so it is no project | no |
 | `settings_invalid` | `file`, `fields` | keraia.toml or policy.toml is not valid | no |
 | `ledger_missing` | | There is no ledger here | no; `keraia init` makes one |
 | `ledger_torn` | `line`, `tailBytes` | The last line or the last command is incomplete, usually after a power cut. Nothing that was confirmed is lost | recover |
@@ -100,6 +102,7 @@ These rules cover all codes, also those a client does not know. `run` contains p
 | `ledger_corrupt` | `line` | The chain is broken. Restore a backup | no |
 | `ledger_inconsistent` | `seq` | Every line is valid, but an event contradicts earlier ones: a fault of Keraia. Reading, `verify` and export still work | no |
 | `ledger_too_new` | `line`, `type` | Written by a newer version. Update Keraia | no |
+| `ledger_unreadable` | `path` | The drive reported an error while the ledger was read. This says nothing about the ledger, which may be whole. Copy the folder to another drive, or restore a backup | no; try again |
 | `storage_full` | `freeBytes`, `neededBytes` | | no |
 | `project_read_only`, `unsupported_volume` | `path` | The folder cannot be written, lies on a network share, or its volume cannot hold locks | no |
 | `unsafe_layout` | `entries` | A protected folder or file is a link, or has a second name | no |
@@ -107,6 +110,10 @@ These rules cover all codes, also those a client does not know. `run` contains p
 | `no_socket_location` | | No folder can hold the socket | no |
 | `port_in_use` | `port` | Only with `--tcp` | no |
 | `running_as_root` | | The server refuses to run as root | no |
+| `stopping` | | Somebody stopped the server before it was ready | no; try again |
+| `internal` | | A fault of Keraia. If the server came far enough to open its log, the log has the entry | no; try again |
+
+`line` counts from 0, so it equals the `seq` of the event that stands there or should. The offers for a ledger are `keraia-kernel ledger recover` without an option for `ledger_torn`, with `--accept-lost-events` for `ledger_truncated` and with `--accept-unproven-end` for `ledger_head_mismatch`. A client takes the command from the line all the same.
 
 `keraia stop` ends the server. `keraia serve --detach --restart` ends it in good order and starts a new one; the streams get `bye` with `restarting`. A client offers this when the server is `read_only`, or when a warning or an error says that the server is older than the settings. It never does so without a key press.
 
@@ -130,13 +137,15 @@ The version of the server is in `getHealth`. With `--tcp` a second endpoint appe
 
 ### 3.3. While starting
 
-The server takes the lock, opens the socket, and only then checks the ledger. Until the check ends, `getHealth` answers with `status.state: "starting"` and progress, and everything else answers `503 starting`. Every line is checked at every start, which takes about 1.6 s of processor time per 100,000 events (*measured*) and up to half a minute at a million. On a busy machine it is longer. A client without progress would call that a hang. If the check fails, the server removes the socket and exits, and the launcher reports the reason.
+The server takes the lock, opens the socket, and only then checks the ledger. Until the check ends, `getHealth` answers with `status.state: "starting"` and progress, and every other operation answers `503 starting`. A path that does not exist is `404` and a method it does not have is `405` at any time. Every line is checked at every start, which takes about 1.6 s of processor time per 100,000 events (*measured*) and up to half a minute at a million. On a busy machine it is longer. A client without progress would call that a hang. If the check fails, the server removes the socket and exits, and the launcher reports the reason.
 
 ### 3.4. A project from somewhere else
 
 A folder can come from somebody else. Its keraia.toml could send an API key to a foreign address, and its ledger can hold decisions that nobody at this machine has made. The launcher therefore asks before anything in the folder is changed and before anything is sent. Both answers are kept outside the project, for this folder.
 
-**The settings.** `project_not_trusted` lists every setting that reaches beyond the folder: provider addresses, variables that hold keys, library folders, programs.
+**The settings.** `project_not_trusted` lists every setting that reaches beyond the folder: the providers with their addresses and the variables that hold keys, web search, library folders elsewhere, Zotero, and registries that a new project does not ask.
+
+The person is asked once. After that the question comes only when a setting reaches further than what was allowed, or protects less. So the list can also have a protection that somebody has loosened since: the confirmation of queries turned off, a tool switched on, a registry added. A change to the stricter side asks nothing. Whenever it asks, the list is complete: it has everything that reaches beyond the folder, also what was allowed before.
 
 ```json
 {"ok": false, "error": {
@@ -156,7 +165,7 @@ A folder can come from somebody else. Its keraia.toml could send an API key to a
 }}
 ```
 
-`value` is what Keraia will use, complete: what stands in keraia.toml or, where the file leaves it out, the address and the variable that the provider or the service stands for. `was` is what the person allowed before, if anything. So the same file can be asked about again when an update of Keraia changes the address behind a service. The client shows every name with its value before it asks: a yes to names alone is a yes to something unseen. The values were written by somebody else, so they are cleaned like foreign text (section 4.5). The hash in the offer covers the names and the values. If the file changes after it was shown, the launcher does not start the server; it answers `project_not_trusted` again with the new values and another hash. What a person has applied with `applySettings` counts as allowed on this machine, and the launcher does not ask about it again.
+`value` is what Keraia will use, complete: what stands in keraia.toml or, where the file leaves it out, the address and the variable that the provider or the service stands for. `was` is what the person allowed before, if that was something else. A setting that is new since then has none. So the same file can be asked about again when an update of Keraia changes the address behind a service. The client shows every name with its value before it asks: a yes to names alone is a yes to something unseen. The values were written by somebody else, so they are cleaned like foreign text (section 4.5). The hash in the offer covers the names and the values. If the file changes after it was shown, the launcher does not start the server; it answers `project_not_trusted` again with the new values and another hash. What a person has applied with `applySettings` counts as allowed on this machine, and the launcher does not ask about it again.
 
 **The ledger.** Keraia remembers the last position of each ledger. `ledger_not_accepted` has one of these in `origin`, and the present last event in `last`:
 
@@ -192,7 +201,7 @@ A command is a POST or PATCH. A query is a GET and records nothing. Every comman
 | `X-Keraia-Seen` | Cursor of the last event the client has applied, or of its newest snapshot |
 | `Content-Type` | `application/json` |
 
-The server handles a command in this order: admission (host, token, client header, free slots, whether it is ready), headers and body, the key, `X-Keraia-Seen`, the shape of the body and the preconditions, write and sync, answer. The answer has at least:
+The server handles a command in this order: admission (host, origin, token, path and method, client header, free slots, whether it is ready), headers and body, the key, `X-Keraia-Seen`, the shape of the body and the preconditions, write and sync, answer. The answer has at least:
 
 <!-- generated: response body inputReplayed -->
 ```json
@@ -215,7 +224,7 @@ The server handles a command in this order: admission (host, token, client heade
 | The first request still runs after 5 s | `409 command_in_progress` |
 | The first request was refused | The key was not used up; the command is examined again |
 
-The server does not store answers. A repeated answer has the IDs, `changed` and `cursor` of the first one. Everything else in it is filled in as it is now, so a client uses only these three and reads the rest again. The body counts by its meaning: other spacing or another order of fields makes no difference.
+The server does not store answers. A repeated answer has the IDs, `changed` and `cursor` of the first one. Everything else in it is filled in as it is now, so a client uses only these three and reads the rest again. After a restart there is one exception: if the start of a job was not recorded (see "Keys of jobs" below), its `cursor` is that of the last event the job has recorded under the key, so it is later than in the first answer. Reads include it all the same. The body counts by its meaning: other spacing or another order of fields makes no difference.
 
 A key is remembered as long as the ledger exists, because it is recorded with the events of the command. A script can therefore repeat a command days later without doing it twice. An answer with `changed: false` records nothing and may be repeated for ever.
 
@@ -224,7 +233,7 @@ A key is remembered as long as the ledger exists, because it is recorded with th
 | Answer | `applied` | What became of the command | What the client does |
 |---|---|---|---|
 | 2xx | | Recorded. With `changed: false` it already held, and nothing was written | Done. Drop the key |
-| `invalid_request`, `invalid_cursor`, `idempotency_key_invalid`, `not_found`, `method_not_allowed`, `history_diverged`, `version_conflict`, `decision_conflict`, `claim_not_active`, `plan_superseded`, `plan_already_confirmed`, `slug_taken`, `session_active`, `session_ended`, `session_busy`, `settings_changed`, `already_answered`, `branch_changed`, `content_changed`, `workspace_busy`, `output_modified`, `nothing_submitted`, `release_not_ready`, `release_stale`, `release_already_signed`, `consent_changed`, `job_conflict`, `payload_too_large`, `unsupported_media_type`, `claim_checks_failed`, `decision_not_allowed`, `single_decision_required`, `not_branchable`, `not_configured`, `settings_invalid`, `path_refused`, `too_many_jobs`, `input_queue_full`, `not_implemented` | `no` | **Not recorded, by no attempt with this key.** The server has looked the key up, or no request of this form can ever be recorded | Say so and show why (section 9). The next key press is a new intention with a new key |
+| `invalid_request`, `invalid_cursor`, `idempotency_key_invalid`, `not_found`, `method_not_allowed`, `history_diverged`, `version_conflict`, `decision_conflict`, `claim_not_active`, `plan_superseded`, `plan_already_confirmed`, `slug_taken`, `session_active`, `session_ended`, `session_busy`, `settings_changed`, `already_answered`, `branch_changed`, `content_changed`, `workspace_busy`, `output_modified`, `output_blocked`, `nothing_submitted`, `release_not_ready`, `release_stale`, `release_already_signed`, `consent_changed`, `job_conflict`, `payload_too_large`, `unsupported_media_type`, `claim_checks_failed`, `decision_not_allowed`, `single_decision_required`, `not_branchable`, `not_configured`, `settings_invalid`, `path_refused`, `too_many_jobs`, `input_queue_full`, `not_implemented` | `no` | **Not recorded, by no attempt with this key.** The server has looked the key up, or no request of this form can ever be recorded | Say so and show why (section 9). The next key press is a new intention with a new key |
 | `overloaded`, `starting` | `not_by_this_attempt` | This attempt did nothing. The server has not looked at the key | Wait `retryAfterMs` and a random part of it, send the same again, five times at most |
 | `read_only`, `stopping`, `token_required`, `bad_host`, `origin_refused`, `client_header_required`, `idempotency_key_reused` | `not_by_this_attempt` | This attempt did nothing. About earlier ones the answer says nothing | Do not repeat it as it is. Section 9 says what is wrong |
 | `command_in_progress` | `unknown` | An earlier attempt with this key is still being carried out | Wait `retryAfterMs`, send the same again, five times at most |
@@ -242,12 +251,12 @@ An answer without a readable error, or with a code the client does not know and 
 | `state` | Meaning | What the client does |
 |---|---|---|
 | `recorded` | The command is in the ledger, at `cursor` | Say so, and read what is on the screen again. For the IDs of the first answer send the same request once more |
-| `not_recorded` | It is not, and it never will be: if the lost request still arrives, it is refused with `idempotency_key_reused` | Say so, keep the text. The next key press makes a new key |
-| `unknown` | The request is still being carried out, or a write has failed | Ask again after a second, or after the restart if the server is `read_only` |
+| `not_recorded` | It is not, and it never will be: if the lost request still arrives, it is refused with `idempotency_key_reused`. Commands that never record anything, such as `verifyBundle` and `checkBibliography`, are always answered like this | Say so, keep the text. The next key press makes a new key |
+| `unknown` | The request is still being carried out, or its job runs and has not recorded anything yet, or the server is `read_only` and does not know the key | Ask again after a second, or after the restart if the server is `read_only` |
 
 For commands that are no approvals a client may also send the same request with the same key instead of asking. Both ways lead to one effect. **An approval is never sent a second time without a key press.** After a restart the lost request may be the first one the server sees, and the client would then sign by itself, minutes later. So for the operations marked as approvals in section 5 the client asks `getCommand`, and shows the person what it learned.
 
-**Keys of jobs.** An audit and a release gate record their start, with the key, before the first call that costs money. Repeating the key returns that job, after a crash as `interrupted`, and starts nothing. Builds, exports and imports cost nothing, so the ledger does not note their start, and neither that of checks of a bundle or a bibliography. After a crash such a job is not remembered: its ID is `404 not_found`, and the same key starts it again.
+**Keys of jobs.** An audit and a release gate record their start, with the key, before the first call that costs money. Repeating the key returns that job, after a crash as `interrupted`, and starts nothing. Builds, exports and imports cost nothing, so the ledger does not note their start, and neither that of checks of a bundle or a bibliography. After a crash such a job is not remembered: its ID is `404 not_found`, and the same key starts it again, unless its result is already in the ledger. Then the answer to the key is a job that has `succeeded`.
 
 ### 4.3. Preconditions
 
@@ -277,6 +286,7 @@ The basis covers check results, not the IDs of check events. When a gate asks a 
 - Every projection carries `cursor`, the position it reflects. A page and its `cursor` are taken from one state. An answer with an older cursor than the copy the client holds arrived late: drop it. Jobs have no cursor but a `revision`, which rises with every change and is used the same way.
 - Lists return `items` and `nextPage`. The page token holds the sort key of the last item, so items that appear meanwhile neither repeat nor hide others. Default 100 items, at most 500.
 - `ETag` covers everything an answer depends on: the ledger, the projection version, and for a document also the files in `out/` and the age of a gate. Eight operations send one: `listDocuments`, `getDocument`, `renderDocument`, `listClaims`, `getClaim`, `listSources`, `getSource`, `listQueue`. Send `If-None-Match` to these and to no other. The server answers 304 while nothing of this has changed. Fragments and blobs never change: `Cache-Control: private, max-age=31536000, immutable`. Everything else is `no-store`.
+- **A stored text that is missing or damaged.** `getBlob`, `getFragment` and `listSessionItems` say `blob_missing` or `blob_corrupt`. All other answers go on without it: in its place stands `(the stored text is missing or damaged)`, and in the stream a single U+FFFD. A claim that rests on such a passage never stays `verified`: its check `D-ANCHOR` becomes `inconclusive` with the reason `text_unavailable`, until the right bytes are back.
 - Response objects and enumerations are open. Ignore unknown fields. Treat an unknown value as the weakest one: an unknown label as `unverified`, an unknown state as not finished.
 - `projection` in `Health` and in `hello` stands for the rules by which this server computes labels, checks and the render model. An update can change a label while the ledger stays the same. If the value differs from the one the client knew, all projections it holds are void. The cursor is still good.
 
@@ -290,7 +300,7 @@ Three kinds, marked `x-keraia-text` in the schema:
 | `VerbatimText` | Nothing. Exact passages, quotations, claim lines | Make control and direction characters visible before printing |
 | `WorkText` | As `DisplayText`, with the marks of the linter | As `DisplayText`, always in the unverified style |
 
-`x-keraia-origin` says who wrote a text: `model`, `source`, `registry`, `human`, `kernel` or `mixed`. Offsets count Unicode code points, never bytes or UTF-16 units.
+`x-keraia-origin` says who wrote a text: `model`, `source`, `registry`, `human`, `kernel` or `mixed`. Offsets count Unicode code points, never bytes or UTF-16 units. No field says that something was replaced; the U+FFFD in the text does.
 
 **What is replaced**, as in `Capabilities.text.replaced`: control characters except line feed and tab (U+0000 to U+0008, U+000B to U+001F, U+007F to U+009F); line and paragraph separators (U+2028, U+2029); direction controls (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069); invisible fillers (U+034F, U+115F, U+1160, U+17B4, U+17B5, U+180E, U+200B, U+2060, U+3164, U+FEFF, U+FFA0, U+FFF9 to U+FFFB, U+E0000 to U+E007F).
 
@@ -357,11 +367,11 @@ Phase 1 is what the first server version must implement. Phase 2 may follow; unt
 | `sendInput` | `POST /v1/sessions/{session}/input` | 1 | Say something to the agent | yes | `input.received` (`handle.issued`, `session.resumed`) |
 | `abortTurn` | `POST /v1/sessions/{session}/abort` | 1 | Stop the current turn | yes | (`model.responded`, `tool.failed`, `tool.denied`, `exec.completed`, `session.paused`) |
 | `resumeSession` | `POST /v1/sessions/{session}/resume` | 1 | Go on after a pause without saying anything | yes | (`session.resumed`) |
-| `branchSession` | `POST /v1/sessions/{session}/branch` | 2 | Start again from an earlier point | yes | `session.branched`, `session.started`, `context.epoch_started` |
+| `branchSession` | `POST /v1/sessions/{session}/branch` | 2 | Start again from an earlier point | yes | `session.branched`, `session.started`, `context.epoch_started` (`config.recorded`, `policy.recorded`) |
 | `decideQuery` | `POST /v1/sessions/{session}/queries/{invocation}` | 1 | Send or refuse a waiting web search query | yes | `session.resumed` (`tool.denied`, `search.performed`) |
-| `answerEscalation` | `POST /v1/escalations/{escalation}/answer` | 1 | Answer the agent's question | yes | `escalation.answered`, `input.received`, `session.resumed` |
+| `answerEscalation` | `POST /v1/escalations/{escalation}/answer` | 1 | Answer the agent's question | yes | `escalation.answered`, `input.received` (`session.resumed`) |
 | `getPlan` | `GET /v1/plans/{plan}` | 1 | One version of a plan |  |  |
-| `confirmPlan` | `POST /v1/plans/{plan}/confirm` | 1 | Confirm a plan, with or without edits | **yes** | `plan.confirmed`, `input.received`, `context.epoch_started`, `session.resumed` (`plan.recorded`, `document.created`, `human.decided`) |
+| `confirmPlan` | `POST /v1/plans/{plan}/confirm` | 1 | Confirm a plan, with or without edits | **yes** | `plan.confirmed`, `input.received` (`plan.recorded`, `document.created`, `human.decided`, `context.epoch_started`, `session.resumed`) |
 
 **Documents**
 
@@ -372,7 +382,7 @@ Phase 1 is what the first server version must implement. Phase 2 may follow; unt
 | `renderDocument` | `GET /v1/documents/{document}/render` | 1 | The document as styled segments |  |  |
 | `selectBranch` | `POST /v1/documents/{document}/branch` | 2 | Make another branch the document | yes | (`document.branch_selected`) |
 | `startAudit` | `POST /v1/documents/{document}/audit` | 1 | Audit paraphrases without a verdict that counts | yes | `audit.started` → `model.requested`, `model.responded`, `check.recorded`, `probe.recorded`, `audit.completed`, `queue.item_created` |
-| `startBuild` | `POST /v1/documents/{document}/build` | 1 | Write a draft to `out/` | yes | → `check.recorded`, `document.built` |
+| `startBuild` | `POST /v1/documents/{document}/build` | 1 | Write a draft to `out/` | yes | → `check.recorded`, `bibkey.assigned`, `document.built` |
 
 **Claims**
 
@@ -407,7 +417,7 @@ Phase 1 is what the first server version must implement. Phase 2 may follow; unt
 
 | Operation | | Phase | What it does | Acts as human | Ledger events |
 |---|---|---|---|---|---|
-| `startRelease` | `POST /v1/releases` | 1 | Run the release gate | yes | `release.started` → `audit.started`, `model.requested`, `model.responded`, `check.recorded`, `probe.recorded`, `audit.completed`, `release.sampled`, `document.built`, `release.gated`, `queue.item_created` |
+| `startRelease` | `POST /v1/releases` | 1 | Run the release gate | yes | `release.started` → `audit.started`, `model.requested`, `model.responded`, `check.recorded`, `probe.recorded`, `audit.completed`, `release.sampled`, `bibkey.assigned`, `document.built`, `release.gated`, `queue.item_created` |
 | `getRelease` | `GET /v1/releases/{release}` | 1 | Obligations, statement and report of a release |  |  |
 | `signRelease` | `POST /v1/releases/{release}/sign` | 1 | Sign | **yes** | `release.signed` → `bundle.exported` |
 | `exportBundle` | `POST /v1/bundles` | 1 | Export a bundle | yes | → `bundle.exported` |
@@ -1248,7 +1258,7 @@ A job is a resource, not a ledger entity. What it achieves is in the ledger; the
 
 Messages the server writes to the agent, for example that a revision is wanted, do not count towards the 32. No setting changes these limits in version 0.1.0.
 
-`429` means a countable limit that the client can lower by closing or waiting for something. `503 overloaded` means the server as a whole is busy. Both carry `retryAfterMs`.
+`429` means a countable limit that the client can lower by closing or waiting for something. `503 overloaded` means the server as a whole is busy. Both carry `retryAfterMs`, and the header `Retry-After` with the same time in whole seconds, rounded up. The two stops, `abortTurn` and `cancelJob`, are never refused with `overloaded`.
 
 ### 8.2. Waiting times
 
@@ -1315,6 +1325,7 @@ One format for all. Only the runtime, which refuses some requests before the ser
 | 409 | `content_changed` | The file differs from what the client saw: one of the workspace, or keraia.toml | Read the workspace, or `getSettings`, again. Keep the choices and make a new preview | `sha256` |
 | 409 | `workspace_busy` | A shell command is running; `work/` is locked | Wait for `exec.completed` |  |
 | 409 | `output_modified` | Files under `out/` were changed by hand after the last build | Show `details.files`; overwrite only after a clear yes, with `replaceModified` | `files` |
+| 409 | `output_blocked` | There is a link where the build writes, or something else than a folder where one belongs. Keraia neither follows such a thing nor moves it | Show `details.files`. The person has to move them away; `replaceModified` does not help | `files` |
 | 409 | `nothing_submitted` | There is nothing to audit or release yet | Say so |  |
 | 409 | `release_not_ready` | The gate has not passed | Show the obligations |  |
 | 409 | `release_stale` | Something the signature covers has changed since the gate, or the gate is more than 24 hours old | Show `details.staleReason`; run the gate again | `staleReason` |
@@ -1346,6 +1357,8 @@ One format for all. Only the runtime, which refuses some requests before the ser
 | 503 | `outcome_unknown` | Writing failed. The command may have been recorded | Section 6.5: offer the restart, then ask `getCommand` |  |
 
 What became of the command is in `applied`, and section 4.2 has the table for it. The table here says what is wrong and what to do about it.
+
+`method_not_allowed` stands at no operation in `openapi.yaml`: it is the answer of a path to a method that it does not have, and the header `Allow` names those it has.
 
 Two codes for a body that is not accepted: 400 when the shape is wrong and any server would refuse it, 422 when the shape is right and the rules of the kernel say no.
 
@@ -1386,6 +1399,10 @@ Since the version of commit d60f698 (2026-12-23). All additions; a client of tha
 - **Four optional fields**, from the questions of the first client. `lastUsed` in `getProject`: the document and session a person acted in last. `before` in each entry of `omitted`, and `omittedTotal`, in `renderDocument`: the place of a gap inside its paragraph, and the number of all gaps. `title` in `getRelease`: the title that is signed. A client works without them; the server has to send them (catalogue READ-16, READ-17, RELEASE-02).
 - `paragraph` in `omitted` is now said to be the index in `paragraphs`, and a paragraph of which nothing is left stays there with empty `claims`.
 - The examples have a complete round of consent to an import, and files as raw bytes (`bodyBase64`), among them a PDF whose hash is its snapshot ID. The mock serves both.
+- **What the authors of the server found.** New launcher codes `ledger_unreadable`, `stopping` and `internal` (section 3.1); the last two were printed before and not documented. New warnings `clock_behind` and `log_unwritable` in `status.warnings`. New error code `output_blocked`: a link is in the way of a build, and `replaceModified` cannot help. New event type `withheld.event` for an event that does not fit into a frame.
+- The question of trust also lists protections that were loosened since the person allowed the project, and does not come for changes to the stricter side (section 3.4).
+- Said more exactly, with no change for a client that follows section 4: the `cursor` of a repeated command that starts a job, and when `getCommand` answers `unknown` or `not_recorded` (section 4.2); a stored text that is missing (section 4.4); the states of `output`; the header `Retry-After` (section 8.1); the ledger events that `confirmPlan`, `answerEscalation`, `branchSession`, `startBuild` and `startRelease` may or will record. `askService`, `previewSettings` and `applySettings` no longer list three errors that they never give.
+- Names of models, projects and tools, and some titles and authors, are now marked as `DisplayText` with their origin. They were cleaned before.
 - The launcher names settings as the file does: `models.main.base_url`, not `providers.main.base_url` as the example said.
 - **Every sentence without a source needs a signature**, section titles included, not only those with a number. New values: the queue kind `authorial`, the obligation `unsigned_authorial`, and the `meaning` `vouches_for_sentence` of a `sign`. In the statement of a `ready` release every sentence of `authorial` is now signed, and `signed` repeats them. New in the guide: section 6.7, how to sign many of them quickly.
 - **Quotations are whole sentences** of the source. A `{q}` line in `editClaim` whose anchor is a part of a sentence is refused.

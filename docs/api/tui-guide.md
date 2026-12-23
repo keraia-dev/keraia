@@ -65,6 +65,7 @@ t  allow these 3 settings, then Enter          Esc  leave without starting
 
 - **Ledger.** Say in words which of the three origins it is, up to which event, and that everything before it will be marked "received".
 - The key is not `y`, not `Enter` and not one of the keys used elsewhere for "go on". `Enter` alone does nothing here.
+- The question can also come for a project the person knows, when a setting reaches further or protects less than before. Put the entries with `was` and the new ones first: `web.confirm_queries: false, before: true` is what the person has to notice.
 - After a yes the launcher can answer `project_not_trusted` again, because the file was changed meanwhile. Draw the new values, mark what is different, and ask again.
 
 ## 3. States
@@ -299,7 +300,7 @@ The numbers are those of the design specification, section 10.4. Keys are sugges
 - **What is not in the text.** Rejected claims are left out, and nobody notices a sentence that is not there. `omitted` of each section has them with their place: `paragraph` is the index of the paragraph, `before` the number of its sentences in front of the gap. Without `before` the line goes to the end of the paragraph. A paragraph can be empty because nothing of it is left. Draw a line there: `── 1 claim is not in the text: rejected [M] ── v to read it`. Above the document stands the sum, `omittedTotal`: "2 claims are not in the text". It is the number of all these lines, also when only one section is loaded. `labels.rejected` is another number: it does not count what the person took out. Opening the line leads to the tab "removed claims".
 - `output.state: "stale"` says that the files in `out/` no longer match the document; `outdated` names the claims whose label has changed. Offer `startBuild`.
 - `output.profile: "release"` says that `out/` has the signed files. `startBuild` would put a draft in their place. Do not offer it while `output.state` is `current` or a `release_finish` job runs; if the person asks for it, say first what it replaces. The signed files are also in the bundle.
-- `output.state: "modified"` needs a warning: somebody changed files in `out/`, and their text is bound to nothing. `startBuild` then answers `output_modified`; replace them only after a clear yes. The edited files are moved aside, not deleted.
+- `output.state: "modified"` needs a warning: somebody changed files in `out/`, and their text is bound to nothing. `startBuild` then answers `output_modified`; replace them only after a clear yes. The edited files are moved aside, not deleted. After `output_blocked` do not offer to replace anything: a link is in the way, and the person has to move it.
 - `startAudit` costs money. The line before `Enter` says so.
 - Edits are lines of the claim channel (`cm`). A quotation is a `{q}` line with whole sentences of the source. On `claim_checks_failed` keep the text in the editor and list the `problems`.
 - `releaseBlockers` in `getDocument` names what already makes a release impossible, for example a session that ran without a sandbox. Show it here, long before anybody starts a gate.

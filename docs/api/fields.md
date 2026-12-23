@@ -45,17 +45,17 @@ listServices  GET /v1/settings/services
 askService  POST /v1/settings/services/{service}/ask
   body: EmptyRequest
   200: ServiceAsked
-  errors: not_found, blob_missing, too_many_jobs, blob_corrupt, overloaded, read_only
+  errors: not_found, overloaded, read_only
 
 previewSettings  POST /v1/settings/preview
   body: SettingsRequest
   200: SettingsPreview
-  errors: content_changed, settings_invalid, too_many_jobs, blob_corrupt, overloaded, read_only
+  errors: content_changed, settings_invalid, overloaded, read_only
 
 applySettings  POST /v1/settings/apply  (approval)
   body: SettingsApproval
   200: SettingsApplied
-  errors: content_changed, consent_changed, settings_invalid, too_many_jobs, blob_corrupt, overloaded, read_only
+  errors: content_changed, consent_changed, settings_invalid, overloaded, read_only
 ```
 
 ### Events
@@ -167,7 +167,7 @@ startAudit  POST /v1/documents/{document}/audit
 startBuild  POST /v1/documents/{document}/build
   body: BuildRequest
   202: JobAccepted
-  errors: not_found, output_modified, job_conflict, too_many_jobs, overloaded, read_only
+  errors: not_found, output_modified, output_blocked, job_conflict, too_many_jobs, overloaded, read_only
 ```
 
 ### Claims
@@ -319,7 +319,7 @@ getWorkspaceHistory  GET /v1/workspace/history  (phase 2)
 restoreWorkspaceFile  POST /v1/workspace/restore  (phase 2)
   body: RestoreRequest
   200: WorkspaceRestored
-  errors: not_found, blob_missing, content_changed, workspace_busy, path_refused, overloaded, read_only
+  errors: not_found, blob_missing, content_changed, workspace_busy, path_refused, blob_corrupt, overloaded, read_only
 
 listShellRuns  GET /v1/workspace/runs  (phase 2)
   query: limit?: integer, page?: PageToken, session?: Ulid
@@ -601,7 +601,7 @@ DecisionResult =
 DecisionView
   event: Ulid
   decision: "sign" | "reject" | "accept_unverified" | "request_revision" | "retract" | "override"
-  by: {username: string, display?: string}
+  by: {username: string, display?: DisplayText}
   at: Timestamp
   check?: SourceCheckCode
   source?: SourceId
@@ -667,7 +667,7 @@ EpochItem
 Error
   error: {code: ErrorCode, message: string, applied: "no" | "not_by_this_attempt" | "unknown", requestId: Ulid, retryAfterMs?: Count, details?: ErrorDetails}
 
-ErrorCode = "invalid_request" | "invalid_cursor" | "idempotency_key_invalid" | "token_required" | "client_header_required" | "origin_refused" | "blob_not_served" | "not_found" | "blob_missing" | "method_not_allowed" | "command_in_progress" | "history_diverged" | "version_conflict" | "decision_conflict" | "claim_not_active" | "plan_superseded" | "plan_already_confirmed" | "slug_taken" | "session_active" | "session_ended" | "session_busy" | "settings_changed" | "already_answered" | "branch_changed" | "content_changed" | "workspace_busy" | "output_modified" | "nothing_submitted" | "release_not_ready" | "release_stale" | "release_already_signed" | "consent_changed" | "job_conflict" | "payload_too_large" | "unsupported_media_type" | "range_not_satisfiable" | "bad_host" | "idempotency_key_reused" | "claim_checks_failed" | "decision_not_allowed" | "single_decision_required" | "not_branchable" | "not_configured" | "settings_invalid" | "path_refused" | "too_many_streams" | "too_many_jobs" | "input_queue_full" | "internal" | "blob_corrupt" | "not_implemented" | "starting" | "stopping" | "read_only" | "overloaded" | "outcome_unknown"
+ErrorCode = "invalid_request" | "invalid_cursor" | "idempotency_key_invalid" | "token_required" | "client_header_required" | "origin_refused" | "blob_not_served" | "not_found" | "blob_missing" | "method_not_allowed" | "command_in_progress" | "history_diverged" | "version_conflict" | "decision_conflict" | "claim_not_active" | "plan_superseded" | "plan_already_confirmed" | "slug_taken" | "session_active" | "session_ended" | "session_busy" | "settings_changed" | "already_answered" | "branch_changed" | "content_changed" | "workspace_busy" | "output_modified" | "output_blocked" | "nothing_submitted" | "release_not_ready" | "release_stale" | "release_already_signed" | "consent_changed" | "job_conflict" | "payload_too_large" | "unsupported_media_type" | "range_not_satisfiable" | "bad_host" | "idempotency_key_reused" | "claim_checks_failed" | "decision_not_allowed" | "single_decision_required" | "not_branchable" | "not_configured" | "settings_invalid" | "path_refused" | "too_many_streams" | "too_many_jobs" | "input_queue_full" | "internal" | "blob_corrupt" | "not_implemented" | "starting" | "stopping" | "read_only" | "overloaded" | "outcome_unknown"
 
 ErrorDetails
   fields?: {path: string, problem: string}[]
@@ -752,7 +752,7 @@ Health
   instance: Ulid
   pid: Count
   startedAt: Timestamp
-  project?: {project: Ulid, name: string, root: string}
+  project?: {project: Ulid, name: DisplayText, root: string}
   ledger?: {events: Count, bytes: Count, format: string, durability: "device" | "os"}
 
 HeartbeatFrame = {event: "heartbeat", data: {head: Cursor, at: Timestamp}}
@@ -1147,7 +1147,7 @@ ProgressFrame
 
 Project
   project: Ulid
-  name: string
+  name: DisplayText
   language: string
   cursor: Cursor
   lastUsed?: {document: Slug, session: Ulid}
@@ -1362,7 +1362,7 @@ ServerStatus
   state: "starting" | "ready" | "read_only" | "stopping"
   reason?: "write_failed" | "storage_full" | "ledger_corrupt" | "ledger_replaced" | "lock_lost" | "project_moved" | "project_gone"
   progress?: {done: Count, total: Count}
-  warnings: {code: "sandbox_unavailable" | "durability_os" | "folder_not_private" | "synced_folder" | "restart_needed" | "disk_low" | "server_busy" | "index_rebuilding" | "worker_unavailable" | "provider_unreachable", message: string}[]
+  warnings: {code: "sandbox_unavailable" | "durability_os" | "folder_not_private" | "synced_folder" | "restart_needed" | "disk_low" | "server_busy" | "index_rebuilding" | "worker_unavailable" | "provider_unreachable" | "clock_behind" | "log_unwritable", message: string}[]
   upstreams: {name: string, kind: "provider" | "registry" | "web_search", state: "throttled" | "unreachable" | "offline", until?: Timestamp}[]
 
 Service
@@ -1501,7 +1501,7 @@ SettingsRequest = {revision: Sha256, roles?: RoleChoices}
 
 SettledBy
   event: Ulid
-  by: {username: string, display?: string}
+  by: {username: string, display?: DisplayText}
   at: Timestamp
   reason?: DisplayText
   received?: Received
@@ -1586,7 +1586,7 @@ ToolCall
   at: Timestamp
   invocation: Ulid
   call: Ulid
-  tool: string
+  tool: DisplayText
   state: "running" | "completed" | "failed" | "denied" | "interrupted"
   reason?: string
   durationMs?: Count

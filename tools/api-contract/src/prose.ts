@@ -13,7 +13,7 @@ const FILES = ["README.md", "events.md", "tui-guide.md", "server.md", "examples/
 /** Names from files, configuration, HTTP, runtimes, the kernel and the older case files, which openapi.yaml does not have. */
 const ELSEWHERE = new Set(`
   openapi.yaml events.md server.json keraia.toml policy.toml bun:ffi
-  Enter Esc Space Tab Host Origin Deprecation Sunset EventSource fsyncSync idleTimeout maxRequestBodySize fetch
+  Enter Esc Space Tab Host Origin Allow Deprecation Sunset EventSource fsyncSync idleTimeout maxRequestBodySize fetch
   atMs bodyBase64 mock.ts launcher.jsonl
   ledger_incomplete ahead_of_ledger different_history shutting_down commit_unknown
 `.split(/\s+/).filter(Boolean));

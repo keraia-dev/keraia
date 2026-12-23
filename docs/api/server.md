@@ -11,7 +11,7 @@ The server runs as the user and trusts processes of the same user as much as the
 ### 1.2. The Unix socket
 
 - The folder has mode 0700; the socket, `server.json` and the token have 0600. The server sets its umask before it binds; with the usual one the socket came out as 0755 (*measured*). A folder that is open to others or belongs to somebody else is refused at the start.
-- A stale socket file is removed only after the lock is held and a connection to it was refused.
+- A stale socket file is removed only while the server holds the lock. The lock proves that no server listens there, so nobody has to connect first.
 - The sandbox profile of the agent's shell must deny the folders `.keraia/` and `out/`, the socket and local TCP ports.
 - The rules for headers apply here as well, because people forward sockets to ports. `Host` is exactly `localhost`, and a request with an `Origin` is refused.
 
@@ -23,8 +23,9 @@ Every request passes these checks in this order, `getHealth` included:
 
 1. `Host` is exactly `127.0.0.1:<port>`, `[::1]:<port>` or `localhost:<port>`, otherwise `421 bad_host`. This stops DNS rebinding.
 2. `Origin`, if present, is in the list given at the start with `--allow-origin`, otherwise `403 origin_refused`. The list is empty by default. `Sec-Fetch-Site: cross-site` is refused too.
-3. `X-Keraia-Client` is present, otherwise `403 client_header_required`.
-4. `Authorization: Bearer <token>` matches, otherwise `401 token_required`. The server makes a random token of 256 bits at each start and writes it to `.keraia/run/token` with mode 0600.
+3. `Authorization: Bearer <token>` matches, otherwise `401 token_required`. The server makes a random token of 256 bits at each start and writes it to `.keraia/run/token` with mode 0600. A preflight of an allowed origin is answered before this step, because a browser sends no token with it.
+4. The path exists and has this method, otherwise `404` or `405`.
+5. `X-Keraia-Client` is present, otherwise `403 client_header_required`.
 
 The product decision says "no authentication", and for the socket there is none. A TCP port is open to every account and every container on the machine that shares the network, and nothing tells the server who calls. The token gives it the protection the socket has through file permissions. The user never sees it.
 
@@ -104,7 +105,7 @@ The limits a client meets are in `README.md`, section 8. These are not visible f
 | Server for the rest of a request body | 20 s | the connection is closed |
 | Server for a connection that takes no bytes | 60 s | the connection is closed |
 | `keraia stop` for running work | 10 s, and 1 s after killing it | open work is recorded as interrupted at the next start |
-| `listServices` for a local model server | 1 s to connect, 2 s in all, all servers at once | `not_running` or `no_answer`; the others are listed |
+| `listServices` for a local model server | 2 s, all servers at once | `not_running` or `no_answer`; the others are listed |
 | `askService` for a provider or a client | 15 s | `unreachable` or `no_answer`; a client that was started is killed |
 
 ## 3. The ledger: growth, sync, memory
@@ -145,7 +146,7 @@ After a restart all clients return at once. The random wait of `README.md`, sect
 
 - Look the key up before anything else that can refuse the command, except admission. Only a refusal after that may say `applied: "no"`. What is refused for its form before, such as bad JSON, a wrong content type or a body that is too large, may say `no` as well: all attempts with one key have the same body, so none of them was recorded. The shape of the body is checked after the key, because an older version of the server may have accepted it. A refusal at admission says `not_by_this_attempt`.
 - `read_only` says `not_by_this_attempt`, also when the server has looked the key up and did not find it. After a failed write the file may hold events that this process does not know.
-- `getCommand` answers from the projection of keys. It answers `unknown` while the first request with the key is still being carried out, and for every key it does not know while the server is `read_only` after a failed write.
+- `getCommand` answers from the projection of keys. It answers `unknown` while the first request with the key is still being carried out, while the job of a command has not recorded anything although its operation can, and for every key it does not know while the server is `read_only`, whatever the reason.
 - When it answers `not_recorded`, it remembers the key as closed until the process ends, and a request with that key gets `idempotency_key_reused`. This is a set in memory, not an event. A restart needs no memory of it: a request that was on its way to the old process ends with it.
 - It has request slots of its own, so that the question can be asked when the server is busy.
 

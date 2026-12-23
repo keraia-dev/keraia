@@ -242,7 +242,9 @@ data: {"seq":112,"id":"01MAH22RFAEPS648R67SEM10PV","ts":"2026-12-23T09:00:26.474
 - **`actor`** says who acted: the kernel, a model in a role, the human, a tool.
 - `ts` is for display. Clocks jump; `seq` does not.
 - Views of `check.recorded`, `audit.*` and `queue.item_created`, and `affected`, contain what the auditor said. They are for the person and must never be put into a message to the agent.
+- A `check.recorded` about a claim has the `session` in whose history the version stands; without it the check counts for no branch. The recorded examples leave it out for the checks of an audit. That is a fault of the examples, which a server must not copy.
 - `probe.recorded` always comes with `withheld: true` and empty `data`. A probe is a planted error that tests the auditor, and to see one during an audit would give it away. `audit.completed` has the totals.
+- An event whose view would not fit into a frame, or could not be made, comes as `withheld.event`, also with `withheld: true` and empty `data`. `seq`, `id` and `affected` are those of the event, and `listLedgerEvents` has the event itself. Long texts are cut and never lead to this; it takes an event with a very long list.
 - `workspace.observed` never says who changed a file, because nobody knows: it may have been the person or a program of the agent that escaped its run.
 
 One example of every type is in [examples/events.sse.jsonl](examples/events.sse.jsonl).

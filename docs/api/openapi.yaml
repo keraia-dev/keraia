@@ -403,14 +403,13 @@ paths:
         '400': {$ref: '#/components/responses/E400b'}
         '401': {$ref: '#/components/responses/E401'}
         '403': {$ref: '#/components/responses/E403'}
-        '404': {$ref: '#/components/responses/E404b'}
+        '404': {$ref: '#/components/responses/E404'}
         '409': {$ref: '#/components/responses/E409'}
         '413': {$ref: '#/components/responses/E413'}
         '415': {$ref: '#/components/responses/E415'}
         '421': {$ref: '#/components/responses/E421'}
         '422': {$ref: '#/components/responses/E422'}
-        '429': {$ref: '#/components/responses/E429'}
-        '500': {$ref: '#/components/responses/E500b'}
+        '500': {$ref: '#/components/responses/E500'}
         '501': {$ref: '#/components/responses/E501'}
         '503': {$ref: '#/components/responses/E503b'}
   /v1/settings/preview:
@@ -464,8 +463,7 @@ paths:
         '422':
           description: 'Understood and refused: `settings_invalid`, `idempotency_key_reused`.'
           content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
-        '429': {$ref: '#/components/responses/E429'}
-        '500': {$ref: '#/components/responses/E500b'}
+        '500': {$ref: '#/components/responses/E500'}
         '501': {$ref: '#/components/responses/E501'}
         '503': {$ref: '#/components/responses/E503b'}
   /v1/settings/apply:
@@ -523,8 +521,7 @@ paths:
         '422':
           description: 'Understood and refused: `settings_invalid`, `idempotency_key_reused`.'
           content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
-        '429': {$ref: '#/components/responses/E429'}
-        '500': {$ref: '#/components/responses/E500b'}
+        '500': {$ref: '#/components/responses/E500'}
         '501': {$ref: '#/components/responses/E501'}
         '503': {$ref: '#/components/responses/E503b'}
   /v1/glossary:
@@ -610,6 +607,7 @@ paths:
         '421': {$ref: '#/components/responses/E421'}
         '429':
           description: 'A limit is reached: `too_many_streams`.'
+          headers: {Retry-After: {$ref: '#/components/headers/RetryAfter'}}
           content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
         '500': {$ref: '#/components/responses/E500'}
         '501': {$ref: '#/components/responses/E501'}
@@ -1112,6 +1110,7 @@ paths:
         '422': {$ref: '#/components/responses/E422'}
         '429':
           description: 'A limit is reached: `input_queue_full`.'
+          headers: {Retry-After: {$ref: '#/components/headers/RetryAfter'}}
           content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
         '500': {$ref: '#/components/responses/E500'}
         '501': {$ref: '#/components/responses/E501'}
@@ -1247,7 +1246,7 @@ paths:
       x-keraia-phase: 2
       x-keraia-acts-as: human
       x-keraia-used-by: [session]
-      x-keraia-events: {always: [session.branched, session.started, context.epoch_started], maybe: [], job: []}
+      x-keraia-events: {always: [session.branched, session.started, context.epoch_started], maybe: [config.recorded, policy.recorded], job: []}
       x-keraia-repeat: None beyond the key.
       parameters:
         - {$ref: '#/components/parameters/SessionId'}
@@ -1386,7 +1385,7 @@ paths:
       x-keraia-acts-as: human
       x-keraia-reserved: true
       x-keraia-used-by: [session]
-      x-keraia-events: {always: [escalation.answered, input.received, session.resumed], maybe: [], job: []}
+      x-keraia-events: {always: [escalation.answered, input.received], maybe: [session.resumed], job: []}
       x-keraia-repeat: '`already_answered`, with the answer in `details`.'
       parameters:
         - {$ref: '#/components/parameters/EscalationId'}
@@ -1486,8 +1485,8 @@ paths:
       x-keraia-reserved: true
       x-keraia-used-by: [session]
       x-keraia-events:
-        always: [plan.confirmed, input.received, context.epoch_started, session.resumed]
-        maybe: [plan.recorded, document.created, human.decided]
+        always: [plan.confirmed, input.received]
+        maybe: [plan.recorded, document.created, human.decided, context.epoch_started, session.resumed]
         job: []
       x-keraia-repeat: '`plan_already_confirmed`, with the plan in force in `details`.'
       parameters:
@@ -1998,7 +1997,7 @@ paths:
       x-keraia-phase: 1
       x-keraia-acts-as: human
       x-keraia-used-by: [document]
-      x-keraia-events: {always: [], maybe: [], job: [check.recorded, document.built]}
+      x-keraia-events: {always: [], maybe: [], job: [check.recorded, bibkey.assigned, document.built]}
       x-keraia-repeat: 'An equal build is running: that job. `output.state` is `current`: a job that has already succeeded, `changed: false`.'
       parameters:
         - {$ref: '#/components/parameters/DocumentSlug'}
@@ -2043,7 +2042,7 @@ paths:
         '403': {$ref: '#/components/responses/E403'}
         '404': {$ref: '#/components/responses/E404'}
         '409':
-          description: 'Conflict with the present state: `output_modified`, `job_conflict`, `history_diverged`, `command_in_progress`.'
+          description: 'Conflict with the present state: `output_modified`, `output_blocked`, `job_conflict`, `history_diverged`, `command_in_progress`.'
           content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
         '413': {$ref: '#/components/responses/E413'}
         '415': {$ref: '#/components/responses/E415'}
@@ -2720,7 +2719,8 @@ paths:
       tags: [Sources]
       summary: Stored bytes by hash
       description: For original files of sources, extracted text, whole messages, shell output and versions of files in `work/`. Raw registry answers and
-        model traffic are not served. The type is always `application/octet-stream`; what the bytes are is in `Keraia-Media-Type`.
+        model traffic are not served, and neither is the original of a snapshot whose origin is `registry:abstract` or `registry:metadata`, because it is
+        such an answer. Its extracted text is. The type is always `application/octet-stream`; what the bytes are is in `Keraia-Media-Type`.
         `Content-Disposition` is `attachment` with the name as file name. The server checks the bytes before it sends them. For private content the
         name is not the hash of the body, and ranges count from the start of the content. Never open them inside the origin of the API.
       x-keraia-phase: 1
@@ -3180,6 +3180,7 @@ paths:
           - probe.recorded
           - audit.completed
           - release.sampled
+          - bibkey.assigned
           - document.built
           - release.gated
           - queue.item_created
@@ -4097,7 +4098,7 @@ paths:
         '422':
           description: 'Understood and refused: `path_refused`, `idempotency_key_reused`.'
           content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
-        '500': {$ref: '#/components/responses/E500'}
+        '500': {$ref: '#/components/responses/E500b'}
         '501': {$ref: '#/components/responses/E501'}
         '503': {$ref: '#/components/responses/E503b'}
   /v1/workspace/runs:
@@ -4299,6 +4300,7 @@ components:
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     'E503':
       description: 'Not now: `starting`, `stopping`, `overloaded`.'
+      headers: {Retry-After: {$ref: '#/components/headers/RetryAfter'}}
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     E400b:
       description: 'Not understood: `invalid_request`, `invalid_cursor`, `idempotency_key_invalid`.'
@@ -4317,6 +4319,7 @@ components:
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     E503b:
       description: 'Not now: `starting`, `stopping`, `overloaded`, `read_only`, `outcome_unknown`.'
+      headers: {Retry-After: {$ref: '#/components/headers/RetryAfter'}}
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     'E404':
       description: 'Not found: `not_found`.'
@@ -4329,7 +4332,10 @@ components:
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     'E429':
       description: 'A limit is reached: `too_many_jobs`.'
+      headers: {Retry-After: {$ref: '#/components/headers/RetryAfter'}}
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+  headers:
+    RetryAfter: {description: '`retryAfterMs` of the error in whole seconds, rounded up. Absent when that is absent.', schema: {type: string, pattern: '^[0-9]+$'}}
   schemas:
     Ulid:
       type: string
@@ -4667,12 +4673,12 @@ components:
             kind: {const: model}
             role: {$ref: '#/components/schemas/Role'}
             provider: {type: string}
-            model: {type: string}
+            model: {type: string, x-keraia-text: display, x-keraia-origin: model, description: As the provider named it in its answer.}
             family: {type: string}
         - type: object
           title: HumanActor
           required: [kind, username]
-          properties: {kind: {const: human}, username: {type: string}, display: {type: string}}
+          properties: {kind: {const: human}, username: {type: string}, display: {type: string, x-keraia-text: display, x-keraia-origin: human}}
         - type: object
           title: ToolActor
           required: [kind, name, version]
@@ -4772,6 +4778,7 @@ components:
         - content_changed
         - workspace_busy
         - output_modified
+        - output_blocked
         - nothing_submitted
         - release_not_ready
         - release_stale
@@ -4820,7 +4827,7 @@ components:
                 about earlier ones the server did not look or cannot tell. `unknown`: this attempt may have been recorded. Always `no` for a GET.
                 README.md section 4.2 says what follows for a client.'
             requestId: {$ref: '#/components/schemas/Ulid'}
-            retryAfterMs: {$ref: '#/components/schemas/Count'}
+            retryAfterMs: {$ref: '#/components/schemas/Count', description: 'The header `Retry-After` has the same in whole seconds, rounded up.'}
             details: {$ref: '#/components/schemas/ErrorDetails'}
     ErrorDetails:
       type: object
@@ -4875,7 +4882,7 @@ components:
         sha256:
           $ref: '#/components/schemas/Sha256'
           description: '`content_changed`: hash of the content of the file now, for keraia.toml its new `Settings.revision`. Absent when there is no file.'
-        files: {type: array, items: {$ref: '#/components/schemas/ProjectPath'}, description: '`output_modified`.'}
+        files: {type: array, items: {$ref: '#/components/schemas/ProjectPath'}, description: '`output_modified`, `output_blocked`.'}
         staleReason: {type: string, description: '`release_stale`: as in `Release`.'}
         consent:
           $ref: '#/components/schemas/Sha256'
@@ -4932,8 +4939,9 @@ components:
           type: string
           enum: [recorded, not_recorded, unknown]
           description: '`recorded`: the command is in the ledger, up to `cursor`. `not_recorded`: it is not, and this key can no longer change that. A command
-            that had nothing to change is not recorded either. `unknown`: the server cannot tell yet, because the command is still running or because its
-            write failed. After a failed write ask again when the server has been restarted, so when `hello.instance` has changed.'
+            that had nothing to change is not recorded either, and neither is one that never records anything, such as `verifyBundle`. `unknown`: the
+            server cannot tell yet, because the command is still running, because its job has not recorded anything so far, or because the server is
+            `read_only`. In the last case ask again when it has been restarted, so when `hello.instance` has changed.'
         cursor: {$ref: '#/components/schemas/Cursor', description: 'For `recorded`: last event of the command.'}
         at: {$ref: '#/components/schemas/Timestamp', description: 'For `recorded`: when.'}
     ServerStatus:
@@ -4958,6 +4966,8 @@ components:
             properties:
               code:
                 type: string
+                description: '`clock_behind`: the clock of this computer shows a time before the last event, so what is recorded now, a signature included,
+                  gets a wrong time. `log_unwritable`: the server goes on, but nobody will find a `requestId` in its log.'
                 enum:
                   - sandbox_unavailable
                   - durability_os
@@ -4969,6 +4979,8 @@ components:
                   - index_rebuilding
                   - worker_unavailable
                   - provider_unreachable
+                  - clock_behind
+                  - log_unwritable
               message: {type: string}
         upstreams:
           type: array
@@ -5000,7 +5012,7 @@ components:
           description: Absent while `starting`.
           properties:
             project: {$ref: '#/components/schemas/Ulid', description: ID of event 0.}
-            name: {type: string}
+            name: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: human}
             root:
               type: string
               x-keraia-text: verbatim
@@ -5120,7 +5132,7 @@ components:
         - usage
       properties:
         project: {$ref: '#/components/schemas/Ulid'}
-        name: {type: string}
+        name: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: human}
         language: {type: string}
         cursor: {$ref: '#/components/schemas/Cursor'}
         lastUsed:
@@ -5598,7 +5610,7 @@ components:
         at: {$ref: '#/components/schemas/Timestamp'}
         invocation: {$ref: '#/components/schemas/Ulid'}
         call: {$ref: '#/components/schemas/Ulid'}
-        tool: {type: string}
+        tool: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: model, description: The name the model gave. It may be one that does not exist.}
         state: {type: string, enum: [running, completed, failed, denied, interrupted]}
         reason: {type: string, description: 'For `failed` and `denied`: the reason from the ledger event.'}
         durationMs: {$ref: '#/components/schemas/Count'}
@@ -5692,13 +5704,13 @@ components:
         registries: {type: array, items: {$ref: '#/components/schemas/RegistryName'}}
         yearFrom: {$ref: '#/components/schemas/Count'}
         yearTo: {$ref: '#/components/schemas/Count'}
-        include: {type: array, items: {$ref: '#/components/schemas/DisplayText'}}
-        exclude: {type: array, items: {$ref: '#/components/schemas/DisplayText'}}
+        include: {type: array, items: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: mixed}}
+        exclude: {type: array, items: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: mixed}}
     PlanSection:
       type: object
       additionalProperties: false
       required: [section, title]
-      properties: {section: {$ref: '#/components/schemas/Slug'}, title: {$ref: '#/components/schemas/DisplayText'}}
+      properties: {section: {$ref: '#/components/schemas/Slug'}, title: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: mixed}}
     Plan:
       type: object
       x-keraia-schema: Plan
@@ -5786,9 +5798,10 @@ components:
             output:
               type: object
               required: [state, modified, outdated]
-              description: 'Files under `out/<document>/` compared with the last build. `none`: there is no build, or its files are gone. `modified`: at least one
-                file is neither what the build wrote nor absent. `stale`: the files are those of the build, but the document has changed since, or a
-                claim has another label or is now left out or included. `current`: neither. `modified` wins over `stale`.'
+              description: 'Files under `out/<document>/` compared with the last build. `none`: there is no build, or none of its files is there. `modified`: a
+                file is none that Keraia ever built for this place, or a link is in its way. `stale`: a file is missing or comes from an
+                earlier build, or the document has changed since, or a claim has another label or is now left out or included. `current`: all files are
+                there and fit. `modified` wins over `stale`.'
               properties:
                 state: {type: string, enum: [none, current, stale, modified]}
                 build: {$ref: '#/components/schemas/Ulid'}
@@ -5799,7 +5812,7 @@ components:
                 modified:
                   type: array
                   items: {$ref: '#/components/schemas/ProjectPath'}
-                  description: Files somebody changed after the build. Their text is bound to nothing.
+                  description: Files somebody changed after the build, and links in the way of one. Their text is bound to nothing.
                 outdated:
                   type: array
                   items: {$ref: '#/components/schemas/ClaimRef'}
@@ -5993,7 +6006,7 @@ components:
       properties:
         method: {type: string, enum: [llm, minicheck]}
         provider: {type: string}
-        model: {type: string, description: 'The model that answered, not the one that was configured.'}
+        model: {type: string, x-keraia-text: display, x-keraia-origin: model, description: 'The model that answered, not the one that was configured.'}
         family: {type: string}
         familyDeclared:
           type: boolean
@@ -6028,7 +6041,7 @@ components:
           $ref: '#/components/schemas/Ulid'
           description: ID of the ledger event, as in `LedgerEvent.id`. Name it in `replaces` to change the decision.
         decision: {type: string, enum: [sign, reject, accept_unverified, request_revision, retract, override]}
-        by: {type: object, required: [username], properties: {username: {type: string}, display: {type: string}}}
+        by: {type: object, required: [username], properties: {username: {type: string}, display: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: human}}}
         at: {$ref: '#/components/schemas/Timestamp'}
         check: {$ref: '#/components/schemas/SourceCheckCode'}
         source: {$ref: '#/components/schemas/SourceId'}
@@ -6250,7 +6263,7 @@ components:
                   url: {type: string, x-keraia-text: verbatim}
                   host: {type: string}
                   title: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: registry}
-                  authors: {type: array, items: {$ref: '#/components/schemas/DisplayText'}}
+                  authors: {type: array, items: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: registry}}
                   year: {$ref: '#/components/schemas/Count'}
                   opened: {type: boolean}
     QueueItem:
@@ -6400,7 +6413,8 @@ components:
         probes:
           type: object
           required: [caught, total]
-          description: '`weak_auditor`: over all audits of the document by this auditor.'
+          description: '`weak_auditor`: over all audits of the document by this auditor. The share itself is compared with the limit of the policy, not the
+            lower end of its interval, so a few probes prove little. Show both numbers.'
           properties: {caught: {$ref: '#/components/schemas/Count'}, total: {$ref: '#/components/schemas/Count'}}
     Obligation:
       allOf:
@@ -6488,7 +6502,7 @@ components:
       description: Who decided, when, and why.
       properties:
         event: {$ref: '#/components/schemas/Ulid'}
-        by: {type: object, required: [username], properties: {username: {type: string}, display: {type: string}}}
+        by: {type: object, required: [username], properties: {username: {type: string}, display: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: human}}}
         at: {$ref: '#/components/schemas/Timestamp'}
         reason: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: human}
         received: {$ref: '#/components/schemas/Received'}
@@ -6816,7 +6830,8 @@ components:
         affected: {$ref: '#/components/schemas/Affected'}
         withheld:
           type: boolean
-          description: True when the server has no client view for the type, or shows none on purpose. `data` is then empty. Advance the cursor and go on.
+          description: True when the server has no client view for the type, shows none on purpose, or could not make one that fits into a frame. `data` is
+            then empty. In the last case `type` is `withheld.event`, a name that no event of the ledger has. Advance the cursor and go on.
       oneOf:
         - title: EventProjectInitializedLine
           required: [type, data]
@@ -7262,7 +7277,7 @@ components:
       properties:
         invocation: {$ref: '#/components/schemas/Ulid'}
         call: {$ref: '#/components/schemas/Ulid'}
-        tool: {type: string}
+        tool: {$ref: '#/components/schemas/DisplayText', x-keraia-origin: model, description: The name the model gave. It may be one that does not exist.}
         summary: {$ref: '#/components/schemas/WorkText'}
       x-keraia-schema: EVENTS['tool.called']
       x-keraia-omits: [toolCallId, arguments]
@@ -8606,7 +8621,8 @@ components:
           items:
             type: object
             required: [v, seq, prev, type, doc, id, ts, actor, data, hash]
-            description: 'The ledger line as it is on disk: `LedgerEvent` of packages/schema. Its schema is `schema/events/<type>.json`.'
+            description: 'The ledger line as it is on disk: `LedgerEvent` of packages/schema. Its schema is `schema/events/<type>.json`. Nothing in it is cleaned, the
+              names in `actor` included.'
             properties:
               v: {const: 1}
               seq: {$ref: '#/components/schemas/Count'}
