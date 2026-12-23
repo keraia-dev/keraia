@@ -273,7 +273,7 @@ export class App implements UI {
     if(k==="enter"){
       if(this.pendingPaint||this.busy)return;
       const invalid=p.validate?.(this.draft);
-      if(invalid){this.note(invalid);this.draft="";this.barrier();return;}
+      if(invalid){this.note(invalid);if(p.fresh)this.draft="";this.barrier();return;}
       if(p.required&&!this.draft.trim())return;
       await this.run(p.send);return;
     }
@@ -419,11 +419,11 @@ export class App implements UI {
     if(!p)return rows;
     const state=this.api.state==="offline"?t.offline+" "+this.since:t.states[this.api.state]??t.fallback;
     const a=this.activity;
-    const info=[clean(p.name),state,t.sessions[a?.state]??"",a?.steps?a.steps.used+"/"+a.steps.limit:"",p.queue?.open==null?"":p.queue.open+" "+t.pending].filter(Boolean);
+    const info=[clean(p.name),state,t.sessions[a?.state]??"",a?.steps?a.steps.used+"/"+a.steps.limit+" "+t.steps:"",p.queue?.open==null?"":p.queue.open+" "+t.pending].filter(Boolean);
     const usage:any[]=a?.usage??p.usage??[];
     const tokens=usage.length?usage.reduce((n,x)=>n+x.input+x.output,0).toLocaleString("en-US")+" "+t.tokens:"";
     const cost=usage.length&&usage.every(x=>x.costUsd!=null&&x.unknownCalls===0)?"$"+usage.reduce((sum,x)=>sum+Number(x.costUsd),0).toFixed(4):t.noCost;
-    const separator=w<95?"  ":" · ";
+    const separator=w<95?" ":" · ";
     const activity=[info.join(separator),[tokens,cost].filter(Boolean).join(separator)];
     const roles=a?.roles??p.roles;
     const names=new Map<string,string[]>();
@@ -447,8 +447,8 @@ export class App implements UI {
     if(secondary.length)rows.push(...para(secondary.join("    "),w));
     if(warnings.length)rows.push(...para([...new Set(warnings)].join("   ·   "),w,warn));
     rows.push(...para(models,w,dim));
-    if(width(activity.join("   "))<=w)rows.push(gap(w,[dim(activity[0]!)],[dim(activity[1]!) ]));
-    else rows.push(...para(activity.join("   "),w,dim));
+    if(width(activity.join("  "))<=w)rows.push(gap(w,[dim(activity[0]!)],[dim(activity[1]!) ]));
+    else for(const group of activity)rows.push(...para(group,w,dim));
     return rows;
   }
   frame(cols:number,lines:number):Row[]{
@@ -506,7 +506,7 @@ export class App implements UI {
       const all=hints([...keys,more],w);
       const keep=1;
       if(all.length>keep){
-        const important=keys.filter(([k])=>["Enter","Esc","s","r","g","p","i","n","f","↑↓","←→","Ctrl+R","Ctrl+G"].includes(k));
+        const important=keys.filter(([k])=>["Enter","Esc","s","r","g","p","i","n","f","↑↓","←→","Ctrl+R","Ctrl+G",...(this.page===8?["←→","m"]:[])].includes(k));
         if(important.length<keys.length){
           const rest=keys.filter(x=>!important.includes(x));
           keys.splice(0,keys.length,...important);
@@ -519,21 +519,38 @@ export class App implements UI {
       foot.push([warn(t.codeCancelled)]);
       keys.splice(0,keys.length,[t.esc,t.back]);
     }
+    const remaining:Row=[];
     const bottom=hints(keys,w);
     if(lines>=29)top.push([]);
     top.push(...(view.sticky??[]));
     if(view.subtitle)top.push(...para(view.subtitle,w,dim));
     const total=view.rows.length;
     const air=lines>=29?1:0;
-    const height=Math.max(1,lines-top.length-status.length-foot.length-bottom.length-4-air*2);
+    let height=Math.max(1,lines-top.length-status.length-foot.length-bottom.length-4-air*2);
+    if(!p&&view.readToEnd&&total>height&&height>1){
+      foot.push(remaining);
+      height--;
+    }
     this.height=height;this.lastScroll=Math.max(0,total-height);
-    if(view.focus!==undefined&&this.focus!==view.focus){
-      if(view.focus<this.scroll||view.focus>=this.scroll+height)this.scroll=Math.max(0,view.focus-1);
+    if(view.focus===undefined)this.focus=-1;
+    else if(this.focus!==view.focus){
+      if(view.focus<this.scroll||view.focus>=this.scroll+height-1)this.scroll=Math.max(0,view.focus-1);
       this.focus=view.focus;
     }
     if(view.bottom&&!this.moved)this.scroll=this.lastScroll;
     this.scroll=Math.min(this.scroll,this.lastScroll);
-    const start=this.scroll,end=Math.min(total,start+height);
+    const start=this.scroll;
+    let end=Math.min(total,start+height);
+    // Keep a verdict and its class together. Hidden rows never count towards approval.
+    if(height>1&&end<total&&view.rows[end-1]?.some(c=>typeof c!=="string"&&c.keepWithNext)){
+      end--;
+      this.height--;
+    }
+    if(view.readToEnd){
+      let missing=0;
+      for(let i=0;i<total;i++)if((i<start||i>=end)&&!this.visible.has(i))missing++;
+      if(missing)remaining.push(accent(view.readToEnd(missing)));
+    }
     const counter=total>height?"  "+t.scrollHint+"  "+(start+1)+"–"+end+"/"+total:"";
     const heading=pane(view.title,w-width(counter),true);
     if(counter)heading.push(dim(counter));

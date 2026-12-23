@@ -18,7 +18,7 @@ function keyName(value:string,key:Key){
 export function terminalRows(rows:Row[]){
   return h(Box,{flexDirection:"column"},...rows.map((row,index)=>
     h(Text,{key:index,wrap:"truncate-end"},...row.map((cell,key)=>{
-      const {text,...style}=typeof cell==="string"?{text:cell}:cell;
+      const {text,keepWithNext:_,...style}=typeof cell==="string"?{text:cell}:cell;
       return h(Text,{...style,key},clean(text,"trusted"));
     })," ")));
 }

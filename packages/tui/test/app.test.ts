@@ -309,3 +309,80 @@ test("a reset during code entry discards the remaining digits across screens", a
   assert.equal(app.page, 4);
   app.close();
 });
+
+test("settings keep names per role in memory, discard edits on Escape and never call a provider", async () => {
+  const { app, live, press } = terminal();
+  live();
+  app.api.command = async () => assert.fail("No configuration API");
+  await press("8", "right", "n", "Example SDK", "enter", "m", "model-one", "enter");
+  await press("down", "right", "right", "n", "Example Provider", "enter");
+  const local = await press("down", "left", "n", "Local Two", "enter");
+  assert.ok(local.includes("Local Two") && !local.includes("Example SDK"));
+  assert.doesNotMatch(local, /m model/);
+  await press("enter");
+  assert.equal(app.page, 4);
+  assert.match(await press("8", "up"), /Example Provider/);
+  const agent = await press("up");
+  assert.ok(agent.includes("Example SDK") && agent.includes("model-one"));
+  await press("right", "esc");
+  assert.match(await press("8"), /Example SDK/);
+  app.close();
+});
+
+test("unknown events cannot add a message or forward a review into the input", async () => {
+  const {app, live, press, paint} = terminal();
+  live();
+  const session = answer("createSession").session;
+  app.session = session.session;
+  app.api.get = async path => path.endsWith("/items") ? {items: []} : session;
+  const sent: unknown[] = [];
+  app.api.command = async (_, _path, body) => { sent.push(body); return {changed:true}; };
+  await press("1");
+  await app.screen.refresh(app);
+  for (const name of ["future_event", "audit", "probes"]) app.event(name, {text:"hidden text",reason:"hidden reason"});
+  assert.doesNotMatch(paint(),/hidden text|hidden reason/);
+  await press("i");
+  assert.equal(app.draft,"");
+  await press("my words", "enter");
+  assert.deepEqual(sent,[{text:"my words",mode:"queue"}]);
+  app.close();
+});
+
+test("the terminal boundary cleans every recorded string, including styled cells", async () => {
+  const {terminalRows} = await import("../src/index.ts");
+  const attack = "\x1b\u009b\u202e\u200b";
+  let count = 0;
+  for (const entry of [...story, ...extra]) {
+    const strings: string[] = [];
+    JSON.stringify(entry, (_name, value) => {
+      if (typeof value === "string") strings.push(attack + value);
+      return value;
+    });
+    count += strings.length;
+    const output = terminalRows(strings.map(s => [s, {text:s, bold:true}]));
+    // Inspect React's actual text children before Ink adds its own ANSI styles.
+    const props = output.props as any;
+    for (const row of [props.children].flat()) {
+      for (const cell of row.props.children.slice(0, 2)) {
+        assert.doesNotMatch(cell.props.children, /[\x1b\u009b\u202e\u200b]/u);
+      }
+    }
+  }
+  assert.ok(count > 1000);
+});
+
+test("a verdict at the bottom of the window keeps its class and cannot count as read early", async () => {
+  const { app, live, paint, press } = terminal();
+  const { claimRows } = await import("../src/document.ts");
+  live();
+  paint();
+  const count = app.height - 1;
+  const claim = claimRows(answer("claimRejected"), app.width);
+  app.reset();
+  app.screen.view = () => ({title:"Review", keys:[], rows:[...Array.from({length:count},()=>[]), ...claim]});
+  assert.doesNotMatch(paint(), /rejected/);
+  assert.equal(app.seen, false);
+  const text = await press("pgdown");
+  assert.ok(text.includes("rejected") && text.includes("by model"),text);
+  app.close();
+});

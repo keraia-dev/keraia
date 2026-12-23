@@ -2,7 +2,7 @@
 import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { clean,wrap } from "./text.ts";
-import { accent, bold, dim, enc, pad, pane, para, warn, type Hint, type Row, type Screen, type UI, type View } from "./ui.ts";
+import { accent, beside, bold, dim, enc, pad, pane, para, warn, type Hint, type Row, type Screen, type UI, type View } from "./ui.ts";
 import { copy as t } from "./copy.ts";
 import { claimRows, lookup, pages, jobLine } from "./document.ts";
 
@@ -78,7 +78,8 @@ export class Sources implements Screen {
     const s=this.source,snap=s?.snapshots[this.copy];
     if(this.mode!=="list")keys.push([t.esc,t.back]);
     if(this.mode==="detail"){
-      rows.push(...para(s.title,w,bold),...para(bySource(s),w,dim),[],...metadata(s,w),[],pane(t.checkSource,w));
+      const title=[...para(s.title,w-20,bold),...para(bySource(s),w-20,dim)];
+      rows.push(...beside([[dim(t.title)]],18,title.map(row=>[dim("│ "),...row])),[],...metadata(s,w),[],pane(t.checkSource,w));
       for(const check of s.checks){
         rows.push(...para([lookup(t.sourceChecks,check.code,t.unknown),result(check.verdict),check.at?.slice(0,10)].filter(Boolean).join("   "),w));
       }
@@ -97,7 +98,8 @@ export class Sources implements Screen {
     }else if(this.mode==="passage"){
       const p=this.passages[this.at];
       view.title=[t.passage,p.section,p.page].filter(Boolean).join(" · ");
-      rows.push(...para(s.title,w,dim),[],...para(exact(p.text),w));
+      const passage=[...para(s.title,w-16,dim),[],...para(exact(p.text),w-16)];
+      rows.push(...beside([[dim(t.title)]],14,passage.map(row=>[dim("│ "),...row])));
       if(this.at)keys.push(["←",t.previous]);
       if(p.after?.length)keys.push(["→",t.next]);
     }else if(this.mode==="import"){
@@ -151,16 +153,16 @@ export class Sources implements Screen {
         else if(this.mode==="searches"){
           rows.push(...para(x.query,w-2,selected?bold:dim).map((r,j)=>[j?"  ":mark,...r]),...para(x.registries.map(registry).join("    "),w-2).map(r=>["  ",...r]),[]);
         }else{
-          const margin=this.mode==="list"?24:2;
+          const margin=this.mode==="list"?24:16;
           const title=wrap(clean(x.title),w-margin);
           const status=x.integrity?t.retraction[x.integrity.state]??t.unknown:"";
           const tag=status===t.noNotice?dim(status):warn(status);
           for(const [j,line] of title.entries()){
-            const head=margin===2?[j?"  ":mark]:[...pad([j?"  ":mark,j?"":tag],margin-2),dim("│ ")];
+            const head=[...pad([j?"  ":mark,j?"":tag],margin-2),dim("│ ")];
             rows.push([...head,selected?bold(line):line]);
           }
           const meta=this.mode==="list"?[x.year,x.host,lookup(t.accessTypes,x.access,t.unknown),x.license??t.fallback,x.readVersion,x.citedBy+" "+t.numbers, x.source]:[x.year,x.host,x.source];
-          for(const line of wrap(clean(meta.filter(Boolean).join(" · ")),w-margin))rows.push([" ".repeat(margin-2),dim(margin===2?"  ":"│ "),dim(line)]);
+          for(const line of wrap(clean(meta.filter(Boolean).join(" · ")),w-margin))rows.push([" ".repeat(margin-2),dim("│ "),dim(line)]);
           if(selected&&this.mode==="list")rows.push(...para(t.identity+"  "+result(x.identity.state)+"    "+notice(x.integrity),w-margin,dim).map(r=>[" ".repeat(margin-2),dim("│ "),...r]));
           rows.push([]);
         }

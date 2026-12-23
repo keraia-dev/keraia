@@ -25,10 +25,11 @@ export function label(c:any, blind=false):string {
 }
 export function tag(c:any,blind=false,text=label(c,blind)):Cell {
   const name=label(c,blind);
-  if (name.startsWith(t.labels.rejected)) return bad(text);
-  if (name===t.labels.verified+" "+t.by.D) return {text,bold:true,color:"green"};
-  if (name===t.labels.authorial) return {text,color:"blue"};
-  return name.startsWith(t.labels.verified) || blind ? txt(text) : warn(text);
+  const style = name.startsWith(t.labels.rejected) ? bad(text)
+    : name===t.labels.verified+" "+t.by.D ? {text,bold:true,color:"green"}
+    : name===t.labels.authorial ? {text,color:"blue"}
+    : name.startsWith(t.labels.verified) || blind ? txt(text) : warn(text);
+  return text && name.startsWith(text+" ") ? {...style,keepWithNext:true} : style;
 }
 export function sentence(c:any,blind=false):string {
   let text="";

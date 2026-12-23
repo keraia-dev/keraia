@@ -42,10 +42,10 @@ export function reportRows(report:any,w:number):Row[] {
   const p=report.probes,b=report.residual;
   const rows:Row[]=[pane(t.report,w)];
   if (p) rows.push(...para(t.caught(p.caught,p.total)+" "+(p.rate??t.unknown)+" ("+(p.low??t.unknown)+"–"+(p.high??t.unknown)+")",w),...para(t.sensitivity,w,dim));
-  for (const audit of report.audits??[]) {
-    if (audit.gap)rows.push(...para(t.gap(audit.gap.auditorFailed,audit.gap.checkerPassed),w));
+  for (const [i,audit] of (report.audits??[]).entries()) {
+    if (audit.gap)rows.push(...para(t.gap(i+1,audit.gap.auditorFailed,audit.gap.checkerPassed),w));
   }
-  rows.push(...para(b?.reviewed?t.residual+"  "+(b.bound??t.unknown):t.notReviewed,w));
+  rows.push(...para(b?.reviewed?t.residual(b.reviewed,b.errors,b.bound??t.unknown):t.notReviewed,w));
   rows.push(...para(t.families+"   "+t.agent+"  "+(report.generatorFamilies?.join(", ")||t.unknown)+"   "+t.auditor+"  "+(report.auditorFamilies?.join(", ")||t.unknown),w,dim));
   return rows;
 }
@@ -124,6 +124,7 @@ export class Release implements Screen {
     return !this.busy&&!this.stale&&r?.state==="ready"&&complete(r.statement)&&r.documentHash===this.doc?.documentHash&&!!codeOf(r)&&u.api.can("signRelease");
   }
   view(u:UI):View {
+    if(!u.prompting)this.entering=false;
     const r=this.release,w=u.width,rows:Row[]=[],keys:Hint[]=[];
     const v:View={title:t.release,rows,keys};
     if (this.stale) {
@@ -166,8 +167,8 @@ export class Release implements Screen {
         rows.push(...checks(this.job?.result,w),[],...reportRows(r.report,w),[],...statementRows(r,w));
         if(r.state==="ready") {
           if(this.signable(u)) {
-            const remaining=Math.max(1,rows.length+2-u.scroll-u.height);
-            rows.push([],u.seen?[bold(t.code+"    "+codeOf(r))]:[dim(t.readStatement(remaining))]);
+            if(!u.seen)v.readToEnd=t.readStatement;
+            rows.push([],u.seen?[bold(t.code+"    "+codeOf(r))]:[]);
             if(u.seen)keys.push(["s",t.sign]);
             if(this.entering&&u.prompting)v.focus=rows.length-1;
           } else if (!complete(r.statement)||!codeOf(r)||this.doc.documentHash!==r.documentHash)rows.push(...para(t.unavailableStatement,w,warn));

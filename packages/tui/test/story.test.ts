@@ -110,6 +110,8 @@ test(`keyboard story from first run through the signed bundle at ${cols}×${rows
     await visible("Signing code");
     const code = text.match(/Signing code\s+([a-f0-9]{4} [a-f0-9]{4})/)?.[1];
     assert.equal(code, "0336 8329");
+    await press("s", "0", "esc", "home");
+    assert.ok(app.seen && !app.prompting);
     await press("s", ...code.replace(" ", ""));
     assert.ok(text.includes("Signing code") && text.includes(code), text);
     await press("enter");

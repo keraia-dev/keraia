@@ -253,7 +253,7 @@ export class Review implements Screen {
     const c=this.claim;
     const w=u.width;
     const n=this.context.findIndex(x=>x.claim===c.claim);
-    const rows:Row[]=[[bold((this.pos+1)+" / "+this.author.length+"   "+this.marks.size+" "+t.marked)],...para(t.authorHeading,w),[]];
+    const rows:Row[]=[[bold((this.pos+1)+" / "+this.author.length+"   "+this.marks.size+" "+t.marked)],...para(t.authorHeading,w),...(this.marks.size?[]:para(t.markHelp,w,dim)),[]];
     if(n>0)rows.push(...claimRows(this.context[n-1],w,{muted:true}),[]);
     rows.push(...claimRows(c,w,{selected:true,heading:c.slot==="heading"}));
     if(n>=0&&n+1<this.context.length) rows.push([],...claimRows(this.context[n+1],w,{muted:true}));
@@ -277,7 +277,7 @@ export class Review implements Screen {
         for (const p of c.premises) rows.push(...claimRows(p,w,{blind:masked}));
       }
       const split=w>=60 && c.evidence.length>0;
-      const left=split?Math.floor(w*0.41):w, right=split?w-left-3:w;
+      const left=split?Math.max(27,Math.floor(w*0.41)):w, right=split?w-left-3:w;
       const draft=[pane(c.premises.length?t.conclusion:t.context,left,true),...gap,...para(sentence(c,masked),left,bold)];
       const sources:Row[]=[];
       for (const e of c.evidence) {
@@ -347,7 +347,7 @@ export class Review implements Screen {
       const choices=this.actions(u);
       if(this.author.length)keys.push(["←→",t.move]);
       if (this.comment)rows.push(...para(t.comment+"  "+this.comment,u.width,dim));
-      if (!u.seen && choices.some(a=>approval(a.decision))) rows.push(...para(t.readEnd,u.width,dim));
+      if (!u.seen && choices.some(a=>approval(a.decision)))result.readToEnd=()=>t.readEnd;
       for(const a of choices) {
         const k=Object.keys(actions).find(x=>actions[x]===a.decision);
         if(!k||(!u.seen&&approval(a.decision))) continue;
@@ -530,7 +530,8 @@ export class Review implements Screen {
     const prompt=[ref(this.claim)+" ·",line,a.check?reason(a.check):"",a.source,this.claim.decision?t.replaceDecision:"",t.remembered];
     const needsReason=a.reasonRequired||a.meaning==="overrules_auditor"||a.decision==="override";
     if(needsReason)prompt.push(t.reason);
-    const audit=a.meaning==="overrules_auditor"?t.auditor+"  "+verdict(this.claim.vector.auditor)+"\n":"";
+    const v=this.claim.vector?.auditor;
+    const audit=a.meaning==="overrules_auditor"?t.auditor+"  "+[v.identity?.model,reason(v.reason),v.issue&&v.issue!=="none"?t.issue+" "+lookup(t.issues,v.issue,t.issues.other)+".":""].filter(Boolean).join(" · ")+"\n":"";
     u.confirm(audit+prompt.filter(Boolean).join(" "),verb!,async(key,why)=>this.sendOne(u,a,key,why),needsReason?{input:"",required:true,fresh:true}:{});
     return true;
   }

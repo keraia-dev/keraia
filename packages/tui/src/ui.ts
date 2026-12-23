@@ -2,10 +2,10 @@
 import type { Connection } from "./connection.ts";
 import { clean, cut, width, wrap } from "./text.ts";
 
-export type Cell = { text: string; color?: string; bold?: boolean; dimColor?: boolean; underline?: boolean; inverse?: boolean };
+export type Cell = { text: string; keepWithNext?: boolean; color?: string; bold?: boolean; dimColor?: boolean; underline?: boolean; inverse?: boolean };
 export type Row = (string | Cell)[];
 export type Hint = [string, string];
-export type View = { title: string; rows: Row[]; keys: Hint[]; focus?: number; subtitle?: string; bottom?: boolean; sticky?: Row[] };
+export type View = { title: string; rows: Row[]; keys: Hint[]; focus?: number; subtitle?: string; bottom?: boolean; readToEnd?:(remaining:number)=>string; sticky?: Row[] };
 export type Screen = {
   refresh(u:UI):Promise<void>;
   view(u:UI):View;
