@@ -91,9 +91,10 @@ export function ownTools(ports: OwnToolPorts, { registries, linesPerSection, rec
     tool("submit", "Hand the document over when every claim is settled. Waits for the support checks.", Strict({ note: Type.Optional(Limited(4_000, "For the person")) }), async ({ note }, { invocation, session, signal }) => {
       // A message that steers would only be ignored by a submission, so it ends the wait as well.
       await ports.untilChecked(session, (state) => {
-        const { record } = placeOf(state, invocation);
+        const { sessions, record } = placeOf(state, invocation);
         const view = new DocumentView(state.of(documentState), session, () => undefined);
-        return steers(record, received) || !hasChecker(record) || uncheckedClaims(view) === 0;
+        // The checker judges the active branch only.
+        return steers(record, received) || !hasChecker(record) || activeHead(sessions, record.document)?.id !== session || uncheckedClaims(view) === 0;
       }, signal);
       return (tx) => {
         const { sessions, record } = placeOf(tx, invocation);

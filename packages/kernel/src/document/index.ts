@@ -18,7 +18,7 @@ export { type Search, searchesOf } from "./searches.ts";
 export { statementOf } from "./sentence.ts";
 export { SEGMENTER, type Segment, type SegmentationInput, extractionProblem, segment, segmentSnapshot } from "./segment.ts";
 export { type ClaimContent, type ClaimRecord, type ClaimVersion, type DocumentState, contentOf, documentState } from "./state.ts";
-export { type ClaimStatus, claimObligations, isIncluded, isOwnStatement, isSigned, labelClaims, labelledClaim, ownNumbers } from "./status.ts";
+export { type ClaimStatus, claimObligations, isIncluded, isOwnStatement, isSigned, labelClaims, labelledClaim, ownNumbers, sourcesOf } from "./status.ts";
 export { WHITESPACE, tidy } from "./text.ts";
 export { type GivenVerdict, auditorOf, auditorVerdicts, firstVerdicts, isAuditFor, isTechnical, isTechnicalReason, measuringProbes, questionOf } from "./verdicts.ts";
 export { DocumentView, type FragmentView, type ReadText, readFrom } from "./view.ts";

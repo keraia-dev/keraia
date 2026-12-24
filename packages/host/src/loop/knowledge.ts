@@ -4,7 +4,7 @@
 // writes a text for the generator takes it from here. So nothing in this folder asks for a label, because a label holds
 // what the auditor said, and the state of a premise here is what the generator could work out by itself (AUDIT-01).
 
-import { type ClaimRecord, type ClaimVersion, type DocumentView, type PremiseState, label } from "@keraia/kernel/document";
+import { type ClaimRecord, type ClaimVersion, type DocumentView, type PremiseState, label, sourcesOf } from "@keraia/kernel/document";
 import type { CheckCode, Handle, Ulid } from "@keraia/schema";
 
 export interface KnownClaim {
@@ -16,7 +16,7 @@ export interface KnownClaim {
   readonly line: string;
   /** What has to be done about it, from closed lists, or nothing. */
   readonly open?: string;
-  /** The support check has not answered yet. */
+  /** The support check has not answered yet and is going to. */
   readonly isPending: boolean;
 }
 
@@ -25,7 +25,7 @@ const lastCheck = (view: DocumentView, version: ClaimVersion, code: CheckCode) =
 export const isTakenOut = (view: DocumentView, claim: ClaimRecord): boolean =>
   claim.state === "retracted" || (claim.slot === "body" && view.decisionsOn(claim.current).some(({ data }) => data.decision === "retract"));
 
-/** Why the kernel itself will not let the claim into a document: a failed binding check, also of what an inference rests on. */
+/** Why the kernel itself will not let the claim into a document: a failed check of the claim, of its source or of what an inference rests on. */
 function rejection(view: DocumentView, claim: ClaimRecord): string | undefined {
   const { current } = claim;
   const { kind } = current.content;
@@ -36,7 +36,7 @@ function rejection(view: DocumentView, claim: ClaimRecord): string | undefined {
     return rejection(view, premise) === undefined ? "verified" : "rejected";
   });
   const checks = Object.fromEntries(view.checksOf(current).filter(({ data }) => data.code.startsWith("D-")).map(({ data }) => [data.code, { verdict: data.verdict, ...("reason" in data && { reason: data.reason }) }]));
-  const result = label({ kind, retracted: false, checks, sources: [], premises, decision: null, auditor: "none", auditorVerdict: null, allowAbstract: true });
+  const result = label({ kind, retracted: false, checks, sources: sourcesOf(view, current), premises, decision: null, auditor: "none", auditorVerdict: null, allowAbstract: true });
   return result.label === "rejected" ? result.reason ?? "rejected" : undefined;
 }
 
@@ -56,13 +56,13 @@ export function knownClaims(view: DocumentView, hasChecker: boolean): KnownClaim
       : problem !== undefined ? `fails ${problem}`
       : support?.verdict === "fail" ? `support check: fail ${support.reason}`
       : undefined;
-    return [{ id, handle, section, kind, state, line: cm, ...(open !== undefined && { open }), isPending: hasChecker && kind === "paraphrase" && support === undefined }];
+    return [{ id, handle, section, kind, state, line: cm, ...(open !== undefined && { open }), isPending: hasChecker && kind === "paraphrase" && support === undefined && problem === undefined }];
   });
 }
 
-/** Paraphrases of the document that the support check has not answered yet. */
+/** Paraphrases of the document that the support check has not answered yet. It is not asked about what the kernel rejects (select.ts of verify), so nobody may wait for that. */
 export const uncheckedClaims = (view: DocumentView): number =>
-  [...view.claims.values()].filter((claim) => claim.state === "active" && claim.current.content.kind === "paraphrase" && !lastCheck(view, claim.current, "M-SUPPORT-CHECK") && !isTakenOut(view, claim)).length;
+  [...view.claims.values()].filter((claim) => claim.state === "active" && claim.current.content.kind === "paraphrase" && !lastCheck(view, claim.current, "M-SUPPORT-CHECK") && !isTakenOut(view, claim) && rejection(view, claim) === undefined).length;
 
 /** A verdict of the checker in the words of its closed list. */
 export function supportOf(view: DocumentView, claim: ClaimRecord): string | undefined {
