@@ -4,6 +4,7 @@
 // is `/`. No top-level await, for the reason given in packages/server/src/main.ts.
 
 import { delimiter, join } from "node:path";
+import { about } from "./about.ts";
 import { init } from "./init.ts";
 import { serve } from "./serve/index.ts";
 import { stop } from "./serve/stop.ts";
@@ -18,11 +19,23 @@ async function open(folder: string): Promise<void> {
   await runTui(folder);
 }
 
+const USAGE = `usage: keraia [${Object.keys(COMMANDS).join("|")} [options]]\n`;
+const HELP = `${USAGE}
+  keraia              open the window for the project in this folder
+  keraia init [name]  make a project of this folder
+  keraia serve        run the server of this folder; --detach: in the background
+  keraia stop         end the server of this folder
+  keraia --version    say the version
+
+keraia-kernel checks bibliographies and bundles without a model: keraia-kernel --help
+`;
+
 const [folder, name, ...args] = process.argv.slice(2);
+const isQuestion = name !== undefined && ["--version", "--help", "-h", "help"].includes(name);
 const isScreen = process.stdin.isTTY && process.stdout.isTTY;
-const command = name === undefined ? (isScreen ? open : undefined) : Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
+const command = isQuestion ? () => about("keraia", name, HELP) : name === undefined ? (isScreen ? open : undefined) : Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
 if (folder === undefined || !command) {
-  process.stderr.write(`usage: keraia [${Object.keys(COMMANDS).join("|")} [options]]\n${name === undefined ? "Without a command it needs a terminal.\n" : ""}`);
+  process.stderr.write(`${USAGE}${name === undefined ? "Without a command it needs a terminal.\n" : ""}`);
   process.exit(2);
 }
 void command(folder, args);

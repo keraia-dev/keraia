@@ -19,10 +19,21 @@ const broken = (error: unknown): never => {
 process.on("uncaughtException", broken);
 process.on("unhandledRejection", broken);
 
+const USAGE = `usage: keraia-kernel ${Object.keys(COMMANDS).join("|")} [options]\n`;
+const HELP = `${USAGE}
+  keraia-kernel check-bib <file>        look up every reference of a .bib, .tex, .bbl or CSL .json file
+  keraia-kernel verify <bundle>         check an audit bundle, without a network
+  keraia-kernel ledger check|recover    check or repair the ledger of the project in this folder
+  keraia-kernel --version               say the version
+
+Each command has a --help of its own, except ledger.
+`;
+
 const [folder, name = "", ...args] = process.argv.slice(2);
-const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
+const isQuestion = ["--version", "--help", "-h", "help"].includes(name);
+const command = isQuestion ? async () => (await import("./about.ts")).about("keraia-kernel", name, HELP) : Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
 if (folder === undefined || !command) {
-  process.stderr.write(`usage: keraia-kernel ${Object.keys(COMMANDS).join("|")} [options]\n`);
+  process.stderr.write(USAGE);
   process.exit(BROKEN);
 }
 command(folder, args).catch(broken);

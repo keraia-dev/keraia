@@ -20,7 +20,7 @@
     },
     "packages/cli": {
       "name": "@keraia/cli",
-      "version": "0.1.0",
+      "version": "0.1.0-beta.1",
       "bin": {
         "keraia": "./bin/keraia",
         "keraia-kernel": "./bin/keraia-kernel",
@@ -73,7 +73,7 @@
     },
     "packages/server": {
       "name": "@keraia/server",
-      "version": "0.1.0",
+      "version": "0.1.0-beta.1",
       "dependencies": {
         "@keraia/audit": "workspace:*",
         "@keraia/host": "workspace:*",

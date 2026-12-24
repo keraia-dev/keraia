@@ -7,7 +7,7 @@
 
 **Keraia lets you draft a literature review with AI and check it sentence by sentence.** Select a claim to see the exact passage the agent read. If the claim fails review, Keraia also holds back the conclusions that depend on it.
 
-Developer preview · [Try the terminal demo](docs/terminal-demo.md) · [Server API](docs/api/README.md) · [AGPL-3.0](LICENSE)
+Public beta 0.1.0-beta.1 · [Install](#install) · [Try the terminal demo](docs/terminal-demo.md) · [Server API](docs/api/README.md) · [AGPL-3.0](LICENSE)
 
 ## What a DOI check misses
 
@@ -35,11 +35,55 @@ The [review queue](docs/api/tui-guide.md#53-queue) shows what a rule checked, wh
 
 ## What you can try today
 
-Run the [recorded review](docs/terminal-demo.md) from the project root with Bun 1.4 or later on macOS or Linux. The papers and decisions are [simulated](docs/api/examples/session.http.jsonl#L19-L26). No API key is needed.
+Once you approve the search plan, the agent finds and reads papers, then drafts your review. Work through the audit findings, sign the release and export the audit bundle.
+
+A co-author can [verify the bundle offline](#checks-without-a-model) without your project or a model. If you cannot share a paper, the report shows which checks need a separate copy.
+
+To try the [recorded review](docs/terminal-demo.md) without an API key, run these commands from the project root. The papers and decisions are [simulated](docs/api/examples/session.http.jsonl#L19-L26).
 
 ```sh
 bun install --frozen-lockfile --ignore-scripts
 sh docs/terminal-demo.sh
 ```
 
-The full writing workflow and offline verification are in development. The planned audit bundle will let a co-author rerun rule checks without access to your model. If a paper cannot be shared, the report will identify which checks need a separate copy.
+## Install
+
+You need macOS or Linux, [Bun 1.4+](https://bun.sh/docs/installation) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+```sh
+curl -fLO https://github.com/keraia-dev/keraia/releases/download/v0.1.0-beta.1/keraia-0.1.0-beta.1.tar.gz
+curl -fLO https://github.com/keraia-dev/keraia/releases/download/v0.1.0-beta.1/SHA256SUMS
+shasum -a 256 -c SHA256SUMS
+tar -xzf keraia-0.1.0-beta.1.tar.gz
+./keraia-0.1.0-beta.1/install.sh
+export PATH="$PWD/keraia-0.1.0-beta.1/packages/cli/bin:$PATH"
+```
+
+On Linux, the agent needs bubblewrap to run shell commands. `install.sh` shows how to install it.
+
+Start your first review in a new directory.
+
+```sh
+keraia init
+keraia
+```
+
+## Checks without a model
+
+Run `keraia-kernel check-bib paper.tex` to [check the bibliography](docs/check-bib.md) against public registries for mismatched references and retractions.
+
+The [independent verifier](py/verify/README.md) checks the audit bundle offline with Python 3.12+. Run it from the directory where you unpacked the archive.
+
+```sh
+python3 keraia-0.1.0-beta.1/py/verify bundle.zip
+```
+
+Exit code `2` means some checks were skipped and none failed.
+
+## Beta limitations
+
+We have not tested Intel Macs or Linux on ARM. We have not yet run the full workflow with a live model. File formats may change.
+
+## License
+
+Keraia is licensed under [AGPL-3.0](LICENSE). The verifier, LaTeX styles and schemas are licensed under Apache 2.0, the [bundle format specification](docs/bundle-format.md) is under [CC BY 4.0](LICENSES/CC-BY-4.0.txt), and none of these licenses grants rights to the [Keraia name or logo](TRADEMARK.md).

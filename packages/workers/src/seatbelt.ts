@@ -4,7 +4,7 @@
 // matters in one place only: what is protected is denied before the folders inside it are allowed.
 
 import { sha256 } from "@keraia/kernel/core";
-import type { Confined, Confinement } from "./confinement.ts";
+import type { Confined, Settled } from "./confinement.ts";
 import { contains } from "./paths.ts";
 
 export const SANDBOX_EXEC = "/usr/bin/sandbox-exec";
@@ -32,7 +32,7 @@ const params = (name: string, count: number, filter: string) => Array.from({ len
  * The text depends on the number of folders and never contains a path: a project folder named
  * `x")) (allow default` would otherwise write its own rules. Paths are passed as parameters.
  */
-export function profileText(counts: { read: number; write: number; protect: number; programs: number | "any" }): string {
+export function profileText(counts: { read: number; write: number; protect: number; links: number; programs: number | "any" }): string {
   const readable = [...params("READ", counts.read, "subpath"), ...params("WRITE", counts.write, "subpath")];
   const system = quoted(SYSTEM, "subpath");
   const lines = [
@@ -50,6 +50,8 @@ export function profileText(counts: { read: number; write: number; protect: numb
     `(deny file* ${params("PROTECT", counts.protect, "subpath").join(" ")})`,
     `(allow file-read* ${readable.join(" ")})`,
     `(allow file-read-metadata ${[...params("READ", counts.read, "path-ancestors"), ...params("WRITE", counts.write, "path-ancestors")].join(" ")})`,
+    // Whoever follows a link asks about the link itself. uv puts one beside the folder of its Python.
+    ...(counts.links === 0 ? [] : [`(allow file-read-metadata ${[...params("LINK", counts.links, "literal"), ...params("LINK", counts.links, "path-ancestors")].join(" ")})`]),
     // The tag of the run. Nothing answers to this name; the kernel is only asked who may look it up (see guard.py).
     `(allow mach-lookup (global-name (param "TAG")))`,
     counts.programs === "any"
@@ -62,10 +64,10 @@ export function profileText(counts: { read: number; write: number; protect: numb
   return `${lines.join("\n")}\n`;
 }
 
-export function seatbelt({ read, write, programs, ...rest }: Confinement, tag: string, command: readonly string[]): Confined {
+export function seatbelt({ read, write, programs, links, ...rest }: Settled, tag: string, command: readonly string[]): Confined {
   const protect = rest.protect.filter((path) => !rest.protect.some((other) => other !== path && contains(other, path)));
-  const text = profileText({ read: read.length, write: write.length, protect: protect.length, programs: programs === "any" ? "any" : programs.length });
-  const named = { READ: read, WRITE: write, PROTECT: protect, PROGRAMS: programs === "any" ? [] : programs };
+  const text = profileText({ read: read.length, write: write.length, protect: protect.length, links: links.length, programs: programs === "any" ? "any" : programs.length });
+  const named = { READ: read, WRITE: write, PROTECT: protect, LINK: links.map(([link]) => link), PROGRAMS: programs === "any" ? [] : programs };
   const defines = Object.entries(named).flatMap(([name, paths]) => paths.flatMap((path, i) => ["-D", `${name}${i}=${path}`]));
   return { command: [SANDBOX_EXEC, "-D", `TAG=${tag}`, ...defines, "-p", text, "--", ...command], profile: sha256(text) };
 }

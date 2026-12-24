@@ -1,0 +1,14 @@
+For the license of Keraia itself see LICENSE and NOTICE.
+
+This archive contains these data by others:
+
+  packages/providers/src/catalog/models.json
+    An excerpt of https://models.dev/api.json, MIT License, Copyright (c) 2025 models.dev.
+    The text of the license is next to it, in models.LICENSE.
+
+  conformance/tables/unicode.json, fold.json, latex.json, constants.json
+    Made with classes and mappings of the Unicode Character Database, Unicode License v3, see LICENSE-UNICODE.txt.
+
+install.sh downloads the other programs and libraries that Keraia needs from npm and PyPI, in the versions and with the
+hashes of bun.lock and py/uv.lock. They are not part of this archive, and each has a license of its own. One of them, the
+Claude Agent SDK, is not open source: Anthropic's terms apply to it.
