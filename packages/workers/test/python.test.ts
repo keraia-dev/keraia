@@ -43,11 +43,15 @@ test("a Python of uv is reached through a link beside its folder, and the sandbo
   const status = await detectSandbox(python);
   assert.ok(status.active, JSON.stringify(status));
   after(() => status.sandbox.close());
-  writeFileSync(join(store, "beside"), "x");
-  const program = { command: ["/bin/sh", "-c", `cat '${join(store, "beside")}' || ls '${store}'`], env: {}, tag: newUlid(systemRuntime), memoryBytes: 2 ** 28, stdin: "ignore" as const, confinement: shellConfinement(tempProject(), [], python) };
+  writeFileSync(join(store, "beside"), "text beside the link");
+  const program = { command: ["/bin/sh", "-c", `echo runs; cat '${join(store, "beside")}'; ls '${store}'; true`], env: {}, tag: newUlid(systemRuntime), memoryBytes: 2 ** 28, stdin: "ignore" as const, confinement: shellConfinement(tempProject(), [], python) };
   const { child } = await status.sandbox.start(program);
+  let said = "";
+  child.stdout!.setEncoding("utf8").on("data", (part: string) => { said += part; });
   await new Promise((resolve) => child.once("close", resolve));
-  assert.notEqual(child.exitCode, 0, "what lies beside the link is open");
+  assert.match(said, /^runs\n/);
+  // Linux makes a folder of its own there, with the link and nothing else.
+  assert.doesNotMatch(said, /beside/, "what lies beside the link is open");
 });
 
 test("a Python that is gone later means no sandbox and no text, and never an unprotected run", { timeout: 60_000 }, async () => {
