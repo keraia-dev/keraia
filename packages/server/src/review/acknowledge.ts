@@ -3,6 +3,7 @@
 // Accepting an obligation of a release instead of meeting it. The gate says what stands in the way (RELEASE); here the
 // person accepts exactly one of these findings, with every number in it.
 
+import { headOf, sessionsState } from "@keraia/host";
 import type { Projection } from "@keraia/kernel/core";
 import { isAcceptable } from "@keraia/kernel/release";
 import type { Actor, LedgerEvent, Sha256, Ulid } from "@keraia/schema";
@@ -31,5 +32,7 @@ export function acknowledge(tx: Transaction, { release, basis, reason }: Acknowl
   // The gate ran again and found something else, for example a lower catch rate (REVIEW-10).
   if (!obligation) throw refuse("decision_conflict", { conflicts: [{ index: 0, code: "basis_changed" }] });
   if (gate.signed || !isAcceptable(obligation, viewOf(tx, gate.gated!.data.document)!.policy)) throw refuse("decision_not_allowed");
-  tx.append({ type: "human.decided", actor, doc: gate.gated!.doc!, data: { decision: "acknowledge", release, obligation, reason } });
+  // At the head of the branch of the gate. That session may have a next one by now, and nothing after its beginning is in the history.
+  const { id: session } = headOf(tx.of(sessionsState), gate.gated!.session!);
+  tx.append({ type: "human.decided", actor, session, data: { decision: "acknowledge", release, obligation, reason } });
 }

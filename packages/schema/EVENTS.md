@@ -268,6 +268,8 @@ Spec 9.5 has `authorial`, `acceptedUnverified`, `overrides`, `rejected` and `web
 
 "In force" is the last `human.decided` on a claim version, `override` aside.
 
+A decision about a claim, an `acknowledge` and a `queue.item_created` name the session of the branch on which they were made. They hold there and on every branch that goes on from a later point, and on no other: two branches can both have a version 2 of the same claim.
+
 | List | What belongs in it |
 |---|---|
 | `authorial` | Claims in the document with the label `authorial`. |

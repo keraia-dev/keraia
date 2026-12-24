@@ -5,7 +5,7 @@
 import { type LoopOptions, type SessionRecord, activityOf, headOf, planInForce, plansOf, roleUsage, sessionsState, waitingOf } from "@keraia/host";
 import type { Projection } from "@keraia/kernel/core";
 import { DocumentView, type ReadText, documentState, labelClaims, unboundMarks } from "@keraia/kernel/document";
-import type { Actor, BlobRef, ProjectConfig, RoleBinding, Slug, Ulid } from "@keraia/schema";
+import type { Actor, BlobRef, LedgerEvent, ProjectConfig, RoleBinding, Slug, Ulid } from "@keraia/schema";
 import type { Actor as ActorView, DocumentSummary, Plan, Session, SessionSummary, WorkText } from "../contract/index.ts";
 import { type State, cursorOf } from "../ports/index.ts";
 import { displayText } from "../text.ts";
@@ -77,10 +77,10 @@ export function planView(state: State, id: Ulid, session: Ulid): Plan {
 }
 
 /** Of every document: open items of the queue, the last change, and whether it is submitted or released. */
-const standing: Projection<{ readonly items: Map<Ulid, Slug>; readonly changed: Map<Slug, string>; readonly released: Set<string> }> = {
+const standing: Projection<{ readonly items: Map<Ulid, LedgerEvent<"queue.item_created">>; readonly changed: Map<Slug, string>; readonly released: Set<string> }> = {
   init: () => ({ items: new Map(), changed: new Map(), released: new Set() }),
   on: {
-    "queue.item_created": ({ items }, { data }) => { items.set(data.item, data.document); },
+    "queue.item_created": ({ items }, event) => { items.set(event.data.item, event); },
     "human.decided": ({ items }, { data }) => { if ("item" in data && data.item !== undefined) items.delete(data.item); },
     "document.created": ({ changed }, { ts, data }) => { changed.set(data.document, ts); },
     "claim.asserted": ({ changed }, { ts, data }) => { changed.set(data.document, ts); },
@@ -106,6 +106,6 @@ export function documentSummary(state: State, document: Slug, head: SessionRecor
   for (const { result } of labelClaims(view).values()) if (result.label !== "none") labels[result.label] += 1;
   return {
     document, title: displayText(view.title), language: view.language, branch: head.id, state: released.has(document) ? "released" : head.submitted ? "submitted" : "draft", labels,
-    openQueue: [...items.values()].filter((of) => of === document).length, updatedAt: changed.get(document) ?? head.startedAt,
+    openQueue: [...items.values()].filter((event) => event.data.document === document && view.has(event)).length, updatedAt: changed.get(document) ?? head.startedAt,
   };
 }

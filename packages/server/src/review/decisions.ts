@@ -4,7 +4,7 @@
 // everything is compared in the step that appends, and whatever differs by then is named and never adjusted. All decisions
 // of a request are recorded together, or none.
 
-import { queueState, verifyState } from "@keraia/host";
+import { queueState } from "@keraia/host";
 import type { LedgerEvent, NewEvent } from "@keraia/schema";
 import { refuse } from "../codes.ts";
 import type { Acknowledgement, Approval, ErrorDetails, Override, Refusal as Refusing } from "../contract/index.ts";
@@ -35,7 +35,7 @@ function loner(decisions: readonly Decision[]): Decision["decision"] | undefined
 }
 
 /** What no state of the ledger could make right. */
-function misfits(tx: Transaction, decisions: readonly OnClaim[]): Field[] {
+function misfits(tx: Transaction, look: Look, decisions: readonly OnClaim[]): Field[] {
   const { items } = tx.of(queueState);
   const seen = new Set<string>();
   return decisions.flatMap((decision, index): Field[] => {
@@ -51,8 +51,11 @@ function misfits(tx: Transaction, decisions: readonly OnClaim[]): Field[] {
       if (origins !== undefined && (against !== undefined || decision.decision !== "sign")) fields.push(at("origins", "belongs to a signature under numbers of the author"));
     }
     if (decision.item !== undefined) {
-      const about = items.get(decision.item);
-      if (!about || (about.claim && (about.claim.claim !== decision.claim || about.claim.version !== decision.version))) fields.push(at("item", "is no item about this version of the claim"));
+      const item = items.get(decision.item);
+      const about = item?.data;
+      // One of another branch is about another text, even if the numbers are the same.
+      const isElsewhere = item && look.claim(decision.claim)?.doc.view.has(item) === false;
+      if (!about || isElsewhere || (about.claim && (about.claim.claim !== decision.claim || about.claim.version !== decision.version))) fields.push(at("item", "is no item about this version of the claim"));
     }
     return fields;
   });
@@ -121,23 +124,20 @@ export function recordDecisions({ steps, queries }: Pick<Core, "steps" | "querie
       if (first?.decision === "acknowledge") return acknowledge(tx, first, actor);
 
       const onClaims = decisions as readonly OnClaim[];
-      const fields = misfits(tx, onClaims);
-      if (fields.length > 0) throw refuse("invalid_request", { fields });
       const look = new Look(tx, queries.projection);
+      const fields = misfits(tx, look, onClaims);
+      if (fields.length > 0) throw refuse("invalid_request", { fields });
       const found = onClaims.map(({ claim }) => look.claim(claim));
       if (found.includes(undefined)) throw refuse("not_found");
       const judged = onClaims.map((decision, index) => judge(tx, found[index]!, decision, index, reading));
       const conflicts = judged.flatMap((result) => ("conflict" in result ? [result.conflict] : []));
       if (conflicts.length > 0) throw refuse("decision_conflict", { conflicts });
 
-      const { docs } = tx.of(verifyState);
       for (const result of judged) {
         if (!("data" in result)) throw refuse("decision_not_allowed");
         const { found: { doc, status }, data } = result;
-        // Without a session, so it holds on every branch that has this very version. But what stands under a title is another
-        // text on another branch, and the signature covers it, too.
-        const covers = data.decision === "sign" && status.version.slot === "heading" ? { session: doc.view.session } : { doc: docs.get(doc.slug)! };
-        tx.append({ type: "human.decided", actor, ...covers, data });
+        // With its session: like the text it is about, it belongs to the branches that go on from here and to no other.
+        tx.append({ type: "human.decided", actor, session: doc.view.session, data });
         // For good: without it a new version by the agent would bring the claim back.
         if (data.decision === "retract") tx.append({ type: "claim.retracted", actor, session: doc.view.session, data: { claim: status.version.claim, version: status.version.version, reason: "human" } });
       }

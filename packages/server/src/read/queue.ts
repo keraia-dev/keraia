@@ -41,7 +41,7 @@ function openIn(ask: Ask, doc: DocumentLook, event: Created): Open | undefined {
 
 /** The open items of a document, on its active branch. */
 export function openItems(ask: Ask, doc: DocumentLook): Open[] {
-  return ask.look.facts.queue.filter(({ data }) => data.document === doc.slug).flatMap((event) => openIn(ask, doc, event) ?? []);
+  return ask.look.facts.queue.filter((event) => event.data.document === doc.slug && doc.view.has(event)).flatMap((event) => openIn(ask, doc, event) ?? []);
 }
 
 export function openCounts(ask: Ask): { open: number; urgent: number } {

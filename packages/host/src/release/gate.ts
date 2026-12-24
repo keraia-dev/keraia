@@ -103,7 +103,7 @@ export class Gates {
       const drawn = nextSample(this.#input(tx, run, view));
       if (!drawn) return;
       tx.append({ type: "release.sampled", actor: KERNEL_ACTOR, session: view.session, data: drawn });
-      for (const claim of drawn.claims) tx.append({ type: "queue.item_created", actor: KERNEL_ACTOR, data: { item: newUlid(tx.kernel.runtime), document: run.document, priority: PRIORITY.sample, kind: "sample", claim } });
+      for (const claim of drawn.claims) tx.append({ type: "queue.item_created", actor: KERNEL_ACTOR, session: view.session, data: { item: newUlid(tx.kernel.runtime), document: run.document, priority: PRIORITY.sample, kind: "sample", claim } });
     });
   }
 

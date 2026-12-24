@@ -234,6 +234,60 @@ test("BUNDLE-02 so does a later version whose support check came after the audit
   await handedOver(run);
 });
 
+test("BUNDLE-02 so does a branch whose claim has another second version, another signature or no end elsewhere: what a person decides stays on its branch", async () => {
+  const run = await world({});
+  const { client } = run;
+  await run.finish();
+  await run.quiet();
+  const parent = run.of("assistant.visible").at(-1)!.session!;
+  const [heading, body] = (["heading", "body"] as const).map((slot) => run.of("claim.asserted").find(({ data }) => data.slot === slot)!.data.claim) as [string, string];
+  const see = async (claim: string) => (await client.call("getClaim", { params: { claim } })).ok();
+  const decide = async (claim: string, decision: "sign" | "reject" | "retract", more: object = {}) => {
+    const view = await see(claim);
+    return client.call("recordDecisions", { body: { decisions: [answerTo(view, decision, { ...(view.decision && { replaces: view.decision.event }), ...more })] } });
+  };
+  const reword = async (start: string) => {
+    const { version, versions } = await see(body);
+    (await client.call("editClaim", { params: { claim: body }, body: { version, cm: versions.at(-1)!.cm.replace("The retriever", start) } })).ok();
+    await run.quiet();
+  };
+  const itemOf = async () => (await client.call("listQueue")).ok().items.find(({ claim }) => claim?.claim === body);
+  let active = parent;
+  const select = async (branch: string) => { const chosen = (await client.call("selectBranch", { params: { document: "review" }, body: { branch, expected: active } })).ok(); active = branch; await run.quiet(); return chosen.document; };
+  const from = run.of("assistant.visible").at(-1)!.seq;
+  const branchOff = async () => { await select((await client.call("branchSession", { params: { session: parent }, body: { from } })).ok().session.session); };
+  const exported = async (what: string) => {
+    const { state, result } = await ended(run, (await client.call("exportBundle", { body: { document: "review" } })).ok() as Ok<"exportBundle">);
+    assert.equal(state, "succeeded", `${what}: ${JSON.stringify(run.seams.log.entries)}`);
+    await accepted(pathOf(run, result!.bundle!));
+  };
+
+  await branchOff();
+  (await decide(heading, "sign")).ok();
+  (await decide(heading, "reject")).ok();
+  await reword("The new retriever");
+  const elsewhere = (await itemOf())!;
+  (await decide(body, "sign")).ok();
+  await exported("the branch with all decisions");
+  const { openQueue } = await select(parent);
+  assert.equal(openQueue, (await client.call("getDocument", { params: { document: "review" } })).ok().openQueue);
+  assert.deepEqual([(await see(heading)).decision, (await see(body)).version], [null, 1]);
+  await exported("the branch without any");
+
+  await reword("The old retriever");
+  const [own, shown] = [(await itemOf())!, await see(body)];
+  assert.deepEqual([shown.version, shown.decision, own.claim!.version], [2, null, 2]);
+  assert.notEqual(own.item, elsewhere.item, "the item is about the text of the other branch");
+  assert.equal((await decide(body, "sign", { item: elsewhere.item })).status, 400);
+
+  await branchOff();
+  (await decide(body, "retract")).ok();
+  await exported("the branch without the claim");
+  await select(parent);
+  assert.notEqual((await see(body)).label, "none");
+  await handedOver(run);
+});
+
 test("BUNDLE-02 so does one whose second heading a person has rejected, and its text gets a number for a title", async () => {
   const run = await world({ script: twice(() => STATEMENT) });
   await run.finish();
@@ -278,6 +332,24 @@ const curious = () => {
     return calls(["read", { source: /(s:[0-9a-z]{5})[^\n]*for open questions/.exec(all.join("\n"))![1]! }]);
   };
 };
+
+test("BUNDLE-02 so does one about which a person accepts a finding of the gate when a new session has already begun", async () => {
+  const run = await world({ site: siteOf(new FakeRegistries({ ...structuredClone(WORK), notices: ["expression_of_concern"] }), "a text") });
+  const { client } = run;
+  await run.finish();
+  await run.quiet();
+  const started = (await client.call("startRelease", { body: { document: "review" } })).ok() as Ok<"startRelease">;
+  await ended(run, started);
+  const { release, obligations } = (await client.call("getRelease", { params: { release: started.release } })).ok();
+  const { basis } = obligations.find((found) => found.basis !== undefined)!;
+  const before = run.of("release.gated").at(-1)!.session!;
+  const next = (await client.call("createSession", { body: { document: "review", continues: before } })).ok().session.session;
+  assert.notEqual(next, before);
+  (await client.call("recordDecisions", { body: { decisions: [{ decision: "acknowledge", release, basis: basis!, reason: "I have read all of it." }] } })).ok();
+  assert.equal(run.of("human.decided").at(-1)!.session, next);
+  await run.quiet();
+  await handedOver(run);
+});
 
 const PREPRINT: FakeWork = { title: WORK.title, authors: WORK.authors, year: 2019, arxiv: "1901.00001" };
 for (const [change, before, corrected, has] of [
