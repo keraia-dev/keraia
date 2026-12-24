@@ -27,6 +27,7 @@ RUSAGE_INFO_V2 = 2
 PROC_PIDT_SHORTBSDINFO = 13
 ZOMBIE = 5
 SAMPLE_SECONDS = 0.5
+SANDBOX_EXEC = b"/usr/bin/sandbox-exec"
 
 
 class Processes:
@@ -41,7 +42,9 @@ class Processes:
         return list(buffer[: max(self.library.proc_listallpids(buffer, ctypes.sizeof(buffer)), 0)])
 
     def kind(self, pid: int, tag: bytes) -> str:
-        """Whether a process is `tagged`, an `other`, `dead`, or `unclear`: about to go, or not quite there yet.
+        """Whether a process is `tagged`, an `other`, `dead`, `early`, or `unclear`: about to go, or not quite there yet.
+
+        `early` is a `sandbox-exec` that is not in its sandbox yet. It has started nothing, but it may get the tag.
 
         For a process that the kernel does not find the sandbox answers as for one that may do nothing. So
         that answer counts only if the process was found before and after the question.
@@ -51,8 +54,10 @@ class Processes:
             return bool(self.library.sandbox_check(pid, *question))
 
         before = self.status(pid)
+        # Asked first: it takes on its sandbox before it becomes the program, so one that is a program by now has the tag.
+        early = self.program(pid) == SANDBOX_EXEC
         if not denied(None, 0):  # outside a sandbox everything is allowed
-            return "other"
+            return "early" if early else "other"
         names = [ctypes.c_char_p(name) for name in (tag, b"org.keraia.nobody")]
         if [denied(b"mach-lookup", FILTER_GLOBAL_NAME | NO_REPORT, name) for name in names] == [False, True]:
             return "tagged"
@@ -64,6 +69,10 @@ class Processes:
         """0 if the kernel does not find the process. One that is exiting is found only on request."""
         info = (ctypes.c_uint32 * 16)()
         return info[3] if self.library.proc_pidinfo(pid, PROC_PIDT_SHORTBSDINFO, ctypes.c_uint64(exiting), info, 64) > 0 else 0
+
+    def program(self, pid: int) -> bytes:
+        path = ctypes.create_string_buffer(4096)
+        return path.value if self.library.proc_pidpath(pid, path, len(path)) > 0 else b""
 
     def usage(self, pid: int, field: int) -> int:
         usage = (ctypes.c_uint64 * 64)()
@@ -105,9 +114,9 @@ class Search:
             if kind == "tagged":
                 found.append(pid)
                 continue
-            if kind != "unclear":
+            if kind in ("other", "dead"):
                 self.others.add(pid)
-            certain = certain and kind == "other"
+            certain = certain and kind in ("other", "early")
         return found, certain
 
     def find(self) -> list[int]:

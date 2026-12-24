@@ -41,6 +41,28 @@ class Ending(unittest.TestCase):
         self.assertEqual(order[0], shell.pid)
         self.assertEqual([parents[pid] for pid in order[1:]], order[:-1])
 
+    def test_a_program_that_was_seen_before_it_was_in_its_sandbox_is_found_later_in_the_same_search(self) -> None:
+        from keraia_workers.guard import SANDBOX_EXEC, Processes, Search
+
+        tag = f"org.keraia.run.early{os.getpid()}"
+        with tempfile.TemporaryDirectory() as folder:
+            os.mkfifo(profile := f"{folder}/profile")
+            # It waits for its rules, as one does for a moment on a busy machine.
+            shell = subprocess.Popen(["/usr/bin/sandbox-exec", "-D", f"TAG={tag}", "-f", profile, "/bin/sh", "-c", "/bin/sleep 20; true"], start_new_session=True)
+            processes = Processes()
+            while processes.program(shell.pid) != SANDBOX_EXEC:
+                time.sleep(0.001)
+            search = Search(processes, tag)
+            self.assertEqual(search.look()[0], [])
+            Path(profile).write_text(PROFILE)
+            while len(Search(processes, tag).find()) < 2:
+                time.sleep(0.02)
+            found = search.find()
+            Search(processes, tag).send(signal.SIGKILL)
+            shell.wait(10)
+        self.assertIn(shell.pid, found)
+        self.assertEqual(len(found), 2)
+
     def test_finding_nobody_is_certain_only_if_nobody_vanished_meanwhile(self) -> None:
         from keraia_workers.guard import Processes, Search
 
