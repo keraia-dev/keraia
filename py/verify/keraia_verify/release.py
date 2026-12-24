@@ -120,7 +120,8 @@ class Release:
                 continue
             about, state = event["data"], State(self.bundle, self.state.ir["branch"], event["seq"])
             population = [version.ref for version in state.with_label("verified", "M") if version.key not in before]
-            audit = next((other["hash"] for other in reversed(state.history.of("audit.completed")) if other["doc"] == event["doc"]), None)
+            begun = {other["data"]["audit"] for other in state.history.of("audit.started") if other["data"]["document"] == state.history.document}
+            audit = next((other["hash"] for other in reversed(state.history.of("audit.completed")) if other["data"]["audit"] in begun), None)
             seed = audit and statistics.seed_of(audit, jcs.digest(state.ir))
             size = statistics.size_of(len(population), wanted, first)
             too_early = Obligations(self, state, [_time(event), _time(self.gate)]).waits
@@ -234,7 +235,7 @@ def _plans_signed(history: History) -> list:
 
 def _title_signed(history: History) -> dict | None:
     """The first signature under a plan with the title of the document, if no person has confirmed such a plan."""
-    titled = {event["data"]["plan"] for event in history.of("plan.recorded") if has_title(history, event["data"])}
+    titled = {event["data"]["plan"] for event in history.anywhere("plan.recorded") if has_title(history, event["data"])}
     if any(event["data"]["plan"] in titled for event in history.of("plan.confirmed") if event["actor"]["kind"] == "human"):
         return None
     return next((event for event in _plans_signed(history) if event["data"]["plan"] in titled), None)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { BlobStore } from "@keraia/kernel/core";
+import { BlobStore, KERNEL_ACTOR, newUlid } from "@keraia/kernel/core";
 import { DocumentView, documentIr, documentState, readFrom, reviseClaim } from "@keraia/kernel/document";
 import { projectPaths } from "@keraia/kernel/project";
 import type { Handle } from "@keraia/schema";
@@ -12,8 +12,8 @@ const body = (handle: Handle) => WORDS.map((word) => paraphrase(handle).replace(
 const claims = (run: Scene): Handle[] => run.of("handle.issued").filter(({ data }) => data.target.kind === "claim").map(({ data }) => data.handle).slice(1);
 
 /** The draft is complete and handed over, and nothing of it is checked yet. */
-async function submitting(more = [text("I see."), text("I see.")]): Promise<{ run: Scene; session: string }> {
-  const run = await scene({ checker: true, script: [...READY, calls(["search", { query: "dense" }]), (request: Request) => calls(["read", { source: handleIn(request, "s") }]), (request: Request) => calls(wrote(body(handleIn(request, "e")))), calls(["submit", { note: "It is short." }]), ...more] });
+async function submitting(more = [text("I see."), text("I see.")], lines = body): Promise<{ run: Scene; session: string }> {
+  const run = await scene({ checker: true, script: [...READY, calls(["search", { query: "dense" }]), (request: Request) => calls(["read", { source: handleIn(request, "s") }]), (request: Request) => calls(wrote(lines(handleIn(request, "e")))), calls(["submit", { note: "It is short." }]), ...more] });
   const session = await run.planned();
   const stream = await run.client.stream();
   await run.say(session, "Write.");
@@ -56,6 +56,39 @@ test("RUN-26 one check that fails late is enough to refuse, with the claim and t
   assert.deepEqual([denied(run), run.of("document.submitted").length], [["claims_unresolved"], 0]);
   const why = said(run.requests()[6]!).find((words) => words.includes("These claims are not settled"))!;
   assert.deepEqual(why.split("\n").slice(1), [`- ${first}: support check: fail not_supported`]);
+  await ended(run);
+});
+
+// Nobody asks the checker about a claim that the kernel rejects, so its answer would be waited for without end.
+test("RUN-26 a claim with a wrong number is not waited for, and the agent is told what is wrong with it", async () => {
+  const { run, session } = await submitting(undefined, (handle) => `${body(handle)}\n${paraphrase(handle).replace("19 points", "99 points")}`);
+  const [wrong, ...others] = claims(run).toReversed();
+  await passAll(run, others);
+  await run.rests(session, "idle");
+  assert.deepEqual([denied(run), run.of("document.submitted").length], [["claims_unresolved"], 0]);
+  const why = said(run.requests()[6]!).find((words) => words.includes("These claims are not settled"))!;
+  assert.match(why.split("\n").slice(1).join("\n"), new RegExp(`^- ${wrong}: fails number_\\w+$`));
+  await ended(run);
+});
+
+test("RUN-26 so is a claim whose source turns out to be retracted while the check is awaited", async () => {
+  const { run, session } = await submitting();
+  const { source } = run.of("source.registered")[0]!.data;
+  run.person((tx) => tx.append({ type: "check.recorded", actor: KERNEL_ACTOR, session, data: { check: newUlid(tx.kernel.runtime), code: "D-RETRACT", algorithm: "D-RETRACT@1", target: { source }, inputs: [], flags: [], verdict: "fail", reason: "retracted" } }));
+  await run.rests(session, "idle");
+  assert.deepEqual([denied(run), run.of("document.submitted").length], [["claims_unresolved"], 0]);
+  const why = said(run.requests()[6]!).find((words) => words.includes("These claims are not settled"))!;
+  assert.deepEqual(why.split("\n").slice(1), claims(run).map((handle) => `- ${handle}: fails retracted`));
+  await ended(run);
+});
+
+test("RUN-26 on a branch that the person has left nobody checks, so the call ends and says so", async () => {
+  const { run, session } = await submitting();
+  const [ready] = run.of("assistant.visible");
+  const branch = (await run.client.call("branchSession", { params: { session }, body: { from: ready!.seq } })).ok().session.session;
+  (await run.client.call("selectBranch", { params: { document: "review" }, body: { branch, expected: session } })).ok();
+  await run.rests(session, "idle");
+  assert.deepEqual([denied(run), run.of("document.submitted").length], [["not_allowed"], 0]);
   await ended(run);
 });
 

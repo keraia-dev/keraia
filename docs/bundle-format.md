@@ -221,11 +221,14 @@ For the profile `check-bib` all. For the others:
 
 1. Event 0, `glossary.updated`, `ledger.recovered`, `ledger.lock_recovered`.
 2. All events of the sessions in the history of the document, each session up to its limit (A.2), and all events of the conversations that this history asked for. A conversation is a session whose `session.branched` has `asked`; the history asked for it if the `tool.called` with this invocation is in the history. Its own events have no limit.
-3. All events with the `doc` of this document and without a session, except those that are only about claims of a hidden session.
+3. All events with the `doc` of this document and without a session, except the probes and the end of an audit whose `audit.started` is not in the history, and other events that are only about claims of a hidden session.
 4. `document.created` and `document.branch_selected` of this document.
 5. `config.recorded` and `policy.recorded` that a full event names.
 6. **Everything that is known about the sources of the document**, whoever caused it. A source belongs to the document if a full event names it, or if it is an alias or a merge of such a source. For these sources: `source.registered`, `source.merged`, `snapshot.stored`, `snapshot.extracted`, `fragments.segmented`, `bibkey.assigned`, and `check.recorded` about the source, its snapshots or the file.
-7. Everything a full event refers to (6.2), until nothing is added.
+7. Everything a full event refers to (6.2).
+8. **What the numbers of a full audit are counted from** (8.1): the `M-SUPPORT-AUDIT` results between `audit.started` and `audit.completed` about its claims, and from the history of the session of each such result (A.2) the `session.started` and `session.branched` and the `M-SUPPORT-CHECK` results about the same version. *Why:* an audit belongs to every branch that goes on from a point behind its beginning. Such a branch may have left the session of the results while the audit ran, and if somebody switched to another branch, the results stand in a session of that one. Where they are not in the history, they decide nothing (A.9).
+
+Rules 5 to 8 are applied until nothing is added.
 
 All others are stubs. The glossary belongs to the project and decides checks of every document, so its terms are always disclosed. An exporter must refuse if an event of rule 6 would become a stub. *Why:* a retraction that another document found first would otherwise vanish, and no verifier could notice, because a stub does not say which source it is about.
 
@@ -233,7 +236,7 @@ All others are stubs. The glossary belongs to the project and decides checks of 
 
 - a stub in a bundle of the profile `check-bib`;
 - a stub of `project.initialized`, `glossary.updated`, `ledger.recovered`, `ledger.lock_recovered`, `document.created` or `document.branch_selected` of this document;
-- a stub with the `doc` of this document, unless a stub of `session.started` or `session.branched` with the same `doc` stands before it or is it, or the history has left a session before it. That is so if a session of the lineage (A.2), other than the branch itself, has full events and no `session.ended` in the history, and the stub stands behind the last event that the history has of it. *Why:* only the events of another branch of this document have a reason to be hidden.
+- a stub with the `doc` of this document, unless the beginning of another branch stands before it or is it, or the history has left a session before it. That is so if a session of the lineage (A.2), other than the branch itself, has full events and no `session.ended` in the history, and the stub stands behind the last event that the history has of it. The beginning of another branch is a `session.started` or `session.branched` with the same `doc` that is a stub, or whose session is neither in the lineage nor a conversation that the history asked for. *Why:* only the events of another branch of this document have a reason to be hidden.
 
 It counts all stubs by type and by document (this one, another one, none), gives these numbers in its answer, and the report prints them (`hidden_events`).
 
@@ -315,7 +318,7 @@ For every full `audit.started` with an `audit.completed` the numbers are compute
 - Its **probes** are the `probe.recorded` with this `audit`. Those count that are not of the kind `opposite` or `context`, have no `control`, and, if their kind turns a claim round (`verdicts.TURNED`), are not `of` a claim with the check `fail` in this audit: there the altered statement may be the true one. `probes.total` is the number of those that count, and `probes.caught` how many of them have the verdict `fail`.
 - `controls` has the same two numbers, as `total` and `failed`, for the probes with `control: true`. It is absent if there are none.
 - `outcome` is `completed` exactly if there is a check for every claim and the probes of any kind but `opposite`, controls included, are not fewer than `audit.started.probes`.
-- `gap.checkerPassed` counts the claims with a check here for which an `M-SUPPORT-CHECK` with `pass` was recorded for the same version, in the history of the session of the check; `gap.auditorFailed` those of them that failed here.
+- `gap.checkerPassed` counts the claims with a check here for which an `M-SUPPORT-CHECK` with `pass` was recorded for the same version before `audit.completed`, in the history of the session of the check; `gap.auditorFailed` those of them that failed here.
 - `probes.low` and `probes.high` are the interval of 8.7 for the recorded `caught` and `total` (`interval_differs`), whether or not those are right.
 
 **The auditor in office** of a history is `roles.auditor` with `prompts.auditor` of its session. The **catch rate** of a document adds up the probes that count of all audits of this document with outcome `completed` in the history by this auditor (A.9). If the model that answered in them changed, only those count in which the last model answered; the model of an audit is the actor of the first event in it that is a verdict without a technical reason on one of its claims, or a probe that is not `inconclusive`.
@@ -388,7 +391,7 @@ A catch rate is the share of made-up distortions that this auditor noticed. It i
 A release has at least one `release.sampled` (`sample_differs` for everything here).
 
 - **Population** of a draw: the claim versions of the IR at this position with the label `verified[M]`, in the order of the document, without those that are in the population of an earlier draw of the same release. If it is empty, there is no draw, and none is needed.
-- **Seed**: the hash of the JCS array `[‹hash of the last audit.completed of the document in the history before the event›, ‹hash of the IR›]`. *Why:* nobody can choose it without running another audit, which leaves a trace.
+- **Seed**: the hash of the JCS array `[‹hash of the last audit.completed before the event whose audit.started is one of this document in the history›, ‹hash of the IR›]`. *Why:* nobody can choose it without running another audit, which leaves a trace.
 - **First draw**: the size is k = max(1, `human.sample_size`). The key of a claim is the hash of the JCS array `[seed, claim, version]`. The claims with the k smallest keys are drawn, or all if there are fewer.
 - **Later draws** of the same release have the size ⌈n · s / p⌉, at least 1, where n is the size of their population, and s and p are the sizes of the first draw and of its population. The keys are made in the same way.
 - `claims` lists the drawn ones in the order of the population.

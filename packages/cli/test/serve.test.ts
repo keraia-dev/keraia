@@ -16,8 +16,10 @@ import { parseServe, portArguments } from "../src/serve/arguments.ts";
 import { offerFor } from "../src/serve/offers.ts";
 import { follow } from "../src/serve/watch.ts";
 
+/** What has ended and is only not yet reaped by the system is no longer alive, as for the program (host.ts of the kernel). */
 const isAlive = (pid: number): boolean => {
-  try { return process.kill(pid, 0); } catch { return false; }
+  const { stdout } = Bun.spawnSync(["ps", "-o", "stat=", "-p", String(pid)]);
+  return /^[^Z\s]/.test(stdout.toString().trim());
 };
 
 describe("keraia serve", () => {
@@ -104,8 +106,6 @@ describe("keraia stop", () => {
     await launch(root);
     const { pid } = publishedServer(root)!;
     const first = await stop(root);
-    // It has given everything back. Its number goes when the system has noticed, which on Linux may take a moment.
-    for (let left = 100; isAlive(pid) && left > 0; left--) await new Promise((resolve) => { setTimeout(resolve, 50); });
     assert.deepEqual([first.code, first.output, isAlive(pid)], [0, "The server has ended.\n", false]);
     assert.deepEqual([existsSync(runFile(root, "server.sock")), existsSync(runFile(root, "server.json")), existsSync(join(root, ".keraia/ledger/ledger.lock"))], [false, false, false]);
     const second = await stop(root);

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { verifyState } from "@keraia/host";
 import { reviseClaim } from "@keraia/kernel/document";
 import type { Handle } from "@keraia/schema";
 import { type Request, type Scene, READY, STATEMENT, calls, ended, said, scene, text, wrote, test } from "./support.ts";
@@ -88,8 +87,8 @@ for (const decision of ["sign", "request_revision", "reject"] as const) {
     await second.reached;
     const claim = run.of("claim.asserted")[1]!;
     const { handle } = run.of("handle.issued").findLast(({ data }) => data.target.kind === "claim")!.data;
-    // As REVIEW records it: a decision belongs to no session, because it holds on every branch that has this version.
-    run.person((tx, actor) => tx.append({ type: "human.decided", actor, doc: tx.of(verifyState).docs.get("review")!, data: { decision, claim: claim.data.claim, version: 1, on: claim.hash } }));
+    // As REVIEW records it, with the session of the text it is about.
+    run.person((tx, actor) => tx.append({ type: "human.decided", actor, session, data: { decision, claim: claim.data.claim, version: 1, on: claim.hash } }));
     second.release();
     await run.rests(session, "idle");
     assert.deepEqual(run.of("tool.denied").map(({ data }) => data.reason), ["claim_changed"]);

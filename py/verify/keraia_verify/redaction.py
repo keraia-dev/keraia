@@ -212,14 +212,23 @@ def _left(bundle: Bundle) -> int | None:
     return min((at for at, ended in last.values() if not ended), default=None)
 
 
+def _is_foreign(bundle: Bundle, start: dict) -> bool:
+    """Whether a session that is there belongs to another branch."""
+    if bundle.profile == "check-bib":
+        return False
+    history = bundle.history(bundle.head["document"]["branch"])
+    return start.get("session") not in history.sessions and start.get("session") not in history.asked
+
 def check(bundle: Bundle, add) -> None:
     own, branches = bundle.head.get("document", {}).get("id"), set()
     of_document = ("document.created", "document.branch_selected")
     stubs, left = [event for event in bundle.events if not is_full(event)], _left(bundle)
-    for event in stubs:
+    for event in bundle.events:
         kind, doc = event["type"], event["doc"]
-        if kind in STARTS:
+        if kind in STARTS and (not is_full(event) or _is_foreign(bundle, event)):
             branches.add(doc)
+        if is_full(event):
+            continue
         never = kind in NEVER_HIDDEN or kind in ("project.initialized", "glossary.updated") or (kind in of_document and doc == own)
         if bundle.profile == "check-bib" or never or (doc is not None and doc == own and doc not in branches and not (left is not None and event["seq"] > left)):
             add("stub_not_allowed", seq=event["seq"], detail=kind)

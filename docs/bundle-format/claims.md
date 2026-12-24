@@ -39,12 +39,12 @@ A check is computed from the history of the session it was recorded in, as far a
 
 - The **lineage** of a session S: S without a limit; then its parent with the limit that the link names, and so on. The link is `parent` and `from` of `session.branched`, or else `continues` of `session.started`. Limits never grow: a session further back has the least limit on the way.
 - An event **belongs to the history** if it has no session, or if its session is in the lineage and its `seq` is not above the limit.
-- The **document** is the one named by `session.started` or `session.branched`; its language and title are those of the last `document.created` for its slug. Without one: `en`, and the slug.
+- The **document** is the one named by `session.started` or `session.branched`; its language and title are those of the last `document.created` for its slug, on any branch. Without one: `en`, and the slug.
 - The **policy** is the one whose hash `session.started` of S names. The **auditor** and its prompt are `roles.auditor` and `prompts.auditor` there.
 - The **glossary**: `policy.numbers.glossary`, plus `added` and minus `removed` of every `glossary.updated` with a human actor, in ledger order. Terms without a code point of class L do not count.
-- The **plan** is the one named by the last `plan.confirmed` in the history whose actor is human, or kernel with `auto: true`, and whose plan is of this document. It gives the order of the sections.
+- The **plan** is the one named by the last `plan.confirmed` in the history whose actor is human, or kernel with `auto: true`, and whose plan, a `plan.recorded` of any branch, is of this document. It gives the order of the sections.
 - **Handles**: the first `handle.issued` for a handle gives its target. A later one with another target is `content_differs`, and it issues nothing. A handle was *read before n* if one of its `handle.issued` in the history has a `seq` below n.
-- **Searches**: of several `search.performed` with the same trace the first counts.
+- **Searches**: those of every branch. Of several `search.performed` with the same trace the first counts.
 - **Merges**: `canonical(source)` follows `source.merged` from `from` to `into` until there is no further step, or one that has been taken. Of several merges from one source the last counts.
 - **Fragments**: the record in the last `fragments.segmented` with its ID, together with the facts of its snapshot as the last `snapshot.stored` before that event gave them (of a `snapshot.extracted` with the outcome `ok`, only `hidden.elements > 0` is added later, and it stays when the same bytes are stored again; other outcomes count for nothing). Its source is `canonical(facts.source)`; its text is the range `[start, end)` of the extracted text that `fragments.segmented.text` names.
 - **Bibliographic record** of a source: the JSON of the blob `csl` in the last `source.registered` for it. The **names of its authors**: for every entry of `author`, in order, the trimmed strings `family`; the particle and `family` with a space between, if there is a particle (`non-dropping-particle`, else `dropping-particle`); `literal`. Empty ones are left out.
@@ -318,7 +318,7 @@ In documents that are not in English, D-NUM and D-NUM-AUTHORIAL have the flag `n
 
 ## A.9 Which result counts
 
-- **Class D about a claim**: results from the actor `kernel`, in the history, with a session, about this version. The last of each code counts. D-NUM, D-NUM-AUTHORIAL and D-NUM-RUN from before the last `glossary.updated` by a person count as missing. So do these three, D-QUOTE-LEN and D-ACCESS if the session they were recorded in has another policy.
+- **Class D about a claim**: results from the actor `kernel`, in the history, with a session, about this version. The last of each code counts, of those that do not count as missing. D-NUM, D-NUM-AUTHORIAL and D-NUM-RUN from before the last `glossary.updated` by a person count as missing. So do these three, D-QUOTE-LEN and D-ACCESS if the session they were recorded in has another policy.
 - **Class D about a source**: results from the actor `kernel` about the source, on any branch; if a snapshot is asked for, those that name another one are left out. The last one counts, but a D-RETRACT with `retracted` or `withdrawn` stays in force until a later D-RETRACT has one of these reasons again or has `reinstated`.
 - **First verdict.** The verifier behind a result of class M is JCS of `{actor, how}`, with `how` the `method` without `call`. For one version, the first result of a verifier counts; a later one replaces it only if the one that counts so far has a reason in `verdicts.TECHNICAL`.
 - **Decisions of people** about a version: `human.decided` in the history with a human actor, this claim and version, and `on` equal to the hash of the event that recorded the version.

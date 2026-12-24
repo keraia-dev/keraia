@@ -115,7 +115,7 @@ def counted(bundle: Bundle, start: dict, end: dict) -> dict:
     """What `audit.completed` has to say, but for the interval."""
     asked, found, every = start["data"], verdicts(bundle, start, end), tried(bundle, start["data"]["audit"])
     said = Counter(event["data"]["verdict"] for event in found.values())
-    passed = [event for key, event in found.items() if _checker_passed(bundle, key, event)]
+    passed = [event for key, event in found.items() if _checker_passed(bundle, key, event, end)]
     controls, counting = [event for event in every if event["data"].get("control")], probes(bundle, start, end)
     complete = len(found) == len({(ref["claim"], ref["version"]) for ref in asked["claims"]}) and sum(event["data"]["kind"] != "opposite" for event in every) >= asked["probes"]
     return {
@@ -150,8 +150,8 @@ def _check_audit(bundle: Bundle, start: dict, end: dict, add) -> None:
         add("interval_differs", seq=end["seq"], detail=f"{low} to {high}")
 
 
-def _checker_passed(bundle: Bundle, key: tuple, event: dict) -> bool:
-    history = bundle.history(event.get("session"), event["seq"])
+def _checker_passed(bundle: Bundle, key: tuple, verdict: dict, end: dict) -> bool:
+    history = bundle.history(verdict.get("session"), end["seq"])
     return any(other["data"]["code"] == "M-SUPPORT-CHECK" and other["data"]["verdict"] == "pass" for other in history.results(key))
 
 

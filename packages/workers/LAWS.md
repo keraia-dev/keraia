@@ -39,6 +39,7 @@ The list of attacks runs outside the sandbox first and has to succeed there. Onl
 | X25. A command that was prepared and will not run makes room for the next one. | `test/exec.test.ts`: "that will not run after all makes room for the next" |
 | X6. A timeout is SIGTERM, then SIGKILL, for every process. | `test/exec.test.ts`: "a timeout is announced with SIGTERM and enforced with SIGKILL" |
 | X17. A stopped command does not go on with its next line because the program before it was killed first. | `../../py/tests/test_guard.py`: "test_parents_get_a_signal_before_their_children" |
+| X30. macOS: a program that was seen before it was in its sandbox is still found by the same search, or a stopped command goes on without the ones it started. | `../../py/tests/test_guard.py`: "test_a_program_that_was_seen_before_it_was_in_its_sandbox_is_found_later_in_the_same_search" |
 | X24. A command that ended in time is not recorded as a timeout, however long its leftovers take to go. | `test/exec.test.ts`: "that came in time is not recorded as a timeout, however long the rest takes to go" |
 | X7. The user can end a command at any moment, also before it has started. | `test/exec.test.ts`: "an abort ends it, also before it has started" |
 | X8. No process outlives its command, whatever it does with sessions, groups, signals and its environment, and even if every process forks and is gone at once. | `test/exec.test.ts`: "nothing it started survives" |

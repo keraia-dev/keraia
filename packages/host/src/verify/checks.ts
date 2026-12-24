@@ -40,6 +40,9 @@ function occasionOf({ type, data }: LedgerEvent): "new" | "again" | undefined {
   }
 }
 
+/** What the verifiers do themselves. It opens no question about another claim. */
+const isOfVerifier = ({ type, data }: LedgerEvent): boolean => type.startsWith("model.") || (type === "check.recorded" && data.code.startsWith("M-"));
+
 export class Checks {
   readonly #ports: VerifyPorts & Pick<HostPorts, "life">;
   readonly #leaving = new AbortController();
@@ -47,6 +50,8 @@ export class Checks {
   /** Hashes of the versions that wait or are being asked about. */
   readonly #open = new Set<Sha256>();
   readonly #workers = new Set<Promise<void>>();
+  /** The session of each `submit` that waits in this process. One that a crash left open in the ledger waits for nothing. */
+  readonly #handingIn = new Map<Ulid, Ulid>();
 
   constructor(ports: VerifyPorts & Pick<HostPorts, "life">) {
     this.#ports = ports;
@@ -54,16 +59,34 @@ export class Checks {
       const documents = new Map<Slug, { again: boolean }>();
       const sessions = ports.journal.read((state) => new Map(events.flatMap(({ session }) => (session === undefined ? [] : [[session, state.of(documentState).sessions.get(session)?.document]]))));
       for (const event of events) {
+        this.#watch(event);
         const occasion = occasionOf(event);
         const document = occasion && ("document" in event.data ? event.data.document : event.session && sessions.get(event.session));
         if (document) documents.set(document, { again: occasion === "again" || documents.get(document)?.again === true });
       }
+      // Much can lift a rejection: a person, a source that is another one now. Whoever waits asks after each event, so nobody
+      // waits for an answer that no one was asked for, and nobody pays for a document at rest.
+      if (!events.every(isOfVerifier)) for (const document of ports.journal.read((state) => this.#awaited(state))) if (!documents.has(document)) documents.set(document, { again: false });
       for (const [document, how] of documents) this.ask(document, how);
     });
     ports.life.onLeaving("sessions", async () => {
       this.#leaving.abort();
       this.#queue.length = 0;
       await Promise.all(this.#workers);
+    });
+  }
+
+  #watch({ type, session, data }: LedgerEvent): void {
+    if (type === "tool.called" && data.tool === "submit" && session) this.#handingIn.set(data.invocation, session);
+    else if (type === "tool.completed" || type === "tool.failed" || type === "tool.denied") this.#handingIn.delete(data.invocation);
+  }
+
+  /** Documents that somebody waits to hand in. Whoever waits in a branch that was left is about to hear so. */
+  #awaited(state: State): Slug[] {
+    const { heads } = state.of(verifyState);
+    return [...new Set(this.#handingIn.values())].flatMap((session) => {
+      const document = state.of(documentState).sessions.get(session)?.document;
+      return document && heads.get(document) === session ? [document] : [];
     });
   }
 
@@ -86,10 +109,12 @@ export class Checks {
     const versions = unchecked(state, view, { again }).filter(({ hash }) => !this.#open.has(hash));
     if (versions.length === 0) return [];
     const { checkers, docs } = state.of(verifyState);
-    let verifier: Verifier | null;
+    let verifier: Verifier;
     try {
-      verifier = verifierOf(this.#ports, view, "checker", checkers.get(view.session)!, docs.get(document)!);
-      if (!verifier) return [];
+      const found = verifierOf(this.#ports, view, "checker", checkers.get(view.session)!, docs.get(document)!);
+      // The entry under [models] is another one since the session began.
+      if (!found) throw new Refusal("not_configured", { setting: "roles.checker" });
+      verifier = found;
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
       // Whoever waits for these checks must not wait for ever.

@@ -21,14 +21,13 @@ describe("CLIENT-07", () => {
     await live();
     await until("the claim", () => !claim.isOutdated);
     const [stream] = server.streams;
-    stream!.send("heartbeat", { head: server.head, at: "" });
-    await sleep(20);
+    const beat = async () => { stream!.send("heartbeat", { head: server.head, at: "" }); await sleep(250); };
+    await beat();
     // The last one came 15 s before the loop was blocked for 20 s.
     clock.advance(35_000);
     await sleep(20);
     assert.equal(client.phase, "live");
-    stream!.send("heartbeat", { head: server.head, at: "" });
-    await sleep(20);
+    await beat();
     clock.advance(44_000);
     await sleep(20);
     assert.deepEqual([client.phase, server.streams.length], ["live", 1]);

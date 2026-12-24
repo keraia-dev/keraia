@@ -14,7 +14,7 @@ import { oppositeOf } from "./alter.ts";
 import type { Judgement } from "./answer.ts";
 import { type Answered, Cancelled, type Verifier } from "./ask.ts";
 import { Draw } from "./draw.ts";
-import { activeView, homeOf, verifyState, viewIn } from "./facts.ts";
+import { activeView, homeOf, submissionIn, verifyState, viewIn } from "./facts.ts";
 import { type Probe, contextProbesFor, drawProbes, probesFor } from "./probes.ts";
 import type { Asked } from "./question.ts";
 import { type VerifyPorts, verifierOf } from "./roles.ts";
@@ -80,7 +80,7 @@ export class Audits {
     if (!view || !doc || !verifierOf(this.#ports, view, "auditor", view.auditor, doc)) throw new Refusal("not_configured", { setting: "roles.auditor" });
 
     const { missing, unread, unsettled } = unaudited(view);
-    const submitted = tx.of(verifyState).submitted.get(document);
+    const submitted = submissionIn(tx, view);
     // What was written after the submission is not handed in yet, and waits for the next audit.
     const handedIn = ({ seq }: ClaimVersion) => trigger !== "submit" || (submitted !== undefined && seq < submitted.seq);
     const [paraphrases, quoted] = [missing.filter(handedIn), unread.filter(handedIn)];
@@ -107,8 +107,9 @@ export class Audits {
       const opposite = oppositeOf(statement, fragments.map((id) => view.fragment(id)?.chars?.join("") ?? "").join("\n"));
       return { of: { claim: version.claim, version: version.version }, hash: version.hash, statement, fragments, ...(opposite !== undefined && { opposite }) };
     }), ...probes];
+    // With its session, so that it belongs to the branches that go on from here and to no other.
     tx.append({
-      type: "audit.started", actor: KERNEL_ACTOR,
+      type: "audit.started", actor: KERNEL_ACTOR, session: view.session,
       data: { audit, document, trigger, seed, auditor: view.auditor, ...(view.auditorPrompt && { prompt: view.auditorPrompt }), claims: claims.map(({ claim, version }) => ({ claim, version })), probes: probes.length },
     });
     return { planned: { audit, document, session: view.session, auditor: view.auditor, items: new Draw(seed, "order").shuffled(items) } };
@@ -184,13 +185,13 @@ export class Audits {
   async #claim(planned: Planned, doc: DocumentId, verifier: Verifier, item: ClaimQuestion, signal: AbortSignal): Promise<void> {
     const { opposite } = item;
     const passed = ({ judgement }: Answered) => judgement.verdict === "pass" && opposite !== undefined;
-    const first = await verifier.ask(item, signal, (tx, answer) => { if (!passed(answer)) recordVerdict(tx, planned.session, item, answer); });
+    const first = await verifier.ask(item, signal, (tx, answer) => { if (!passed(answer)) recordVerdict(tx, planned, item, answer); });
     if (!passed(first)) return;
     // Who also accepts the opposite has read neither. This is known only now, so until now no verdict was recorded.
     const asked: Probe = { kind: "opposite", of: item.of, statement: opposite!, fragments: item.fragments };
     await verifier.ask(asked, signal, (tx, second) => {
       recordProbe(tx, planned.audit, doc, asked, second);
-      recordVerdict(tx, planned.session, item, { ...first, judgement: together(first.judgement, second.judgement) });
+      recordVerdict(tx, planned, item, { ...first, judgement: together(first.judgement, second.judgement) });
     });
   }
 
@@ -205,10 +206,10 @@ function together(claim: Judgement, opposite: Judgement): Judgement {
   return opposite.verdict === "inconclusive" && isTechnicalReason(opposite.reason) ? opposite : claim;
 }
 
-function recordVerdict(tx: Transaction, session: Ulid, { of, hash, isQuotation }: ClaimQuestion, { judgement, ...answer }: Answered): void {
+function recordVerdict(tx: Transaction, { session, audit }: Planned, { of, hash, isQuotation }: ClaimQuestion, { judgement, ...answer }: Answered): void {
   // Whatever the auditor calls it, words that stand in their source can fail for one reason only.
   const verdict: Judgement = isQuotation && judgement.verdict === "fail" ? { ...judgement, reason: "out_of_context" } : judgement;
-  tx.append(verdictEvent(tx, "M-SUPPORT-AUDIT", homeOf(tx, session, of, hash), of, { ...answer, judgement: verdict }));
+  tx.append(verdictEvent(tx, "M-SUPPORT-AUDIT", homeOf(tx, session, of, hash, tx.of(verifyState).audits.get(audit)!.started), of, { ...answer, judgement: verdict }));
 }
 
 /**
@@ -244,6 +245,6 @@ export const closeAudits: Recovery = {
 export function isDue(state: State, document: Slug): boolean {
   const { audits, submitted } = state.of(verifyState);
   const last = [...audits.values()].findLast(({ started }) => started.data.document === document);
-  const handedIn = submitted.get(document);
+  const handedIn = submitted.get(document)?.at(-1);
   return handedIn !== undefined && (!last || handedIn.seq > last.started.seq) && state.of(documentState).documents.has(document);
 }

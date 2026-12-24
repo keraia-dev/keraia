@@ -7,7 +7,7 @@ export * from "./ports.ts";
 export { type RoleUsage, type UsedBy, roleUsage } from "./calls/usage.ts";
 export {
   AUDITS_PER_GATE, type AuditPorts, type AuditSummary, type Audits, type Rate, type Sensitivity, type Support, VERIFIER_PROMPT, type VerifierIdentity, auditSummary, createSupport, generatorFamilies,
-  pendingChecks, relationOf, sensitivity, unaudited, verifyState,
+  pendingChecks, relationOf, sensitivity, submissionIn, unaudited, verifyState,
 } from "./verify/index.ts";
 
 export { PRIORITY, type Queue, type QueueKind, type QueuePorts, type QueueState, createFollowUp, createQueue, failedSources, isSettled, missingItems, needsIn, queueState } from "./queue/index.ts";

@@ -74,12 +74,12 @@ function withoutConversation(events: readonly LedgerEvent[], head: Exclude<Bundl
 
 /**
  * Only the events of another branch of this document have a reason to be hidden. Another branch begins with a session that is
- * hidden itself, or it is what a session went on to do after the history had left it.
+ * hidden itself or not in the history, or it is what a session went on to do after the history had left it.
  */
 function otherBranches(items: readonly ChainItem[], head: Exclude<BundleHead, { profile: "check-bib" }>): (stub: ChainItem) => boolean {
   const events = fullEvents(items);
   const history = historyOf(events, head.document.branch)!;
-  const begin = items.find((item) => !isFull(item) && item.doc === head.document.id && (item.type === "session.started" || item.type === "session.branched"))?.seq ?? Infinity;
+  const begin = items.find((item) => (item.type === "session.started" || item.type === "session.branched") && item.doc === head.document.id && (!isFull(item) || !history.covers(item)))?.seq ?? Infinity;
   const sessions = new Set(events.flatMap(({ session }) => (session !== undefined && history.has({ seq: 0, session }) ? [session] : [])));
   sessions.delete(head.document.branch);
   let left = Infinity;

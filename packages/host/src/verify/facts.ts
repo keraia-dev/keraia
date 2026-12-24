@@ -23,7 +23,8 @@ export interface VerifyState {
   audits: Map<Ulid, Audit>;
   /** The audit that runs or was cut off. There is one at a time for each document. */
   open: Map<DocumentId, Audit>;
-  submitted: Map<Slug, LedgerEvent<"document.submitted">>;
+  /** Of every branch. */
+  submitted: Map<Slug, LedgerEvent<"document.submitted">[]>;
   gates: Map<Slug, LedgerEvent<"release.started">>;
   /** The last session of the active branch (EVENTS.md, "Sessions and branches"). */
   heads: Map<Slug, Ulid>;
@@ -47,7 +48,7 @@ export const verifyState: Projection<VerifyState> = {
       if (head === undefined || head === continues?.session) heads.set(document, session);
     },
     "document.branch_selected": ({ heads }, { data }) => { heads.set(data.document, data.branch); },
-    "document.submitted": ({ submitted }, event) => { submitted.set(event.data.document, event); },
+    "document.submitted": ({ submitted }, event) => { submitted.set(event.data.document, [...(submitted.get(event.data.document) ?? []), event]); },
     "release.started": ({ gates }, event) => { gates.set(event.data.document, event); },
     "model.responded": ({ declared, declaredFamilies }, { data }) => {
       if (data.outcome !== "ok" || !data.familyDeclared) return;
@@ -72,6 +73,10 @@ export const verifyState: Projection<VerifyState> = {
 /** The document as one session sees it. Texts are needed only for questions; labels and verdicts follow from the ledger alone. */
 export const viewIn = (state: State, session: Ulid, read: ReadText = () => undefined): DocumentView => new DocumentView(state.of(documentState), session, read);
 
+/** The last time the document was handed in, as this branch has it. */
+export const submissionIn = (state: State, view: DocumentView): LedgerEvent<"document.submitted"> | undefined =>
+  state.of(verifyState).submitted.get(view.document)?.findLast((event) => view.has(event));
+
 /** The document as its active branch has it, or `undefined` if no session ever worked on it. */
 export function activeView(state: State, document: Slug, read?: ReadText): DocumentView | undefined {
   const head = state.of(verifyState).heads.get(document);
@@ -80,10 +85,12 @@ export function activeView(state: State, document: Slug, read?: ReadText): Docum
 
 /**
  * The session under which a result about a version is recorded. A session that goes on with an earlier one sees of it only
- * what came before, so a result that arrives later belongs to the head of the active branch, if that has the version.
+ * what came before, so a result that arrives later belongs to the head of the active branch, if that has the version. A
+ * verdict belongs there only if the branch has the audit as well, because otherwise it is an audit of another one.
  */
-export function homeOf(state: State, session: Ulid, { claim, version }: ClaimRef, hash: Sha256): Ulid {
+export function homeOf(state: State, session: Ulid, { claim, version }: ClaimRef, hash: Sha256, audit?: LedgerEvent<"audit.started">): Ulid {
   const head = state.of(verifyState).heads.get(state.of(documentState).sessions.get(session)!.document)!;
   if (head === session) return session;
-  return viewIn(state, head).claims.get(claim)?.versions.some((known) => known.version === version && known.hash === hash) ? head : session;
+  const view = viewIn(state, head);
+  return (!audit || view.has(audit)) && view.claims.get(claim)?.versions.some((known) => known.version === version && known.hash === hash) ? head : session;
 }

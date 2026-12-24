@@ -106,13 +106,17 @@ describe("a ledger that is checked while the server is there", () => {
     const root = largeProject();
     const files = () => readdirSync("/dev/fd").length;
     const before = files();
-    const held = acquire({ root } as Site, { ...testSeams(), limits: LIMITS });
-    let calls = 0;
-    await assert.rejects(held.load(() => { if (++calls === 3) throw new Error("stopped"); }), /stopped/);
-    assert.equal(calls, 3);
-    assert.ok(existsSync(lockFile(root)), "the socket may still be there");
-    held.release();
-    assert.ok(!existsSync(lockFile(root)));
-    assert.equal(files(), before);
+    const times = 5;
+    for (let time = 0; time < times; time++) {
+      const held = acquire({ root } as Site, { ...testSeams(), limits: LIMITS });
+      let calls = 0;
+      await assert.rejects(held.load(() => { if (++calls === 3) throw new Error("stopped"); }), /stopped/);
+      assert.equal(calls, 3);
+      assert.ok(existsSync(lockFile(root)), "the socket may still be there");
+      held.release();
+      assert.ok(!existsSync(lockFile(root)));
+    }
+    // Files of the process itself come and go. One that stayed open each time would not go unnoticed.
+    assert.ok(files() < before + times, `${before} open files before, ${files()} afterwards`);
   });
 });

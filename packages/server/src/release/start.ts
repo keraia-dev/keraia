@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type Gates, activeHead, differing, readPolicyFile, releasesState, sessionsState, standingOf, verifyState } from "@keraia/host";
+import { type Gates, activeHead, differing, readPolicyFile, releasesState, sessionsState, standingOf, submissionIn } from "@keraia/host";
 import { DocumentView, documentState } from "@keraia/kernel/document";
 import type { LedgerEvent } from "@keraia/schema";
 import { refuse } from "../codes.ts";
@@ -23,8 +23,7 @@ export function startRelease(gates: Gates, { jobs, site }: Pick<Core, "jobs" | "
       }
       const head = activeHead(tx.of(sessionsState), document)!;
       const view = new DocumentView(tx.of(documentState), head.id, () => undefined);
-      const submitted = tx.of(verifyState).submitted.get(document);
-      if (!submitted || !view.has(submitted)) throw refuse("nothing_submitted");
+      if (!submissionIn(tx, view)) throw refuse("nothing_submitted");
       if (standingOf(head, received).state === "running") throw refuse("session_busy", { session: head.id });
       checkPolicy(view, site.root);
       gates.open(tx, view, actor);
